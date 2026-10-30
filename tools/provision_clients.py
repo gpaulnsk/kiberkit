@@ -222,7 +222,13 @@ def xray_known(clients_txt: str) -> dict[int, str]:
 
 def render_xray_client(n: int, uid: str) -> str:
     text = XRAY_TEMPLATE.read_text("utf-8")
-    text = text.replace("client 10 (of 10)", f"client {n} (of {XRAY_LAST})")
+    text = re.sub(
+        r"^# Xray VLESS\+REALITY client \d+ \(of \d+\)$",
+        f"# Xray VLESS+REALITY client {n} (of {XRAY_LAST})",
+        text,
+        count=1,
+        flags=re.M,
+    )
     text = text.replace("Xray_REALITY_10", f"Xray_REALITY_{n}")
     text = text.replace(XRAY_TEMPLATE_UUID, uid)
     if uid not in text:
@@ -304,7 +310,7 @@ def ensure_xray() -> dict[int, str]:
 
 def write_secrets(state: dict, peers: dict[int, str]) -> None:
     text = SECRETS.read_text("utf-8")
-    cut = re.search(r"\n##\s*Слот 12", text)
+    cut = re.search(r"\n##\s*Слот", text)
     if cut:
         text = text[: cut.start()].rstrip() + "\n"
     lines = [
