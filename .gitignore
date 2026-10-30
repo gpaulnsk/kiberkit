@@ -52,3 +52,10 @@ tools/.clients_state.json
 # python caches
 __pycache__/
 *.pyc
+
+# sandbox test artifacts (may contain keys)
+sandbox_portal/
+
+# portal wg source/binaries and screenshots
+portal_wg/app/
+portal_wg/*.jpg

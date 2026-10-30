@@ -74,8 +74,51 @@ python tools\test_xray_client.py
 - Старые клиентские конфиги с `preshared-key` не подключатся — выдавать
   обновлённые yaml из `kiberkit\configs\clientN`.
 
+## Git и состояние сессии
+
+- Локальный репозиторий: `C:\Temp\!OpenCode-Киберпортал`, ветка `main`.
+- Hub: `C:\Temp\!OpenCode-Git\hub.git`, ветка `kiberportal/main`,
+  тег `kiberportal-20clients-20261031`.
+- Правило работы: каждые ~300k контекста — компактизация сессии. Перед ней
+  обязательно обновить `PROGRESS.md` (что сделано, числа, где остановились,
+  следующий шаг) и закоммитить; после компактизации продолжать по `PROGRESS.md`,
+  `git log` и `CLIENTS.md`, а не по памяти диалога.
+- Секреты и клиентские конфиги в git не попадают: `.gitignore` исключает
+  `SECRETS*.md`, `kiberkit/configs/`, `client-configs/`, `sandbox_portal/`,
+  `portal_wg/app/`, `*.conf`, `*.exe`, `*.zip`.
+
+## Песочница: проверка Portal WG (31.10, в работе)
+
+Цель: проверить новый WG-слот 22 через реальное приложение **PORTAL WG 3.0.7**
+(`portal_wg\PORTAL-WG-Portable_3.0.7_.zip`, внутри `PORTAL WG.exe` + `awg.exe`),
+а не только серверные ключи.
+
+Стенд:
+
+- `tools\make_portalwg_conf.py <slot>` — собирает `.conf` из профиля кита
+  (AmneziaWG: Jc/Jmin/Jmax/S1–S4/H1–H4, Address /32, DNS 1.1.1.1/8.8.8.8).
+- `sandbox_portal\` — `test.wsb`, `run_test.bat`, `run_ab.bat` (артефакты,
+  в git не идут). Гостевая шара: `C:\Temp\kiberportal-sandbox` → `C:\SharedHost`.
+- Тест: `/installtunnelservice` → `sc query` → `awg show` → curl `api.ipify.org`
+  и `generate_204` → `/uninstalltunnelservice` → shutdown песочницы.
+
+Первый прогон (client22, 06:48):
+
+- служба `AmneziaWGTunnel$client22` = RUNNING, интерфейс `client22` поднялся,
+  адрес `10.8.2.22`, pubkey `EB+VKwZ2F+…` совпал, параметры Jc/S1–S4 применились;
+- **handshake не прошёл**: `transfer: 0 B received, 788 B sent`, оба curl = timeout;
+- `installmanagerservice` ругнулся на трей-иконку (не влияет на туннель);
+- песочница закрылась через `shutdown`, хост показал «Подключение потеряно
+  0x80072746» — это следствие shutdown, не ошибка теста.
+
+Следующий шаг (A/B): в одной песочнице прогнать `client12` (слот, ранее
+подтверждённый в песочнице 18.10) и `client22`; одновременно снять `tcpdump`
+на VPS (`udp port 51821`). Это разделит три причины: UDP из песочницы,
+совместимость Portal WG/AmneziaWG 3.0.5 с сервером, конкретный слот.
+
 ## Следующий шаг
 
+- Довести A/B-тест, зафиксировать результат в `PROGRESS.md` и `SESSION_STATE.md`.
 - Раздать 20 конфигов (по одному на человека), при выдаче оставлять в
   `configs\` только папку этого клиента.
 - При необходимости проверить конкретный WG-слот на чистой машине/в песочнице.
