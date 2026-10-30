@@ -1,0 +1,54 @@
+# ============================================================================
+#  ⚠ ЗОЛОТОЕ ПРАВИЛО: этот репозиторий ТОЛЬКО локальный.
+#  НИКОГДА не добавлять сюда remote (GitHub и т.п.) и не публиковать!
+#  Файлы с приватными ключами WireGuard/Xray полностью исключены ниже;
+#  отслеживаются только чистые скрипты, тексты и handoff без ключей.
+# ============================================================================
+
+# --- СЕКРЕТЫ: ключи WG/Xray и всё, что их содержит ---
+wg0.conf
+Kiber-amnezia-*.yaml
+client-configs/
+CLIENTS.md
+start.sh
+setup_xray.sh
+fix_reality_keys.sh
+add_wg_client.sh
+rm_wg_client.sh
+xray-test/
+*.key
+*.conf
+
+# --- ключи хранятся и внутри кита (конфиги клиентов) ---
+kiberkit/configs/
+kiberkit/this-config/
+
+# --- секреты в md: ключи вынесены в SECRETS.local.md (18.10) — не коммитить ---
+SECRETS*.md
+
+# --- бинарники и большие артефакты ---
+*.exe
+*.zip
+*.7z
+kiberkit/KiberportalX/
+
+# --- бэкапы данных (локальные копии, не источник истины) ---
+appdata-backup-*/
+settings-backup-*/
+
+# --- песочный стенд: следим только за его скриптами, зеркала кита — нет ---
+sandbox_share/*
+!sandbox_share/verify.ps1
+!sandbox_share/run_tests.bat
+
+# --- мусор ОС ---
+*.log
+Thumbs.db
+.DS_Store
+
+# provisioner state (private keys never go to git)
+tools/.clients_state.json
+
+# python caches
+__pycache__/
+*.pyc

@@ -1,0 +1,32 @@
+﻿ali_probe 16.10.2026 10:40:07
+A-direct    https://api.ipify.org => 200|https://api.ipify.org/|0.392899|13|0
+A-direct    https://www.aliexpress.com/ => 200|https://aliexpress.ru/?gatewayAdapt=glo2rus|2.282202|2209|7
+    title: 
+    marker 'captcha': 1
+    marker 'punish': 2
+A-direct    https://aliexpress.com/ => 200|https://aliexpress.ru/?gatewayAdapt=glo2rus|1.662239|2209|2
+    title: 
+    marker 'captcha': 1
+    marker 'punish': 2
+A-direct    https://ru.aliexpress.com/ => 200|https://aliexpress.ru/|1.464305|2209|1
+    title: 
+    marker 'captcha': 1
+    marker 'punish': 2
+A-direct    https://ae01.alicdn.com/kf/test404.png => 404|https://ae01.alicdn.com/kf/test404.png|0.435805|1080|0
+    title: 
+B-proxy7890 https://api.ipify.org => 200|https://api.ipify.org/|0.401742|13|0
+B-proxy7890 https://www.aliexpress.com/ => 200|https://aliexpress.ru/?gatewayAdapt=glo2rus|1.101346|2081|1
+    title: 
+    marker 'captcha': 1
+    marker 'punish': 2
+B-proxy7890 https://aliexpress.com/ => 200|https://aliexpress.ru/?gatewayAdapt=glo2rus|2.264361|2081|2
+    title: 
+    marker 'captcha': 1
+    marker 'punish': 2
+B-proxy7890 https://ru.aliexpress.com/ => 200|https://aliexpress.ru/|1.356318|2081|1
+    title: 
+    marker 'captcha': 1
+    marker 'punish': 2
+B-proxy7890 https://ae01.alicdn.com/kf/test404.png => 404|https://ae01.alicdn.com/kf/test404.png|0.414949|1080|0
+    title: 
+done

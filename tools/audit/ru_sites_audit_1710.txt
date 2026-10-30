@@ -1,0 +1,326 @@
+## 1tv.ru [Медиа]  main: 200 0.9s 390KB
+   [ok ] api.1tv.ru                             proxy=200 0.45s
+   [ok ] avgust.1tv.ru                          proxy=200 0.67s
+   [ok ] kino.1tv.ru                            proxy=200 1.53s
+   [ok ] love.1tv.ru                            proxy=200 0.9s
+   [ok ] max.ru                                 proxy=200 0.29s
+   [SLOW] ok.ru                                  proxy=400 5.19s   DIRECT=400 0.18s
+   [ERR ] souz-spaseniya.1tv.ru                  proxy=0 14.71s (TimeoutError:The read operation timed out)   DIRECT=200 0.54s
+   [ok ] static.1tv.ru                          proxy=200 0.64s
+   [ok ] t.me                                   proxy=200 1.0s
+   [ok ] travel.1tv.ru                          proxy=200 0.55s
+   [ok ] ugrum-reka.1tv.ru                      proxy=200 0.46s
+   [ERR ] veterani.1tv.ru                        proxy=0 14.47s (TimeoutError:The read operation timed out)   DIRECT=200 0.61s
+   [SLOW] viking.1tv.ru                          proxy=404 0.42s   DIRECT=404 0.45s
+   [SLOW] vk.ru                                  proxy=404 0.3s   DIRECT=404 0.26s
+   [ok ] www.1tv.com                            proxy=200 0.55s
+   [ERR ] www.1tv.ru                             proxy=0 5.0s (URLError:<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1010)   DIRECT=200 0.97s
+   [ok ] yandex.ru                              proxy=200 0.47s
+
+## 2gis.ru [Техно/сервисы]  main: 200 0.5s 11KB
+   [ok ] 2gis.ru                                proxy=200 0.32s
+   [ok ] cdn.jsdelivr.net                       proxy=200 0.56s
+   [ok ] d-assets.2gis.ru                       proxy=200 0.29s
+
+## alfabank.ru [Банки]  main: 0 0.2s URLError:<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certifi
+
+## avito.ru [Объявления]  main: 439 0.2s 0KB
+
+## banki.ru [Банки]  main: 200 0.5s 390KB
+   [ok ] cdn.banki.ru                           proxy=200 0.16s
+   [ERR ] service.banki.ru                       proxy=0 0.1s (URLError:<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_)   DIRECT=0 0.0s (URLError:<urlopen error [Errno 11003] getaddrinfo failed>)
+   [ok ] www.banki.ru                           proxy=200 0.18s
+
+## championat.com [Медиа]  main: 200 0.5s 0KB
+   [ok ] www.championat.com                     proxy=200 0.39s
+
+## cian.ru [Недвижимость]  main: 200 1.2s 390KB
+   [ok ] static.cdn-cian.ru                     proxy=200 0.51s
+
+## citilink.ru [Маркетплейсы]  main: 429 0.5s 0KB
+
+## dns-shop.ru [Маркетплейсы]  main: 401 0.1s 0KB
+
+## drom.ru [Авто]  main: 200 0.7s 190KB
+   [ok ] auto.drom.ru                           proxy=200 0.99s
+   [ok ] baza.drom.ru                           proxy=200 1.14s
+   [ok ] i.rdrom.ru                             proxy=200 0.38s
+   [ERR ] my.drom.ru                             proxy=0 14.53s (TimeoutError:The read operation timed out)   DIRECT=200 0.43s
+   [ok ] news.drom.ru                           proxy=200 0.88s
+   [ok ] r2.drom.ru                             proxy=200 0.4s
+   [ok ] s.auto.drom.ru                         proxy=200 0.38s
+   [ok ] s12.auto.drom.ru                       proxy=200 0.36s
+   [ok ] s31.auto.drom.ru                       proxy=200 0.72s
+   [ok ] static.baza.drom.ru                    proxy=200 0.46s
+   [ok ] travel.drom.ru                         proxy=200 0.98s
+   [ok ] vin.drom.ru                            proxy=200 0.78s
+   [ok ] www.drom.ru                            proxy=200 0.41s
+
+## dzen.ru [Техно/сервисы]  main: 200 0.4s 2KB
+
+## gazeta.ru [Медиа]  main: 200 0.4s 3KB
+   [ok ] id.sber.ru                             proxy=200 0.42s
+
+## gosuslugi.ru [Гос]  main: 200 0.2s 9KB
+   [ok ] gu-st.ru                               proxy=200 0.29s
+   [ok ] www.gosuslugi.ru                       proxy=200 0.21s
+
+## habr.com [Техно/сервисы]  main: 200 1.6s 338KB
+   [ok ] account.habr.com                       proxy=200 1.16s
+   [SLOW] aisong.io                              proxy=404 0.36s   DIRECT=404 0.42s
+   [ok ] assets.habr.com                        proxy=200 0.64s
+   [SLOW] chatgpt.com                            proxy=403 0.4s   DIRECT=403 0.22s
+   [ok ] company.habr.com                       proxy=200 0.84s
+   [SLOW] elevenlabs.io                          proxy=403 0.44s   DIRECT=403 0.46s
+   [ok ] fish.audio                             proxy=200 0.63s
+   [ok ] fonts.googleapis.com                   proxy=200 0.26s
+   [ok ] github.com                             proxy=200 1.1s
+   [ok ] habr.com                               proxy=200 0.49s
+   [ok ] habrastorage.org                       proxy=200 0.25s
+   [ok ] invideo.io                             proxy=200 0.81s
+   [SLOW] magichour.ai                           proxy=404 0.44s   DIRECT=404 1.51s
+   [ok ] murf.ai                                proxy=200 0.82s
+   [ok ] pika.art                               proxy=200 0.89s
+   [ok ] pixlr.com                              proxy=200 1.41s
+   [ok ] suno.com                               proxy=200 0.58s
+   [SLOW] voice.ai                               proxy=404 0.72s   DIRECT=404 0.37s
+   [SLOW] www.decoraiapp.com                     proxy=404 0.3s   DIRECT=404 0.29s
+   [ok ] www.heygen.com                         proxy=200 0.68s
+   [SLOW] www.krea.ai                            proxy=404 0.5s   DIRECT=404 0.5s
+   [ERR ] www.meta.ai                            proxy=0 5.0s (URLError:<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1010)   DIRECT=200 0.6s
+   [SLOW] www.neowin.net                         proxy=403 0.24s   DIRECT=403 0.24s
+   [ok ] www.renderforest.com                   proxy=200 0.59s
+   [SLOW] www.synthesia.io                       proxy=404 0.3s   DIRECT=0 16.06s (URLError:<urlopen error _ssl.c:993: The handshake operation timed out>)
+   [ok ] www.udio.com                           proxy=200 1.16s
+   [ok ] www.veed.io                            proxy=200 0.61s
+   [ok ] yandex.ru                              proxy=200 0.47s
+
+## interfax.ru [Медиа]  main: 200 0.6s 90KB
+   [ok ] group.interfax.ru                      proxy=200 0.56s
+   [ok ] special.interfax.ru                    proxy=200 0.57s
+   [ok ] www.interfax-russia.ru                 proxy=200 0.39s
+   [ok ] www.interfax.ru                        proxy=200 0.49s
+   [ok ] www.sport-interfax.ru                  proxy=200 0.44s
+   [ok ] yandex.ru                              proxy=200 0.47s
+
+## ivi.ru [Кино/стриминг]  main: 200 0.7s 282KB
+   [SLOW] api.ivi.ru                             proxy=404 0.48s   DIRECT=404 0.23s
+   [SLOW] api2.ivi.ru                            proxy=404 0.44s   DIRECT=404 0.22s
+   [ok ] ask.ivi.ru                             proxy=200 0.53s
+   [ERR ] corp.ivi.ru                            proxy=0 15.55s (TimeoutError:The read operation timed out)   DIRECT=200 0.94s
+   [ok ] mad.ivi.lan                            proxy=502 0.0s
+   [ERR ] minio.svc.infra.ivi.ru                 proxy=0 0.0s (URLError:<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1010)   DIRECT=0 0.0s (URLError:<urlopen error [Errno 11001] getaddrinfo failed>)
+   [SLOW] ogp.me                                 proxy=404 0.53s   DIRECT=404 0.46s
+   [ok ] rs.mail.ru                             proxy=200 0.12s
+   [ok ] s3.dfs.ivi.ru                          proxy=200 0.55s
+   [SLOW] s3.pub.ivi.ru                          proxy=403 0.31s   DIRECT=403 0.28s
+   [ok ] schema.org                             proxy=200 0.27s
+   [ok ] solea-parent.dfs.ivi.ru                proxy=200 0.27s
+   [ok ] thumbs.dfs.ivi.ru                      proxy=200 0.6s
+   [ok ] www.ivi.ru                             proxy=200 0.51s
+   [ok ] www.ivi.tv                             proxy=200 1.32s
+
+## kinopoisk.ru [Кино/стриминг]  main: 200 1.4s 2KB
+
+## kommersant.ru [Медиа]  main: 200 0.8s 390KB
+   [ok ] dzen.ru                                proxy=200 0.39s
+   [ok ] im2.kommersant.ru                      proxy=200 0.25s
+   [ok ] rutube.ru                              proxy=200 1.35s
+   [ok ] schema.org                             proxy=200 0.27s
+   [ok ] t.me                                   proxy=200 0.46s
+   [ok ] www.kommersant.ru                      proxy=200 0.38s
+   [ok ] www.myweekend.ru                       proxy=200 0.77s
+   [ok ] yandex.ru                              proxy=200 0.47s
+
+## lenta.ru [Медиа]  main: 200 0.4s 136KB
+   [ok ] icdn.lenta.ru                          proxy=200 0.48s
+   [ok ] id.sber.ru                             proxy=200 0.8s
+   [ok ] lenta.news                             proxy=200 0.72s
+   [ok ] lenta.ru                               proxy=200 0.21s
+   [ok ] okko.sport                             proxy=307 0.83s
+   [ok ] ssp.rambler.ru                         proxy=200 0.5s
+   [ok ] vk.com                                 proxy=200 1.42s
+   [ok ] yandex.ru                              proxy=200 0.56s
+
+## mail.ru [Техно/сервисы]  main: 200 0.7s 0KB
+   [ok ] imgs2.imgsmail.ru                      proxy=200 0.21s
+
+## mos.ru [Гос]  main: 200 0.4s 352KB
+   [ok ] ag.mos.ru                              proxy=200 0.29s
+   [ok ] apps.apple.com                         proxy=200 1.37s
+   [ok ] apps.rustore.ru                        proxy=200 1.27s
+   [SLOW] bilet.mos.ru                           proxy=200 10.26s   DIRECT=200 10.02s
+   [ok ] foto.mos.ru                            proxy=200 1.57s
+   [ok ] gorod.mos.ru                           proxy=200 1.12s
+   [ok ] www.mos.ru                             proxy=200 0.16s
+
+## mvideo.ru [Маркетплейсы]  main: 403 0.3s 0KB
+
+## nalog.gov.ru [Гос]  main: 200 0.4s 145KB
+   [ok ] chat-bot.nalog.ru                      proxy=200 0.42s
+   [ok ] data.nalog.ru                          proxy=200 0.16s
+   [ok ] itunes.apple.com                       proxy=200 1.44s
+   [ok ] pos.gosuslugi.ru                       proxy=200 0.22s
+   [ok ] service.nalog.ru                       proxy=200 0.28s
+   [ok ] stat.sputnik.ru                        proxy=200 0.49s
+   [ok ] vashkontrol.ru                         proxy=200 0.4s
+   [ok ] www.gosuslugi.ru                       proxy=502 0.2s
+   [ok ] www.nalog.gov.ru                       proxy=200 0.17s
+   [ok ] www.nalog.ru                           proxy=200 0.31s
+
+## ok.ru [Соцсети]  main: 200 0.6s 276KB
+   [ERR ] ad.mail.ru                             proxy=0 0.11s (URLError:<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in)   DIRECT=0 0.11s (URLError:<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in)
+   [SLOW] ogp.me                                 proxy=404 0.61s   DIRECT=404 0.62s
+   [ok ] ok.ru                                  proxy=200 0.17s
+   [ERR ] rs.mail.ru                             proxy=0 0.14s (URLError:<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in)   DIRECT=0 0.11s (URLError:<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in)
+   [ok ] schema.org                             proxy=200 0.86s
+   [ok ] st-ok.cdn-vk.ru                        proxy=200 0.23s
+   [ok ] st.okcdn.ru                            proxy=200 0.18s
+   [ERR ] trk.mail.ru                            proxy=0 1.17s (URLError:<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in)   DIRECT=0 1.17s (URLError:<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in)
+   [ok ] yandex.ru                              proxy=200 0.46s
+
+## ozon.ru [Маркетплейсы]  main: 307 6.1s 0KB
+
+## pochta.ru [Гос]  main: 200 0.8s 350KB
+   [ok ] abox.pochta.ru                         proxy=200 0.36s
+   [ok ] abt.s3.yandex.net                      proxy=200 0.19s
+   [ok ] apps.apple.com                         proxy=200 1.42s
+   [ok ] izdatel.pochta.ru                      proxy=400 0.33s
+   [ok ] market.pochta.ru                       proxy=200 0.65s
+   [ok ] otpravka.pochta.ru                     proxy=200 0.31s
+   [ok ] passport.pochta.ru                     proxy=200 0.3s
+   [ERR ] play.google.com                        proxy=0 14.02s (URLError:<urlopen error _ssl.c:993: The handshake operation timed out>)   DIRECT=0 16.1s (URLError:<urlopen error _ssl.c:993: The handshake operation timed out>)
+   [ok ] podpiska.pochta.ru                     proxy=200 1.07s
+   [ok ] static.pochta.ru                       proxy=200 0.39s
+   [ok ] t.me                                   proxy=200 0.45s
+   [ok ] tracking.pochta.ru                     proxy=200 0.97s
+   [ok ] widget.pochta.ru                       proxy=200 0.25s
+   [ok ] www.gosuslugi.ru                       proxy=200 0.15s
+   [ok ] www.pochta.ru                          proxy=200 0.35s
+   [ok ] yandex.ru                              proxy=200 0.48s
+
+## rbc.ru [Медиа]  main: 200 0.2s 0KB
+
+## ria.ru [Медиа]  main: 200 0.6s 204KB
+   [ERR ] %d1%80%d0%be%d1%81%d1%81%d0%b8%d1%8f%d1%81%d0%b5%d0%b3%d0%be%d0%b4%d0%bd%d1%8f.%d1%80%d1%84 proxy=0 0.01s (UnicodeEncodeError:'latin-1' codec can't encode characters in position 0-12: ordinal not in range(256))   DIRECT=0 0.0s (UnicodeEncodeError:'latin-1' codec can't encode characters in position 0-12: ordinal not in range(256))
+   [ok ] a.ria.ru                               proxy=200 0.52s
+   [ok ] abt.s3.yandex.net                      proxy=200 0.2s
+   [ok ] cdnn21.imgria.ru                       proxy=200 0.51s
+   [ok ] dzen.ru                                proxy=200 0.43s
+   [ok ] invite.viber.com                       proxy=200 0.44s
+   [SLOW] ogp.me                                 proxy=404 0.63s   DIRECT=404 0.63s
+   [ok ] ria.ru                                 proxy=200 0.3s
+   [ok ] schema.org                             proxy=200 0.7s
+   [ok ] x.com                                  proxy=200 0.81s
+   [ok ] xn--c1acbl2abdlkab1og.xn--p1ai         proxy=200 0.47s
+   [ok ] yandex.ru                              proxy=200 0.47s
+
+## samokat.ru [Еда]  main: 200 0.4s 1KB
+
+## sber.ru [Банки]  main: 200 0.7s 2KB
+   [SLOW] www.sber.ru                            proxy=404 0.69s   DIRECT=404 0.49s
+
+## tinkoff.ru [Банки]  main: 200 1.4s 390KB
+   [ok ] cdn.tbank.ru                           proxy=200 0.36s
+   [ok ] imgproxy.cdn-tinkoff.ru                proxy=200 0.18s
+   [SLOW] www.cdn-tinkoff.ru                     proxy=403 0.19s   DIRECT=403 0.16s
+   [SLOW] www.tbank.ru                           proxy=404 0.44s   DIRECT=404 0.16s
+
+## vk.com [Соцсети]  main: 200 0.8s 200KB
+   [ok ] login.vk.com                           proxy=200 1.1s
+   [ok ] st1-84.vk.ru                           proxy=200 0.3s
+   [ok ] vk.com                                 proxy=200 0.52s
+
+## vtb.ru [Банки]  main: 0 5.0s URLError:<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1010
+
+## wildberries.ru [Маркетплейсы]  main: 498 0.2s 0KB
+
+## ya.ru [Техно/сервисы]  main: 200 0.9s 390KB
+   [ok ] avatars.mds.yandex.net                 proxy=200 0.22s
+   [ok ] passport.yandex.ru                     proxy=200 0.36s
+   [ok ] yandex.ru                              proxy=200 1.36s
+   [ok ] yastatic.net                           proxy=200 0.21s
+
+======================================================================
+ИТОГ-1: класс «ресурс висит на WARP, DIRECT быстрый» — правки-кандидаты:
+  DOMAIN-SUFFIX,1tv.ru,DIRECT      (хосты: souz-spaseniya.1tv.ru, veterani.1tv.ru, www.1tv.ru; сайты: 1tv.ru)
+  DOMAIN-SUFFIX,drom.ru,DIRECT      (хосты: my.drom.ru; сайты: drom.ru)
+  DOMAIN-SUFFIX,ivi.ru,DIRECT      (хосты: corp.ivi.ru; сайты: ivi.ru)
+  DOMAIN-SUFFIX,meta.ai,DIRECT      (хосты: www.meta.ai; сайты: habr.com)
+ИТОГ-2: непроверено из-за бот-стены (только браузер): wildberries.ru=498, ozon.ru=307, citilink.ru=429, mvideo.ru=403, dns-shop.ru=401, avito.ru=439, vtb.ru=0, alfabank.ru=0
+ИТОГ-3: отказ на ОБОИХ маршрутах (не класс WARP):
+  viking.1tv.ru (сайт 1tv.ru): proxy=404/DIRECT=404
+  vk.ru (сайт 1tv.ru): proxy=404/DIRECT=404
+  service.banki.ru (сайт banki.ru): proxy=0/DIRECT=0
+  aisong.io (сайт habr.com): proxy=404/DIRECT=404
+  chatgpt.com (сайт habr.com): proxy=403/DIRECT=403
+  elevenlabs.io (сайт habr.com): proxy=403/DIRECT=403
+  magichour.ai (сайт habr.com): proxy=404/DIRECT=404
+  voice.ai (сайт habr.com): proxy=404/DIRECT=404
+  www.decoraiapp.com (сайт habr.com): proxy=404/DIRECT=404
+  www.krea.ai (сайт habr.com): proxy=404/DIRECT=404
+  www.neowin.net (сайт habr.com): proxy=403/DIRECT=403
+  www.synthesia.io (сайт habr.com): proxy=404/DIRECT=0
+  api.ivi.ru (сайт ivi.ru): proxy=404/DIRECT=404
+  api2.ivi.ru (сайт ivi.ru): proxy=404/DIRECT=404
+  minio.svc.infra.ivi.ru (сайт ivi.ru): proxy=0/DIRECT=0
+  ogp.me (сайт ivi.ru): proxy=404/DIRECT=404
+  s3.pub.ivi.ru (сайт ivi.ru): proxy=403/DIRECT=403
+  ad.mail.ru (сайт ok.ru): proxy=0/DIRECT=0
+  ogp.me (сайт ok.ru): proxy=404/DIRECT=404
+  rs.mail.ru (сайт ok.ru): proxy=0/DIRECT=0
+  trk.mail.ru (сайт ok.ru): proxy=0/DIRECT=0
+  play.google.com (сайт pochta.ru): proxy=0/DIRECT=0
+  %d1%80%d0%be%d1%81%d1%81%d0%b8%d1%8f%d1%81%d0%b5%d0%b3%d0%be%d0%b4%d0%bd%d1%8f.%d1%80%d1%84 (сайт ria.ru): proxy=0/DIRECT=0
+  ogp.me (сайт ria.ru): proxy=404/DIRECT=404
+  www.sber.ru (сайт sber.ru): proxy=404/DIRECT=404
+  www.cdn-tinkoff.ru (сайт tinkoff.ru): proxy=403/DIRECT=403
+  www.tbank.ru (сайт tinkoff.ru): proxy=404/DIRECT=404
+ИТОГ-4: медленно везде:
+  ok.ru (сайт 1tv.ru): proxy=400 5.19s / DIRECT=400 0.18s
+  bilet.mos.ru (сайт mos.ru): proxy=200 10.26s / DIRECT=200 10.02s
+ИТОГ-5: не-.ru хосты с контентом (проверены, 44 шт.):
+  t.me                                 1tv.ru: proxy=200 1.0s
+  www.1tv.com                          1tv.ru: proxy=200 0.55s
+  cdn.jsdelivr.net                     2gis.ru: proxy=200 0.56s
+  www.championat.com                   championat.com: proxy=200 0.39s
+  account.habr.com                     habr.com: proxy=200 1.16s
+  assets.habr.com                      habr.com: proxy=200 0.64s
+  company.habr.com                     habr.com: proxy=200 0.84s
+  fish.audio                           habr.com: proxy=200 0.63s
+  fonts.googleapis.com                 habr.com: proxy=200 0.26s
+  github.com                           habr.com: proxy=200 1.1s
+  habr.com                             habr.com: proxy=200 0.49s
+  habrastorage.org                     habr.com: proxy=200 0.25s
+  invideo.io                           habr.com: proxy=200 0.81s
+  murf.ai                              habr.com: proxy=200 0.82s
+  pika.art                             habr.com: proxy=200 0.89s
+  pixlr.com                            habr.com: proxy=200 1.41s
+  suno.com                             habr.com: proxy=200 0.58s
+  www.heygen.com                       habr.com: proxy=200 0.68s
+  www.renderforest.com                 habr.com: proxy=200 0.59s
+  www.udio.com                         habr.com: proxy=200 1.16s
+  www.veed.io                          habr.com: proxy=200 0.61s
+  mad.ivi.lan                          ivi.ru: proxy=502 0.0s
+  schema.org                           ivi.ru: proxy=200 0.27s
+  www.ivi.tv                           ivi.ru: proxy=200 1.32s
+  schema.org                           kommersant.ru: proxy=200 0.27s
+  t.me                                 kommersant.ru: proxy=200 0.46s
+  lenta.news                           lenta.ru: proxy=200 0.72s
+  okko.sport                           lenta.ru: proxy=307 0.83s
+  vk.com                               lenta.ru: proxy=200 1.42s
+  apps.apple.com                       mos.ru: proxy=200 1.37s
+  itunes.apple.com                     nalog.gov.ru: proxy=200 1.44s
+  schema.org                           ok.ru: proxy=200 0.86s
+  abt.s3.yandex.net                    pochta.ru: proxy=200 0.19s
+  apps.apple.com                       pochta.ru: proxy=200 1.42s
+  t.me                                 pochta.ru: proxy=200 0.45s
+  abt.s3.yandex.net                    ria.ru: proxy=200 0.2s
+  invite.viber.com                     ria.ru: proxy=200 0.44s
+  schema.org                           ria.ru: proxy=200 0.7s
+  x.com                                ria.ru: proxy=200 0.81s
+  xn--c1acbl2abdlkab1og.xn--p1ai       ria.ru: proxy=200 0.47s
+  login.vk.com                         vk.com: proxy=200 1.1s
+  vk.com                               vk.com: proxy=200 0.52s
+  avatars.mds.yandex.net               ya.ru: proxy=200 0.22s
+  yastatic.net                         ya.ru: proxy=200 0.21s
