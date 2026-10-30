@@ -116,6 +116,22 @@ python tools\test_xray_client.py
 на VPS (`udp port 51821`). Это разделит три причины: UDP из песочницы,
 совместимость Portal WG/AmneziaWG 3.0.5 с сервером, конкретный слот.
 
+### Маршрутизация (важно для теста)
+
+На хосте активен full-tunnel WARP `STR.WARP22312`; `Find-NetRoute` для
+`46.226.165.226` показывает интерфейс `STR.WARP22312`. Через WARP TCP 8443
+(Xray) работает, но UDP 51821, вероятно, режется. Для чистого теста нужен
+временный обход только для IP VPS:
+
+```
+# elevated PowerShell
+.\tools\vps_route_direct.ps1          # add 46.226.165.226/32 via 192.168.1.1
+.\tools\vps_route_direct.ps1 -Remove  # restore full WARP
+```
+
+Скрипт трогает только `46.226.165.226/32`, остальной трафик остаётся в WARP.
+Запуск — после подтверждения владельца (UAC).
+
 ## Следующий шаг
 
 - Довести A/B-тест, зафиксировать результат в `PROGRESS.md` и `SESSION_STATE.md`.
