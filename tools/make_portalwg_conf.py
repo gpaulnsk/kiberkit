@@ -23,6 +23,7 @@ DNS = "1.1.1.1, 8.8.8.8"
 def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     setconf = "--setconf" in sys.argv[1:]
+    host = "--host" in sys.argv[1:]
     slot = int(args[0]) if args else 22
     folder = ROOT / "kiberkit" / "configs" / f"client{slot}" / "profiles"
     prof = next(folder.glob("*.yaml"))
@@ -37,11 +38,10 @@ def main() -> int:
         "PrivateKey = %s" % node["private-key"],
     ]
     if not setconf:
-        header += [
-            "Address = %s" % address,
-            "DNS = %s" % DNS,
-            "MTU = %s" % node.get("mtu", 1280),
-        ]
+        header.append("Address = %s" % address)
+        if not host:
+            header.append("DNS = %s" % DNS)
+        header.append("MTU = %s" % node.get("mtu", 1280))
     opts_lines = [
         "Jc = %s" % opts.get("jc", 6),
         "Jmin = %s" % opts.get("jmin", 10),
@@ -57,14 +57,19 @@ def main() -> int:
         "",
         "[Peer]",
         "PublicKey = %s" % node["public-key"],
-        "AllowedIPs = %s" % ("10.8.2.2/32" if setconf else "0.0.0.0/0, ::/0"),
+        "AllowedIPs = %s" % ("10.8.2.2/32" if (setconf or host) else "0.0.0.0/0, ::/0"),
         "Endpoint = %s:%s" % (node["server"], node["port"]),
         "PersistentKeepalive = 25",
         "",
     ]
     lines = header + opts_lines
     OUT_DIR.mkdir(exist_ok=True)
-    ext = "setconf" if setconf else "conf"
+    if setconf:
+        ext = "setconf"
+    elif host:
+        ext = "host.conf"
+    else:
+        ext = "conf"
     out = OUT_DIR / f"client{slot}.{ext}"
     out.write_text("\n".join(lines), "utf-8", newline="\r\n")
     print("written:", out)
