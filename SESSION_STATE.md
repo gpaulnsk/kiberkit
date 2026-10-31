@@ -947,3 +947,14 @@ python tools\test_xray_client.py
   TCP `10.8.2.2:8443` = True, ping 3/3 0%, endpoint `109.174.48.53`;
   WARP восстановлен (exit IP `104.28.244.74`). Логи — `sandbox_portal\results\`,
   подробности — `PROGRESS.md`.
+
+### OpenCode → VPS (31.10)
+
+HODCA (`RULE-SET,HODCA,WARP`) содержит `opencode.ai`, а `RULE-SET,ai` — нет;
+кит отправлял OpenCode в WARP, где ТСПУ даёт `ECONNRESET`. В 20 kit-профилей,
+`Kiber-amnezia-06.yaml` и установленный профиль добавлены **первые** правила
+`DOMAIN-SUFFIX,opencode.ai,ChatGPT-Швеция` и
+`DOMAIN-SUFFIX,models.dev,ChatGPT-Швеция`. VPS: 200 на `opencode.ai`,
+`api.opencode.ai`, `models.dev`, `opencode.ai/zen/v1/models`. Установленный
+профиль применится после рестарта KiberportalX (UAC); kit — при старте кита.
+Задача «обновить установленных клиентов (PSK)» — в `PROGRESS.md`.

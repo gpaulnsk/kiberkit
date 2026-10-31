@@ -12,6 +12,8 @@
 > (20/20 ключей, 0 PSK), `python tools\test_xray_client.py` = exit IP
 > `46.226.165.226`, generate_204 = 204; WG E2E через Portal WG 3.0.7
 > (client22, WARP на паузу) = handshake 7 с, TCP 8443 OK, ping 3/3.
+> OpenCode (`opencode.ai`, `models.dev`) направлен на VPS первыми правилами
+> в 20 kit-профилях и установленном профиле; VPS отдаёт 200.
 > Детали — `PROGRESS.md`, `CLIENTS.md`.
 
 1. Прочитай `SESSION_STATE.md` — там полный контекст, статус, следующий шаг

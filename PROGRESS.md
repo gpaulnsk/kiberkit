@@ -167,6 +167,33 @@ python tools\test_xray_client.py
   `AllowedIPs = 10.8.2.2/32` (без default route), плюс `/32` маршрут до VPS;
   WARP остаётся включённым, один UAC, автоочистка в `finally`.
 
+## Задачи
+
+- [ ] Обновить установленных клиентов: у кого WG-конфиг выдан **до 18.10**
+  (с `preshared-key`) — заменить на yaml из `kiberkit\configs\clientN`;
+  Xray 1–10 можно не менять.
+- [x] **OpenCode → VPS (31.10):** в 20 профилей кита, `Kiber-amnezia-06.yaml`
+  и установленный профиль добавлены первые правила
+  `DOMAIN-SUFFIX,opencode.ai,ChatGPT-Швеция` и
+  `DOMAIN-SUFFIX,models.dev,ChatGPT-Швеция`. VPS отдаёт 200 на
+  `opencode.ai`, `api.opencode.ai`, `models.dev`, `opencode.ai/zen/v1/models`.
+- [ ] Перезапустить KiberportalX (служба + GUI) для применения установленного
+  профиля — UAC; делать, когда переключаемся с Portal WG на кит.
+- [ ] Полный E2E кита с OpenCode: запустить кит при выключенном WARP
+  (или вместо Portal WG), проверить OpenCode/`2ip.io`.
+
+## OpenCode (31.10)
+
+- В HODCA (`RULE-SET,HODCA,WARP`) есть `opencode.ai`, а `RULE-SET,ai` от
+  codelabhq OpenCode **не содержит**. Поэтому кит отправлял OpenCode в WARP;
+  TSPU ломает этот путь (`ECONNRESET`).
+- VPS (Финляндия) до OpenCode достаёт: `opencode.ai` 200,
+  `api.opencode.ai` 200, `models.dev` 200, `opencode.ai/zen/v1/models` 200.
+- Явные правила стоят **первыми** в `rules:`, поэтому перекрывают HODCA и
+  `MATCH,WARP`.
+- Установленный профиль применится после рестарта ядра/приложения; kit-профили
+  подхватываются при старте кита.
+
 ## Следующий шаг
 
 - E2E закрыт: 20 WG-конфигов (слоты 3–22) и 20 Xray (1–20) готовы к раздаче.
