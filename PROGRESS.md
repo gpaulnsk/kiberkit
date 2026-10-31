@@ -282,6 +282,34 @@ python tools\test_xray_client.py
 - CLI-тест `HTTPS_PROXY` в этом прогоне не выполнялся; env-proxy решение
   остаётся в силе, нужен повторный switch уже с исправленным скриптом.
 
+## Дзен (31.10, жалобы клиентов на «не открывается / нет картинок»)
+
+- Матрица хостов `tools\check_dzen.py` (direct / кит 7890 / VPS): страница
+  `dzen.ru` = 200 везде, реальная картинка `avatars.dzeninfra.ru` = 200,
+  67 КБ, **0.33 с** direct; `yandex.ru`, `yastatic.net`, `top-fwz1.mail.ru`,
+  `privacy-cs.mail.ru` = 200. Жалобу на этой сети **не воспроизвести**.
+- Найдено по хостам: `rum.dzen.ru` — TLS-обрыв локально (и direct, и через кит),
+  с VPS отдаёт 404 → SNI-блок провайдера (телеметрия, добавляет таймауты);
+  `mdd.yandex.net` — приватный хост Яндекса с непроверяемым сертификатом
+  (не наш блок); `img.dzeninfra.ru` и `dzeninfra.ru` — **нет A-записи**,
+  в правила не берём.
+- Применено: правила DIRECT первыми строками (после OpenCode) —
+  `dzen.ru`, `zen.yandex.ru`, `dzeninfra.ru`, `yandex.net`, `yastatic.net`.
+  Патчер `tools\add_dzen.py` (идемпотентный, бэкапы
+  `settings-backup-3110\dzen-pre-patch\`), применён к 20 kit-профилям,
+  `Kiber-amnezia-06.yaml` и установленному профилю: **22 файла**.
+  `dist` пересобран (58 правил в профиле), `verify_kit.py` = PASS 20/20.
+- Применение к живому ядру: `Dzen-apply.bat` → `tools\apply_dzen.ps1`
+  (рестарт `KiberportalXHelperService`, проверка 7890, curl-тесты,
+  перезапуск OpenCode через лаунчер). Лог `C:\Temp\kiberportal-switch\dzen.txt`:
+  `dzen.ru` 200/2885, `zen.yandex.ru` 200, картинка 200/**66955**, `yandex.ru` 200.
+- Разбор маршрутов: движок правил работает (ident.me через прокси = WARP
+  `104.28.244.74`, напрямую = ISP `109.174.48.53`), но `dzen.ru` и раньше шёл
+  DIRECT по RU-rule-set — поэтому у нас жалоба не видна.
+  ⚠ Гипотеза по клиентам: у них **Portal WG без движка правил** (всё через WARP)
+  либо старый конфиг кита → картинки RU-CDN через зарубежный выход рвутся.
+  Решение: выдавать обновлённые `dist\zips\clientN.zip` (там правила уже есть).
+
 ## Следующий шаг
 
 - **OpenCode:** system proxy не работает; CLI поддерживает `HTTPS_PROXY`.

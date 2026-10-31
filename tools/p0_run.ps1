@@ -65,3 +65,6 @@ finally {
     L "**** P0 END $(Get-Date -Format o) ****"
     Start-Sleep -Seconds 8
 }
+
+if ($verifyRc -eq 0) { exit 0 }
+exit 1
