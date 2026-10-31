@@ -216,6 +216,20 @@ python tools\test_xray_client.py
 - Установленный профиль применится после рестарта ядра/приложения; kit-профили
   подхватываются при старте кита.
 
+## Переключение на KiberportalX (08:22) — частично
+
+- `tools\switch_to_kiberportal.ps1`: WARP остановлен, helper перезапущен, GUI
+  KiberportalX поднят; `127.0.0.1:7890` слушает; `opencode.ai` = 200,
+  `api.opencode.ai` = 200; system proxy включён; лог `SWITCHED`.
+- **Не удержалось:** GUI Portal WG (`PORTAL WG.exe`) не был закрыт и сам
+  перезапустил WARP-туннель, вернув `ProxyEnable=0`. Сейчас WARP снова активен,
+  KiberportalX GUI запущен, но трафик снова через Portal WG.
+- Исправление: скрипт теперь закрывает GUI Portal WG перед остановкой WARP и
+  запускает его обратно при rollback. Нужно закрыть Portal WG и повторить.
+- 08:29 пользователь вернул Portal WG; KiberportalX GUI закрыт (elevated
+  taskkill). WARP-службы Running, system proxy 0, маршрут через
+  `STR.WARP22312`. Переключение отложено до следующего решения.
+
 ## Следующий шаг
 
 - Раздать `dist\client-updates\clientN` клиентам со старыми PSK-конфигами.
