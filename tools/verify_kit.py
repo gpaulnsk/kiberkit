@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""verify_kit.py - acceptance checks for the 20 client kit profiles.
+
+Checks per client (kiberkit/configs/clientN, N=3..22):
+  * one profile yaml + shared_preferences.json, valid YAML, mixed-port 7890, mode rule
+  * WireGuard proxy: type wireguard, ip 10.8.2.N/24, no preshared-key anywhere
+  * Xray fallback proxy: vless named Xray_REALITY_(N-2)
+  * select group containing both nodes
+  * first two rules: opencode.ai / models.dev -> that group
+  * private keys unique across clients
+  * dist/client-updates/clientN byte-identical (profile + prefs)
+
+Exit code 0 = PASS. ASCII source; output is UTF-8 to stdout.
+"""
+
+import hashlib
+import io
+import os
+import sys
+
+import yaml
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CONFIGS = os.path.join(ROOT, "kiberkit", "configs")
+DIST = os.path.join(ROOT, "dist", "client-updates")
+SLOTS = range(3, 23)
+
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
+
+
+def sha(path):
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def one(paths, ext):
+    items = [p for p in paths if p.lower().endswith(ext)]
+    return items[0] if len(items) == 1 else None
+
+
+def main():
+    errors = []
+    keys = {}
+    rows = []
+    for n in SLOTS:
+        name = "client%d" % n
+        folder = os.path.join(CONFIGS, name)
+        if not os.path.isdir(folder):
+            errors.append("%s: folder missing" % name)
+            continue
+        prof_dir = os.path.join(folder, "profiles")
+        prof = one([os.path.join(prof_dir, f) for f in os.listdir(prof_dir)], ".yaml")
+        prefs = os.path.join(folder, "shared_preferences.json")
+        if not prof:
+            errors.append("%s: profile yaml not found or not unique" % name)
+            continue
+        if not os.path.isfile(prefs):
+            errors.append("%s: shared_preferences.json missing" % name)
+
+        raw = open(prof, "r", encoding="utf-8").read()
+        if "preshared-key" in raw:
+            errors.append("%s: preshared-key present (breaks 2.0.1)" % name)
+        try:
+            cfg = yaml.safe_load(raw)
+        except Exception as exc:  # noqa: BLE001
+            errors.append("%s: yaml error %s" % (name, exc))
+            continue
+
+        if cfg.get("mixed-port") != 7890:
+            errors.append("%s: mixed-port %r" % (name, cfg.get("mixed-port")))
+        if cfg.get("mode") != "rule":
+            errors.append("%s: mode %r" % (name, cfg.get("mode")))
+
+        proxies = cfg.get("proxies") or []
+        wg = [p for p in proxies if p.get("type") == "wireguard"]
+        xray_name = "Xray_REALITY_%d" % (n - 2)
+        xray = [p for p in proxies if p.get("name") == xray_name and p.get("type") == "vless"]
+        if len(wg) != 1:
+            errors.append("%s: wireguard proxies=%d" % (name, len(wg)))
+            continue
+        wg = wg[0]
+        if wg.get("ip") != "10.8.2.%d/24" % n:
+            errors.append("%s: wg ip %r" % (name, wg.get("ip")))
+        if not xray:
+            errors.append("%s: %s missing" % (name, xray_name))
+
+        pk = wg.get("private-key") or ""
+        if len(pk) != 44:
+            errors.append("%s: private-key length %d" % (name, len(pk)))
+        if pk in keys:
+            errors.append("%s: duplicate private-key with %s" % (name, keys[pk]))
+        keys[pk] = name
+
+        groups = cfg.get("proxy-groups") or []
+        grp = next((g for g in groups if "ChatGPT" in str(g.get("name"))), None)
+        if not grp:
+            errors.append("%s: ChatGPT group missing" % name)
+            continue
+        members = grp.get("proxies") or []
+        if wg.get("name") not in members:
+            errors.append("%s: group lacks WG node" % name)
+        if xray and xray_name not in members:
+            errors.append("%s: group lacks %s" % (name, xray_name))
+
+        rules = cfg.get("rules") or []
+        want = [
+            "DOMAIN-SUFFIX,opencode.ai,%s" % grp["name"],
+            "DOMAIN-SUFFIX,models.dev,%s" % grp["name"],
+        ]
+        if rules[:2] != want:
+            errors.append("%s: first rules are %r" % (name, rules[:2]))
+
+        dist_folder = os.path.join(DIST, name)
+        dist_prof = None
+        if os.path.isdir(os.path.join(dist_folder, "profiles")):
+            dp = [os.path.join(dist_folder, "profiles", f)
+                  for f in os.listdir(os.path.join(dist_folder, "profiles"))]
+            dist_prof = one(dp, ".yaml")
+        if not dist_prof:
+            errors.append("%s: dist profile missing" % name)
+        elif sha(dist_prof) != sha(prof):
+            errors.append("%s: dist profile differs" % name)
+        dist_prefs = os.path.join(dist_folder, "shared_preferences.json")
+        if not os.path.isfile(dist_prefs):
+            errors.append("%s: dist prefs missing" % name)
+        elif os.path.isfile(prefs) and sha(dist_prefs) != sha(prefs):
+            errors.append("%s: dist prefs differ" % name)
+
+        rows.append((name, wg["name"], xray_name, len(rules), dist_prof is not None))
+
+    print("clients checked: %d/20" % len(rows))
+    for name, wgn, xrn, nrules, dist_ok in rows:
+        print("  %-9s wg=%s xray=%s rules=%d dist=%s" % (name, wgn, xrn, nrules, dist_ok))
+    if errors:
+        print("ERRORS (%d):" % len(errors))
+        for e in errors:
+            print("  - " + e)
+        print("RESULT: FAIL")
+        return 1
+    print("RESULT: PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -188,6 +188,15 @@ python tools\test_xray_client.py
   Нужен рабочий транспорт (443-мультиплекс/другой хост) или использовать WG.
 - [ ] **Раздать обновления** тем, у кого WG-конфиг выдан до 18.10 (с PSK):
   заменить `kiberkit\configs\clientN` папкой из `dist\client-updates\clientN`.
+  **31.10: комплект пересобран и упакован** — `dist\client-updates\client3…22`
+  (20 папок) + `dist\zips\clientN.zip` (20 архивов, 5.0 МБ) +
+  `dist\client-updates-CHECKSUMS.txt` (sha256 yaml/prefs/zip).
+  Приёмка: `python tools\verify_kit.py` = **PASS 20/20** (YAML, `mixed-port 7890`,
+  `mode rule`, WG `10.8.2.N/24` без `preshared-key`, Xray `Xray_REALITY_(N-2)`,
+  группа с обоими узлами, первые правила `opencode.ai`/`models.dev`,
+  уникальные ключи, побайтовое совпадение с dist);
+  `python tools\provision_clients.py --verify-only` = **PASS** (21 пир, 0 PSK, 20/20).
+  Осталось только физически передать архивы адресатам.
 - [x] **CLI поддерживает HTTPS_PROXY** (31.10): dummy-прокси поймал
   `CONNECT opencode.ai:443`; `--standalone models` через прокси вернул
   `opencode-go/*` (gpt-6-luna, claude-haiku-5-5, gemini-4-argon, grok-4.7…).

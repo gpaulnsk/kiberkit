@@ -62,7 +62,44 @@ findstr /I "preshared-key" kiberkit\configs\clientN\profiles\*.yaml
 ⚠ Один слот = одно устройство. Не выдавать одну папку двум людям.
 ⚠ В папках лежат приватные ключи; `dist\` в gitignore.
 
-## Пересобрать папки
+## Пакеты для отправки (zip + контрольные суммы)
+
+```
+powershell -File tools\package_client_updates.ps1
+```
+
+Скрипт заново собирает `dist\client-updates\` из `kiberkit\configs\clientN`,
+затем кладёт рядом:
+
+- `dist\zips\clientN.zip` — тот же набор в архиве (внутри папка `clientN\`),
+  удобно отправлять одним файлом;
+- `dist\client-updates-CHECKSUMS.txt` — sha256 профиля, `shared_preferences.json`
+  и zip каждого клиента.
+
+Проверка целостности перед отправкой и у клиента (PowerShell):
+
+```
+Get-FileHash dist\zips\client22.zip -Algorithm SHA256
+```
+
+Сверить со строкой `zip   client22.zip` в `dist\client-updates-CHECKSUMS.txt`.
+
+## Проверка комплекта (20/20)
+
+```
+python tools\verify_kit.py
+```
+
+Проверяет каждый `kiberkit\configs\clientN`: валидный YAML, `mixed-port: 7890`,
+`mode: rule`, WG-узел `ip: 10.8.2.N/24` без `preshared-key`, Xray
+`Xray_REALITY_(N-2)`, группу с обоими узлами, первые два правила
+`opencode.ai`/`models.dev`, уникальность приватных ключей и побайтовое
+совпадение с `dist\client-updates\clientN`.
+
+Ожидаемо: 20/20 и `RESULT: PASS`. Серверная часть отдельно:
+`python tools\provision_clients.py --verify-only` (21 пир, 0 PSK, 20/20 ключей).
+
+## Пересобрать только папки (без zip)
 
 ```
 powershell -File tools\prepare_client_updates.ps1
