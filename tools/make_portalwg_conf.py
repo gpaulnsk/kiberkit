@@ -21,7 +21,9 @@ DNS = "1.1.1.1, 8.8.8.8"
 
 
 def main() -> int:
-    slot = int(sys.argv[1]) if len(sys.argv) > 1 else 22
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    setconf = "--setconf" in sys.argv[1:]
+    slot = int(args[0]) if args else 22
     folder = ROOT / "kiberkit" / "configs" / f"client{slot}" / "profiles"
     prof = next(folder.glob("*.yaml"))
     data = yaml.safe_load(prof.read_text("utf-8"))
@@ -29,13 +31,18 @@ def main() -> int:
     opts = node.get("amnezia-wg-option") or {}
     address = str(node["ip"]).replace("/24", "/32")
 
-    lines = [
+    header = [
         "# Portal WG / AmneziaWG client %d (generated from %s)" % (slot, prof.name),
         "[Interface]",
         "PrivateKey = %s" % node["private-key"],
-        "Address = %s" % address,
-        "DNS = %s" % DNS,
-        "MTU = %s" % node.get("mtu", 1280),
+    ]
+    if not setconf:
+        header += [
+            "Address = %s" % address,
+            "DNS = %s" % DNS,
+            "MTU = %s" % node.get("mtu", 1280),
+        ]
+    opts_lines = [
         "Jc = %s" % opts.get("jc", 6),
         "Jmin = %s" % opts.get("jmin", 10),
         "Jmax = %s" % opts.get("jmax", 50),
@@ -50,13 +57,15 @@ def main() -> int:
         "",
         "[Peer]",
         "PublicKey = %s" % node["public-key"],
-        "AllowedIPs = 0.0.0.0/0, ::/0",
+        "AllowedIPs = %s" % ("10.8.2.2/32" if setconf else "0.0.0.0/0, ::/0"),
         "Endpoint = %s:%s" % (node["server"], node["port"]),
         "PersistentKeepalive = 25",
         "",
     ]
+    lines = header + opts_lines
     OUT_DIR.mkdir(exist_ok=True)
-    out = OUT_DIR / f"client{slot}.conf"
+    ext = "setconf" if setconf else "conf"
+    out = OUT_DIR / f"client{slot}.{ext}"
     out.write_text("\n".join(lines), "utf-8", newline="\r\n")
     print("written:", out)
     print("slot:", slot, "address:", address, "endpoint:", node["server"], node["port"])
