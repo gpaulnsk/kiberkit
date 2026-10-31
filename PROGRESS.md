@@ -179,8 +179,11 @@ python tools\test_xray_client.py
   `opencode.ai`, `api.opencode.ai`, `models.dev`, `opencode.ai/zen/v1/models`.
 - [ ] Перезапустить KiberportalX (служба + GUI) для применения установленного
   профиля — UAC; делать, когда переключаемся с Portal WG на кит.
-- [ ] Полный E2E кита с OpenCode: запустить кит при выключенном WARP
-  (или вместо Portal WG), проверить OpenCode/`2ip.io`.
+- [ ] Полный E2E кита с OpenCode: стенд `C:\Temp\kiberkit-e2e` подготовлен
+  (копия кита + только `configs\client22` + тестовое правило
+  `api.ipify.org → ChatGPT-Швеция`). Следующий шаг — пауза WARP, Windows Sandbox,
+  `Start.bat`, `curl -x http://127.0.0.1:7890` на `opencode.ai`/`api.opencode.ai`/
+  `models.dev` и `api.ipify.org` (ожидаемый exit IP `46.226.165.226`).
 
 ## OpenCode (31.10)
 
