@@ -10,7 +10,9 @@
 > Сервер: 20 пиров live без PSK, `xray-reality` перезапущен с 20 UUID.
 > Проверки: `python tools\provision_clients.py --verify-only` = PASS
 > (20/20 ключей, 0 PSK), `python tools\test_xray_client.py` = exit IP
-> `46.226.165.226`, generate_204 = 204. Детали — `PROGRESS.md`, `CLIENTS.md`.
+> `46.226.165.226`, generate_204 = 204; WG E2E через Portal WG 3.0.7
+> (client22, WARP на паузу) = handshake 7 с, TCP 8443 OK, ping 3/3.
+> Детали — `PROGRESS.md`, `CLIENTS.md`.
 
 1. Прочитай `SESSION_STATE.md` — там полный контекст, статус, следующий шаг
    (ключи — в `SECRETS.local.md` рядом, файл ПОД gitignore, в git не попадает).

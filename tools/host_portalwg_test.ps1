@@ -57,6 +57,14 @@ try {
     Log ((sc.exe query "AmneziaWGTunnel`$$Tunnel" | Out-String).Trim())
     $env:AMNEZIAWG_TUNNEL_NAME = $Tunnel
     Log ((& $awg show $Tunnel 2>&1 | Out-String).Trim())
+    Log 'ROUTE 10.8.2.2'
+    Log ((Find-NetRoute -RemoteIPAddress 10.8.2.2 | Out-String).Trim())
+    Log 'TCP 10.8.2.2:8443'
+    try {
+        $tnc = Test-NetConnection -ComputerName 10.8.2.2 -Port 8443 -WarningAction SilentlyContinue
+        Log ("TcpTestSucceeded={0}" -f $tnc.TcpTestSucceeded)
+    }
+    catch { Log "TCP error: $($_.Exception.Message)" }
     Log 'PING 10.8.2.2'
     Log ((ping.exe -n 3 -w 2000 10.8.2.2 | Out-String).Trim())
 }
