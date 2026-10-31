@@ -191,7 +191,15 @@ python tools\test_xray_client.py
 - [x] **CLI поддерживает HTTPS_PROXY** (31.10): dummy-прокси поймал
   `CONNECT opencode.ai:443`; `--standalone models` через прокси вернул
   `opencode-go/*` (gpt-6-luna, claude-haiku-5-5, gemini-4-argon, grok-4.7…).
-- [ ] **Реальный запуск OpenCode через кит:** переключить на KiberportalX, затем
+- [x] **Реальный запуск OpenCode через кит — PASS (31.10 09:02).** `P0-run.bat` →
+  `switch_to_kiberportal.ps1` → `p0_verify.ps1`: WARP остановлен, маршрут до VPS
+  `Ethernet 4` (напрямую), `opencode.ai`/`api.opencode.ai`/`models.dev` = **200**
+  через 7890, CLI `--standalone models` = **30** моделей, `VERDICT PASS`;
+  OpenCode перезапущен лаунчером с `HTTPS_PROXY` — сессия вернулась через кит.
+  Подтверждение: 7 established-соединений процессов OpenCode на `127.0.0.1:7890`,
+  WG-пир слота 1 на VPS — handshake 1м40с назад, трафик растёт.
+  Логи: `C:\Temp\kiberportal-switch\p0.txt`, `result.txt`, `C:\Temp\opencode_models.txt`.
+- [ ] **Реальный запуск OpenCode через кит (архив плана):** переключить на KiberportalX, затем
   `OpenCode-Kiberkit.bat` (ставит `HTTPS_PROXY`/`HTTP_PROXY` на 7890) или
   `tools\test_opencode_proxy.ps1`; проверить OpenCode и выбор моделей.
 - [x] **OpenCode → VPS (31.10):** в 20 профилей кита, `Kiber-amnezia-06.yaml`

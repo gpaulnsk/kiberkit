@@ -4,9 +4,25 @@
 Этот файл — первое, что нужно прочитать в новой сессии. Полный журнал —
 `PROGRESS.md`, исторический контекст — `SESSION_STATE.md`, правила — `AGENTS.md`.
 
-## 1. Текущее состояние (на момент передачи)
+## 0. ОБНОВЛЕНИЕ 31.10 09:02 — P0 ЗАКРЫТ (PASS)
 
-- **Portal WG работает**, активен профиль `STR.WARP22312`; WARP-службы
+- **OpenCode работает через кит/VPS**: WARP (`AmneziaWGTunnel$STR.WARP22312`,
+  `AmneziaWGManager`) — **Stopped**, Portal WG GUI закрыт; активен
+  `KiberportalX` (ядро `KiberportalXCore` + `KiberportalXHelperService`),
+  прокси `127.0.0.1:7890` слушает, system proxy = 1, маршрут до VPS — `Ethernet 4`.
+- OpenCode перезапущен лаунчером с `HTTPS_PROXY=http://127.0.0.1:7890`;
+  факты: 7 established на `127.0.0.1:7890` от процессов OpenCode;
+  WG-пир слота 1 на VPS — handshake 1м40с, transfer растёт.
+- `p0.txt`: `opencode.ai`/`api.opencode.ai`/`models.dev` = 200, CLI models = 30,
+  `VERDICT PASS`. Всё запускается одной кнопкой: `P0-run.bat` (UAC).
+- Возврат на Portal WG: `tools\rollback_to_portalwg.ps1` (elevated) + открыть
+  OpenCode обычным способом (без `HTTPS_PROXY`).
+- ⚠ Кириллица в пути ломает `cmd`/`Start-Process` без UAC: bat-обёртки держать
+  ASCII, папку искать через PowerShell, не через `for /d` с `!`.
+
+## 1. Текущее состояние (на момент передачи 08:57)
+
+- **Portal WG работал**, активен профиль `STR.WARP22312`; WARP-службы
   `AmneziaWGManager` и `AmneziaWGTunnel$STR.WARP22312` — Running.
 - System proxy **выключен** (`ProxyEnable=0`), маршрут до VPS идёт через
   `STR.WARP22312`. Это рабочий путь для OpenCode.
