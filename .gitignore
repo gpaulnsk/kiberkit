@@ -59,3 +59,6 @@ sandbox_portal/
 # portal wg source/binaries and screenshots
 portal_wg/app/
 portal_wg/*.jpg
+
+# per-client hand-out folders (private keys)
+dist/

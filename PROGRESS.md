@@ -169,9 +169,12 @@ python tools\test_xray_client.py
 
 ## Задачи
 
-- [ ] Обновить установленных клиентов: у кого WG-конфиг выдан **до 18.10**
-  (с `preshared-key`) — заменить на yaml из `kiberkit\configs\clientN`;
-  Xray 1–10 можно не менять.
+- [x] **Подготовлены папки обновления клиентов:** `dist\client-updates\client3…client22`
+  (20 шт., 6.4 МБ, без `preshared-key`, с OpenCode-правилами). Инструкция —
+  `CLIENT-UPDATE.md`; пересборка — `tools\prepare_client_updates.ps1`.
+  `dist\` в gitignore (приватные ключи).
+- [ ] **Раздать обновления** тем, у кого WG-конфиг выдан до 18.10 (с PSK):
+  заменить `kiberkit\configs\clientN` папкой из `dist\client-updates\clientN`.
 - [x] **OpenCode → VPS (31.10):** в 20 профилей кита, `Kiber-amnezia-06.yaml`
   и установленный профиль добавлены первые правила
   `DOMAIN-SUFFIX,opencode.ai,ChatGPT-Швеция` и

@@ -1,0 +1,66 @@
+# Обновление установленных клиентов (WG PSK → без PSK)
+
+Обновлено 31.10.2026. Касается **только WireGuard-конфигов, выданных до 18.10**
+(в них есть строка `preshared-key`). Xray-конфиги `client1…client10` менять не
+нужно — UUID и REALITY-ключи не менялись.
+
+## Кому нужно обновление
+
+- Если в `configs\clientN\profiles\*.yaml` есть `preshared-key` — клиент не
+  подключится к серверу (с 18.10 сервер работает без PSK).
+- Если строки нет — конфиг уже актуальный, менять не нужно.
+- Новые слоты 13–22 и слот 12 — только в новой раздаче, старых конфигов у них нет.
+
+## Что отправить
+
+Готовые папки: `dist\client-updates\clientN\` (содержат `profiles\` и
+`shared_preferences.json`). Это ровно содержимое `kiberkit\configs\clientN`.
+
+Клиенту:
+
+1. Выйти из KiberportalX через трей.
+2. Заменить папку `kiberkit\configs\clientN` полученной.
+3. В `configs\` должна остаться **одна** папка — его собственная.
+4. Запустить `Start.bat`; туннель поднимется сам.
+
+Проверка на месте (должно быть пусто):
+
+```
+findstr /I "preshared-key" kiberkit\configs\clientN\profiles\*.yaml
+```
+
+## Слоты и папки обновления
+
+| Слот | IP | Папка |
+|------|----|-------|
+| 3 | 10.8.2.3 | `dist\client-updates\client3\` |
+| 4 | 10.8.2.4 | `dist\client-updates\client4\` |
+| 5 | 10.8.2.5 | `dist\client-updates\client5\` |
+| 6 | 10.8.2.6 | `dist\client-updates\client6\` |
+| 7 | 10.8.2.7 | `dist\client-updates\client7\` |
+| 8 | 10.8.2.8 | `dist\client-updates\client8\` |
+| 9 | 10.8.2.9 | `dist\client-updates\client9\` |
+| 10 | 10.8.2.10 | `dist\client-updates\client10\` |
+| 11 | 10.8.2.11 | `dist\client-updates\client11\` |
+| 12 | 10.8.2.12 | `dist\client-updates\client12\` |
+| 13 | 10.8.2.13 | `dist\client-updates\client13\` |
+| 14 | 10.8.2.14 | `dist\client-updates\client14\` |
+| 15 | 10.8.2.15 | `dist\client-updates\client15\` |
+| 16 | 10.8.2.16 | `dist\client-updates\client16\` |
+| 17 | 10.8.2.17 | `dist\client-updates\client17\` |
+| 18 | 10.8.2.18 | `dist\client-updates\client18\` |
+| 19 | 10.8.2.19 | `dist\client-updates\client19\` |
+| 20 | 10.8.2.20 | `dist\client-updates\client20\` |
+| 21 | 10.8.2.21 | `dist\client-updates\client21\` |
+| 22 | 10.8.2.22 | `dist\client-updates\client22\` |
+
+⚠ Один слот = одно устройство. Не выдавать одну папку двум людям.
+⚠ В папках лежат приватные ключи; `dist\` в gitignore.
+
+## Пересобрать папки
+
+```
+powershell -File tools\prepare_client_updates.ps1
+```
+
+Скрипт заново копирует `kiberkit\configs\clientN` в `dist\client-updates\`.
