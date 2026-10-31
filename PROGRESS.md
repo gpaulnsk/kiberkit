@@ -185,6 +185,10 @@ python tools\test_xray_client.py
   Нужен рабочий транспорт (443-мультиплекс/другой хост) или использовать WG.
 - [ ] **Раздать обновления** тем, у кого WG-конфиг выдан до 18.10 (с PSK):
   заменить `kiberkit\configs\clientN` папкой из `dist\client-updates\clientN`.
+- [ ] **OpenCode через кит:** system-proxy режим не работает для CLI
+  (`opencode-cli.exe` ходит через WARP, не через 7890). Проверить запуск
+  OpenCode с `HTTPS_PROXY=http://127.0.0.1:7890` (бинарь содержит env-proxy
+  строки) или TUN-режим; иначе оставить Portal WG.
 - [x] **OpenCode → VPS (31.10):** в 20 профилей кита, `Kiber-amnezia-06.yaml`
   и установленный профиль добавлены первые правила
   `DOMAIN-SUFFIX,opencode.ai,ChatGPT-Швеция` и
@@ -206,36 +210,47 @@ python tools\test_xray_client.py
   `api.opencode.ai` 200, `models.dev` 200, `opencode.ai/zen/v1/models` 200.
 - Явные правила стоят **первыми** в `rules:`, поэтому перекрывают HODCA и
   `MATCH,WARP`.
-- **Kit E2E 31.10 07:58 — PASS:** Windows Sandbox, портативный кит 2.0.1,
-  профиль `client22`, WARP на паузу. Прокси `127.0.0.1:7890` слушает;
-  `opencode.ai` = **200**, `api.opencode.ai` = **200**, `models.dev` = **200**;
-  exit IP `46.226.165.226` (VPS). WARP восстановлен, exit `104.28.244.73`.
+- **Kit E2E 31.10 07:58 — PASS (только HTTP через прокси):** Windows Sandbox,
+  портативный кит 2.0.1, профиль `client22`, WARP на паузу. Прокси
+  `127.0.0.1:7890` слушает; `opencode.ai` = **200**, `api.opencode.ai` = **200**,
+  `models.dev` = **200**; exit IP `46.226.165.226` (VPS). WARP восстановлен,
+  exit `104.28.244.73`.
+  ⚠ **Реальный OpenCode CLI (`opencode-cli.exe`) этот прокси не использует:**
+  он ходит на уровне WARP (established к `2606:4700:...:443`), поэтому после
+  переключения получил `ECONNRESET`. Для CLI нужен `HTTPS_PROXY`/TUN, иначе
+  рабочий путь — Portal WG WARP. `curl -x` 200 не доказывает работу клиента.
   В тестовом профиле было добавлено только правило `api.ipify.org → VPS` для
   проверки exit IP; в боевых профилях его нет. Логи —
   `sandbox_portal\results\kit_result.txt`, `h_*.txt`.
 - Установленный профиль применится после рестарта ядра/приложения; kit-профили
   подхватываются при старте кита.
 
-## Переключение на KiberportalX (08:22) — частично
+## Переключение на KiberportalX (08:22–08:35) — system-proxy не подходит для OpenCode
 
-- `tools\switch_to_kiberportal.ps1`: WARP остановлен, helper перезапущен, GUI
-  KiberportalX поднят; `127.0.0.1:7890` слушает; `opencode.ai` = 200,
-  `api.opencode.ai` = 200; system proxy включён; лог `SWITCHED`.
-- **Не удержалось:** GUI Portal WG (`PORTAL WG.exe`) не был закрыт и сам
-  перезапустил WARP-туннель, вернув `ProxyEnable=0`. Сейчас WARP снова активен,
-  KiberportalX GUI запущен, но трафик снова через Portal WG.
-- Исправление: скрипт теперь закрывает GUI Portal WG перед остановкой WARP и
-  запускает его обратно при rollback. Нужно закрыть Portal WG и повторить.
-- 08:29 пользователь вернул Portal WG; KiberportalX GUI закрыт (elevated
-  taskkill). WARP-службы Running, system proxy 0, маршрут через
-  `STR.WARP22312`. Переключение отложено до следующего решения.
+- 08:32 повторный запуск обновлённого скрипта: Portal WG GUI закрыт, WARP
+  остановлен, KiberportalX (слот 1) поднят, `7890` слушает,
+  `opencode.ai`/`api.opencode.ai` = 200, system proxy 1, маршрут через Ethernet 4.
+  Лог `SWITCHED`.
+- Реальный OpenCode CLI после переключения получил `ECONNRESET` (скриншот 08:35);
+  пользователь закрыл кит и вернул Portal WG с рабочим конфигом.
+- Причина: `opencode-cli.exe` ходит на уровне сети через WARP (established к
+  `2606:4700:...:443`), а не через WinINET/system proxy. `curl -x 127.0.0.1:7890`
+  = 200 был нерепрезентативен.
+- Бинарь CLI содержит строки `HTTPS_PROXY`/`HTTP_PROXY` (33/28 вхождений) —
+  env-proxy, возможно, поддерживается; это следующий тест, если нужен кит.
+  Альтернатива — TUN-режим KiberportalX (сейчас выключен).
+- Текущее: Portal WG/WARP активны, system proxy 0; KiberportalX GUI/core ещё
+  в процессах (закрыть при необходимости).
 
 ## Следующий шаг
 
+- **OpenCode:** текущий рабочий путь — Portal WG WARP. Кит в system-proxy
+  режиме CLI не обслуживает; следующий тест — запуск OpenCode с
+  `HTTPS_PROXY=http://127.0.0.1:7890` или TUN-режим.
 - Раздать `dist\client-updates\clientN` клиентам со старыми PSK-конфигами.
 - Xray-fallback: на этом ISP прямой TCP 8443/альтернативные порты закрыт;
   на других сетях проверить, при необходимости — 443-мультиплекс или другой хост.
-- E2E WG+OpenCode закрыт: 20 WG-конфигов (слоты 3–22) и 20 Xray (1–20)
+- E2E WG (Portal WG) закрыт: 20 WG-конфигов (слоты 3–22) и 20 Xray (1–20)
   готовы к раздаче; в kit-профилях оба узла.
 - При выдаче оставлять в `configs\` только папку этого клиента.
 - Для будущих WG-тестов при активном WARP использовать

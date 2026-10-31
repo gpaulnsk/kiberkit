@@ -8,6 +8,10 @@
   - on failure: stops KiberportalX, restores system proxy and WARP
 
   Run elevated. ASCII only (PowerShell 5.1).
+
+  NOTE: this only helps apps that use the Windows system proxy. OpenCode CLI
+  (opencode-cli.exe) ignores it and connects via WARP; for OpenCode use
+  HTTPS_PROXY/TUN or keep Portal WG.
 #>
 param(
     [string]$App = 'C:\Program Files\KiberportalX\KiberportalX.exe',

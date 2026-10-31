@@ -969,4 +969,9 @@ HODCA (`RULE-SET,HODCA,WARP`) содержит `opencode.ai`, а `RULE-SET,ai` �
 прокси `127.0.0.1:7890`, `opencode.ai`/`api.opencode.ai`/`models.dev` = **200**,
 exit IP `46.226.165.226`; WARP восстановлен (`104.28.244.73`). Логи —
 `sandbox_portal\results\kit_result.txt`, `h_*.txt`.
+- **08:32 switch на KiberportalX — откат:** HTTP через прокси 200, но реальный
+  `opencode-cli.exe` получил `ECONNRESET`: CLI ходит на уровне WARP и system
+  proxy не использует. Пользователь вернул Portal WG. Для CLI нужен
+  `HTTPS_PROXY=http://127.0.0.1:7890` или TUN-режим; иначе рабочий путь —
+  Portal WG WARP.
 Задача «обновить установленных клиентов (PSK)» — в `PROGRESS.md`.
