@@ -62,6 +62,28 @@ findstr /I "preshared-key" kiberkit\configs\clientN\profiles\*.yaml
 ⚠ Один слот = одно устройство. Не выдавать одну папку двум людям.
 ⚠ В папках лежат приватные ключи; `dist\` в gitignore.
 
+## Что нового в обновлении 31.10.2026
+
+1. **Нет `preshared-key`** — с 18.10 сервер работает без PSK, старые профили
+   не подключаются вообще.
+2. **Xray fallback** — второй узел `Xray_REALITY_(N-2)` в группе
+   `ChatGPT-Швеция` (по умолчанию WG).
+3. **OpenCode → VPS** — первые правила `opencode.ai`, `models.dev`.
+4. **Дзен → DIRECT** (31.10) — `dzen.ru`, `zen.yandex.ru`, `dzeninfra.ru`,
+   `yandex.net`, `yastatic.net`. Это лечит жалобы «Дзен открылся, а картинок
+   нет»: картинки идут с RU-CDN (`avatars.dzeninfra.ru`), и через зарубежный
+   WARP они рвутся или грузятся вечно. Теперь Дзен не зависит от
+   rule-set-ов и не уходит в WARP даже если правила не докачались.
+
+Проверка на машине клиента после замены папки:
+
+```
+findstr /I "dzen.ru,DIRECT" kiberkit\configs\clientN\profiles\*.yaml
+findstr /I "preshared-key" kiberkit\configs\clientN\profiles\*.yaml
+```
+
+Первая команда должна что-то найти, вторая — ничего.
+
 ## Пакеты для отправки (zip + контрольные суммы)
 
 ```
