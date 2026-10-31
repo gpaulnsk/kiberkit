@@ -25,9 +25,12 @@ try {
 } catch { Log "proxy: $($_.Exception.Message)" }
 
 try {
-    Start-Service -Name $ManagerSvc
-    Start-Service -Name $TunnelSvc
-    Log 'WARP started'
+    Start-Service -Name $ManagerSvc -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 2
+    if (Get-Service -Name $TunnelSvc -ErrorAction SilentlyContinue) {
+        Start-Service -Name $TunnelSvc -ErrorAction SilentlyContinue
+    }
+    Log 'WARP started (or manager recreated tunnel)'
 } catch { Log "WARP: $($_.Exception.Message)" }
 
 try {

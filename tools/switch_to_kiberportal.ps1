@@ -55,10 +55,10 @@ try {
     Get-Process -Name 'PORTAL WG' -ErrorAction SilentlyContinue | Stop-Process -Force
     Log 'portal wg gui stopped'
 
-    Stop-Service -Name $ManagerSvc -Force
-    Log 'manager stopped'
-    Stop-Service -Name $TunnelSvc -Force
-    Log 'tunnel stopped'
+    Stop-Service -Name $TunnelSvc -Force -ErrorAction SilentlyContinue
+    Log 'tunnel stopped/absent'
+    Stop-Service -Name $ManagerSvc -Force -ErrorAction SilentlyContinue
+    Log 'manager stopped/absent'
 
     Get-Process -Name KiberportalX -ErrorAction SilentlyContinue | Stop-Process -Force
     Restart-Service -Name $HelperSvc -Force

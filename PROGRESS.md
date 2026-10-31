@@ -250,6 +250,18 @@ python tools\test_xray_client.py
 - Текущее: Portal WG/WARP активны, system proxy 0; KiberportalX GUI/core ещё
   в процессах (закрыть при необходимости).
 
+### Switch 08:44 — сбой порядка остановки служб
+
+- Повторный switch сорвался: `Stop-Service AmneziaWGManager` удалил службу
+  `AmneziaWGTunnel$STR.WARP22312`, следующий `Stop-Service` упал с «служба не
+  найдена»; rollback тоже не смог стартовать отсутствующий туннель.
+  KiberportalX не запускался. Пользователь вернул Portal WG вручную.
+- Исправлено: switch останавливает туннель **первым** и терпит отсутствие
+  службы; rollback стартует менеджер, ждёт 2 с, стартует туннель только если
+  он есть, затем запускает Portal WG.
+- CLI-тест `HTTPS_PROXY` в этом прогоне не выполнялся; env-proxy решение
+  остаётся в силе, нужен повторный switch уже с исправленным скриптом.
+
 ## Следующий шаг
 
 - **OpenCode:** system proxy не работает; CLI поддерживает `HTTPS_PROXY`.
