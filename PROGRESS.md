@@ -38,6 +38,9 @@
   заменены только `ip:` и `private-key:`); всего 20 папок `client3..client22`.
 - `client-configs\client1.yaml … client20.yaml` — перегенерированы, заголовки
   `(of 20)`; у всех валидные `vless://`-ссылки.
+- В 20 kit-профилей добавлен Xray-узел (`Xray_REALITY_1…20`, WG clientN ↔
+  Xray N-2) как fallback в группе `ChatGPT-Швеция`; по умолчанию WG.
+  `dist\client-updates` пересобран.
 - `SECRETS.local.md` — таблица слотов 12–22 (private + public), файл в gitignore.
 - `tools\provision_clients.py` — идемпотентный провижининг WG+Xray и проверка.
 - `tools\test_xray_client.py` — локальный E2E одного Xray-клиента.
@@ -62,9 +65,9 @@ python tools\test_xray_client.py
 
 - Все 20 профилей WG парсятся YAML-парсером; IP и private-key уникальны,
   публичные ключи сверены с сервером (20/20).
-- WireGuard E2E с этой машины не запускался (кит на своей машине запускать
-  запрещено — подхватит чужой слот). Серверная часть и пары ключей проверены;
-  слот 12 ранее подтверждён в песочнице (handshake без PSK).
+- WireGuard E2E: Portal WG 3.0.7 + `client22` при выключенном WARP — handshake,
+  TCP `10.8.2.2:8443` и ping 3/3 PASS (подробно ниже). Слот 12 ранее подтверждён
+  в песочнице.
 
 ## Важные ограничения
 
@@ -87,7 +90,7 @@ python tools\test_xray_client.py
   `SECRETS*.md`, `kiberkit/configs/`, `client-configs/`, `sandbox_portal/`,
   `portal_wg/app/`, `*.conf`, `*.exe`, `*.zip`.
 
-## Песочница: проверка Portal WG (31.10, в работе)
+## Песочница: проверка Portal WG (31.10, завершено)
 
 Цель: проверить новый WG-слот 22 через реальное приложение **PORTAL WG 3.0.7**
 (`portal_wg\PORTAL-WG-Portable_3.0.7_.zip`, внутри `PORTAL WG.exe` + `awg.exe`),
@@ -173,6 +176,13 @@ python tools\test_xray_client.py
   (20 шт., 6.4 МБ, без `preshared-key`, с OpenCode-правилами). Инструкция —
   `CLIENT-UPDATE.md`; пересборка — `tools\prepare_client_updates.ps1`.
   `dist\` в gitignore (приватные ключи).
+- [x] **Xray-узел в 20 kit-профилях:** WG `clientN` (3–22) ↔ Xray
+  `client(N-2)` (1–20). В каждом профиле добавлен `Xray_REALITY_N` и опция в
+  группе `ChatGPT-Швеция` (select; по умолчанию WG). `dist` пересобран.
+- [ ] **Xray-fallback на этом ISP:** прямой TCP `8443` и альтернативные
+  `2053/2083/2087/2096/9443/4443` с хоста закрыты (на VPS UFW off, порт слушает,
+  self-test OK; SSH 22 работает). Через WARP Xray `client20` работал (200/204).
+  Нужен рабочий транспорт (443-мультиплекс/другой хост) или использовать WG.
 - [ ] **Раздать обновления** тем, у кого WG-конфиг выдан до 18.10 (с PSK):
   заменить `kiberkit\configs\clientN` папкой из `dist\client-updates\clientN`.
 - [x] **OpenCode → VPS (31.10):** в 20 профилей кита, `Kiber-amnezia-06.yaml`
@@ -208,8 +218,11 @@ python tools\test_xray_client.py
 
 ## Следующий шаг
 
-- E2E закрыт: 20 WG-конфигов (слоты 3–22) и 20 Xray (1–20) готовы к раздаче.
+- Раздать `dist\client-updates\clientN` клиентам со старыми PSK-конфигами.
+- Xray-fallback: на этом ISP прямой TCP 8443/альтернативные порты закрыт;
+  на других сетях проверить, при необходимости — 443-мультиплекс или другой хост.
+- E2E WG+OpenCode закрыт: 20 WG-конфигов (слоты 3–22) и 20 Xray (1–20)
+  готовы к раздаче; в kit-профилях оба узла.
 - При выдаче оставлять в `configs\` только папку этого клиента.
 - Для будущих WG-тестов при активном WARP использовать
   `tools\warp_pause_test.ps1` (пауза WARP + host-тест + восстановление).
-- При необходимости проверить конкретный WG-слот на чистой машине/в песочнице.

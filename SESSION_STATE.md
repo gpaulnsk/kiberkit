@@ -948,6 +948,14 @@ python tools\test_xray_client.py
   WARP восстановлен (exit IP `104.28.244.74`). Логи — `sandbox_portal\results\`,
   подробности — `PROGRESS.md`.
 
+### Xray в kit-профилях (31.10)
+
+В 20 профилей добавлен узел `Xray_REALITY_N` (WG `clientN` 3–22 ↔ Xray `N-2`
+1–20) в группу `ChatGPT-Швеция` (select, по умолчанию WG). `dist` пересобран.
+⚠ Прямой TCP `8443` и альтернативные `2053/2083/2087/2096/9443/4443` с этого ISP
+закрыты (на VPS UFW off, сервер слушает, self-test OK; SSH 22 работает).
+Через WARP Xray `client20` работал (200/204); на этом ISP fallback недоступен.
+
 ### OpenCode → VPS (31.10)
 
 HODCA (`RULE-SET,HODCA,WARP`) содержит `opencode.ai`, а `RULE-SET,ai` — нет;

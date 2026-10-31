@@ -16,6 +16,11 @@
 Готовые папки: `dist\client-updates\clientN\` (содержат `profiles\` и
 `shared_preferences.json`). Это ровно содержимое `kiberkit\configs\clientN`.
 
+В каждом профиле теперь **два узла**: AmneziaWG (основной) и Xray
+VLESS+REALITY (fallback, группа `ChatGPT-Швеция`, по умолчанию WG). Если на
+сети клиента TCP 8443 закрыт (как на текущем ISP), Xray-fallback не
+подключится — остаётся WG или другая сеть.
+
 Клиенту:
 
 1. Выйти из KiberportalX через трей.
