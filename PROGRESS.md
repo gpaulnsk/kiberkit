@@ -185,10 +185,12 @@ python tools\test_xray_client.py
   Нужен рабочий транспорт (443-мультиплекс/другой хост) или использовать WG.
 - [ ] **Раздать обновления** тем, у кого WG-конфиг выдан до 18.10 (с PSK):
   заменить `kiberkit\configs\clientN` папкой из `dist\client-updates\clientN`.
-- [ ] **OpenCode через кит:** system-proxy режим не работает для CLI
-  (`opencode-cli.exe` ходит через WARP, не через 7890). Проверить запуск
-  OpenCode с `HTTPS_PROXY=http://127.0.0.1:7890` (бинарь содержит env-proxy
-  строки) или TUN-режим; иначе оставить Portal WG.
+- [x] **CLI поддерживает HTTPS_PROXY** (31.10): dummy-прокси поймал
+  `CONNECT opencode.ai:443`; `--standalone models` через прокси вернул
+  `opencode-go/*` (gpt-6-luna, claude-haiku-5-5, gemini-4-argon, grok-4.7…).
+- [ ] **Реальный запуск OpenCode через кит:** переключить на KiberportalX, затем
+  `OpenCode-Kiberkit.bat` (ставит `HTTPS_PROXY`/`HTTP_PROXY` на 7890) или
+  `tools\test_opencode_proxy.ps1`; проверить OpenCode и выбор моделей.
 - [x] **OpenCode → VPS (31.10):** в 20 профилей кита, `Kiber-amnezia-06.yaml`
   и установленный профиль добавлены первые правила
   `DOMAIN-SUFFIX,opencode.ai,ChatGPT-Швеция` и
@@ -215,10 +217,11 @@ python tools\test_xray_client.py
   `127.0.0.1:7890` слушает; `opencode.ai` = **200**, `api.opencode.ai` = **200**,
   `models.dev` = **200**; exit IP `46.226.165.226` (VPS). WARP восстановлен,
   exit `104.28.244.73`.
-  ⚠ **Реальный OpenCode CLI (`opencode-cli.exe`) этот прокси не использует:**
-  он ходит на уровне WARP (established к `2606:4700:...:443`), поэтому после
-  переключения получил `ECONNRESET`. Для CLI нужен `HTTPS_PROXY`/TUN, иначе
-  рабочий путь — Portal WG WARP. `curl -x` 200 не доказывает работу клиента.
+  ⚠ **Реальный OpenCode CLI (`opencode-cli.exe`) system proxy не использует:**
+  он ходит на уровне WARP, поэтому после переключения получил `ECONNRESET`.
+  Но CLI **поддерживает `HTTPS_PROXY`** (проверено dummy-прокси и списком
+  моделей); запускать через `OpenCode-Kiberkit.bat` (ставит 7890). TUN не нужен.
+  `curl -x` 200 не доказывает работу клиента.
   В тестовом профиле было добавлено только правило `api.ipify.org → VPS` для
   проверки exit IP; в боевых профилях его нет. Логи —
   `sandbox_portal\results\kit_result.txt`, `h_*.txt`.
@@ -239,14 +242,20 @@ python tools\test_xray_client.py
 - Бинарь CLI содержит строки `HTTPS_PROXY`/`HTTP_PROXY` (33/28 вхождений) —
   env-proxy, возможно, поддерживается; это следующий тест, если нужен кит.
   Альтернатива — TUN-режим KiberportalX (сейчас выключен).
+- **08:45 HTTPS_PROXY:** локальный dummy-прокси поймал `CONNECT opencode.ai:443`;
+  CLI реально использует env-прокси. Значит, system proxy не нужен: лаунчер
+  `OpenCode-Kiberkit.bat` ставит `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` на 7890,
+  проверяет порт и перезапускает OpenCode. `tools\test_opencode_proxy.ps1`
+  проверяет `--standalone models` через кит.
 - Текущее: Portal WG/WARP активны, system proxy 0; KiberportalX GUI/core ещё
   в процессах (закрыть при необходимости).
 
 ## Следующий шаг
 
-- **OpenCode:** текущий рабочий путь — Portal WG WARP. Кит в system-proxy
-  режиме CLI не обслуживает; следующий тест — запуск OpenCode с
-  `HTTPS_PROXY=http://127.0.0.1:7890` или TUN-режим.
+- **OpenCode:** system proxy не работает; CLI поддерживает `HTTPS_PROXY`.
+  Лаунчер `OpenCode-Kiberkit.bat` готов; следующий шаг — переключить на
+  KiberportalX, прогнать `tools\test_opencode_proxy.ps1`, затем лаунчер и
+  проверить OpenCode/модели. TUN не нужен.
 - Раздать `dist\client-updates\clientN` клиентам со старыми PSK-конфигами.
 - Xray-fallback: на этом ISP прямой TCP 8443/альтернативные порты закрыт;
   на других сетях проверить, при необходимости — 443-мультиплекс или другой хост.

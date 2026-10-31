@@ -17,8 +17,9 @@
 > Kit E2E 31.10: `opencode.ai`/`api.opencode.ai`/`models.dev` = 200 через
 > прокси кита, exit IP `46.226.165.226`; WARP восстановлен.
 > ⚠ Реальный OpenCode CLI не использует system proxy (ходит через WARP);
-> switch на KiberportalX дал `ECONNRESET`, возвращён Portal WG. Для CLI нужен
-> `HTTPS_PROXY`/TUN.
+> switch на KiberportalX дал `ECONNRESET`, возвращён Portal WG. CLI
+> **поддерживает `HTTPS_PROXY`** (проверено); запускать через
+> `OpenCode-Kiberkit.bat` (7890), TUN не нужен.
 > В 20 kit-профилей добавлен Xray-fallback; на текущем ISP прямой TCP 8443
 > и альтернативные порты закрыты — fallback только через WARP/другую сеть.
 > Детали — `PROGRESS.md`, `CLIENTS.md`.
