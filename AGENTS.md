@@ -14,6 +14,8 @@
 > (client22, WARP на паузу) = handshake 7 с, TCP 8443 OK, ping 3/3.
 > OpenCode (`opencode.ai`, `models.dev`) направлен на VPS первыми правилами
 > в 20 kit-профилях и установленном профиле; VPS отдаёт 200.
+> Kit E2E 31.10: `opencode.ai`/`api.opencode.ai`/`models.dev` = 200 через
+> прокси кита, exit IP `46.226.165.226`; WARP восстановлен.
 > Детали — `PROGRESS.md`, `CLIENTS.md`.
 
 1. Прочитай `SESSION_STATE.md` — там полный контекст, статус, следующий шаг

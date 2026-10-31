@@ -177,13 +177,12 @@ python tools\test_xray_client.py
   `DOMAIN-SUFFIX,opencode.ai,ChatGPT-Швеция` и
   `DOMAIN-SUFFIX,models.dev,ChatGPT-Швеция`. VPS отдаёт 200 на
   `opencode.ai`, `api.opencode.ai`, `models.dev`, `opencode.ai/zen/v1/models`.
+- [x] **Kit E2E с OpenCode (31.10 07:58) — PASS.** Windows Sandbox, кит 2.0.1,
+  `client22`, WARP на паузу: прокси `127.0.0.1:7890` слушает, `opencode.ai` = 200,
+  `api.opencode.ai` = 200, `models.dev` = 200, exit IP `46.226.165.226`.
+  WARP восстановлен (exit `104.28.244.73`). Логи — `sandbox_portal\results\`.
 - [ ] Перезапустить KiberportalX (служба + GUI) для применения установленного
   профиля — UAC; делать, когда переключаемся с Portal WG на кит.
-- [ ] Полный E2E кита с OpenCode: стенд `C:\Temp\kiberkit-e2e` подготовлен
-  (копия кита + только `configs\client22` + тестовое правило
-  `api.ipify.org → ChatGPT-Швеция`). Следующий шаг — пауза WARP, Windows Sandbox,
-  `Start.bat`, `curl -x http://127.0.0.1:7890` на `opencode.ai`/`api.opencode.ai`/
-  `models.dev` и `api.ipify.org` (ожидаемый exit IP `46.226.165.226`).
 
 ## OpenCode (31.10)
 
@@ -194,6 +193,13 @@ python tools\test_xray_client.py
   `api.opencode.ai` 200, `models.dev` 200, `opencode.ai/zen/v1/models` 200.
 - Явные правила стоят **первыми** в `rules:`, поэтому перекрывают HODCA и
   `MATCH,WARP`.
+- **Kit E2E 31.10 07:58 — PASS:** Windows Sandbox, портативный кит 2.0.1,
+  профиль `client22`, WARP на паузу. Прокси `127.0.0.1:7890` слушает;
+  `opencode.ai` = **200**, `api.opencode.ai` = **200**, `models.dev` = **200**;
+  exit IP `46.226.165.226` (VPS). WARP восстановлен, exit `104.28.244.73`.
+  В тестовом профиле было добавлено только правило `api.ipify.org → VPS` для
+  проверки exit IP; в боевых профилях его нет. Логи —
+  `sandbox_portal\results\kit_result.txt`, `h_*.txt`.
 - Установленный профиль применится после рестарта ядра/приложения; kit-профили
   подхватываются при старте кита.
 

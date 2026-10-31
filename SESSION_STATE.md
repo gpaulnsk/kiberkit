@@ -957,4 +957,8 @@ HODCA (`RULE-SET,HODCA,WARP`) содержит `opencode.ai`, а `RULE-SET,ai` �
 `DOMAIN-SUFFIX,models.dev,ChatGPT-Швеция`. VPS: 200 на `opencode.ai`,
 `api.opencode.ai`, `models.dev`, `opencode.ai/zen/v1/models`. Установленный
 профиль применится после рестарта KiberportalX (UAC); kit — при старте кита.
+**Kit E2E 31.10 07:58:** Windows Sandbox, кит 2.0.1, `client22`, WARP на паузу —
+прокси `127.0.0.1:7890`, `opencode.ai`/`api.opencode.ai`/`models.dev` = **200**,
+exit IP `46.226.165.226`; WARP восстановлен (`104.28.244.73`). Логи —
+`sandbox_portal\results\kit_result.txt`, `h_*.txt`.
 Задача «обновить установленных клиентов (PSK)» — в `PROGRESS.md`.
