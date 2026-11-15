@@ -6,12 +6,12 @@
 
 | ID | Шаг | Статус | ход | SHA-256 шага |
 | --- | --- | --- | --- | --- |
-| s1 | Проверить rutracker.org с VPS | pending | pending | c21ca657f9e8 |
-| s2 | Патчер add_rutracker.py и нанесение правила | pending | pending | 1893a6bac99a |
-| s3 | Приёмка конфигов | pending | pending | 22f9502b72a8 |
-| s4 | Пересборка раздачи | pending | pending | 0f2f7b5265b4 |
-| s5 | UAC-рестарт ядра и проверка маршрута | pending | pending | 9eb9b69c6471 |
-| s6 | Документация и git | pending | pending | c39ddaf36222 |
+| s1 | Проверить rutracker.org с VPS | pending | pending | b246fc88dc41 |
+| s2 | Патчер add_rutracker.py и нанесение правила | pending | pending | 578ea69a9288 |
+| s3 | Приёмка конфигов | pending | pending | a0920c0f04a4 |
+| s4 | Пересборка раздачи | pending | pending | 3fa10837ac8e |
+| s5 | UAC-рестарт ядра и проверка маршрута | pending | pending | d91f022e62c0 |
+| s6 | Документация и git | pending | pending | 359d774eb961 |
 
 ## Детализации
 

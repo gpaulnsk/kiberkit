@@ -6,16 +6,16 @@
 
 ## Шаги
 
-1. **Проверить rutracker.org с VPS.** Измерить, отдаёт ли VPS (Helsinki, FI) HTTP 200 на форум rutracker.org; от этого зависит нанесение правила Статус: не рассмотрен. SHA-256 шага: c21ca657f9e8b6e57a9c21f880ce5caeec0e9d94ae25ca2e3d21d946fe14a53f.
-2. **Патчер add_rutracker.py и нанесение правила.** Правило DOMAIN-SUFFIX,rutracker.org,ChatGPT-Швеция выше HODCA/MATCH в 20 kit-профилях, Kiber-amnezia-06.yaml и установленном профиле, с бэкапом Статус: не рассмотрен. SHA-256 шага: 1893a6bac99ae1f782cdd3ee0cda8e89a5749167a4527b3e0093bf064b05ef5d.
-3. **Приёмка конфигов.** Проверить комплект и приоритет правила в rules Статус: не рассмотрен. SHA-256 шага: 22f9502b72a8785ed8d1213f1cb86afb4671e24063439b714ef30f918964f45d.
-4. **Пересборка раздачи.** Пересобрать dist/client-updates, dist/zips и контрольные суммы с новым правилом Статус: не рассмотрен. SHA-256 шага: 0f2f7b5265b488bd43a60abb2a17be05bc47aa63defad40467d060d4fafc97b7.
-5. **UAC-рестарт ядра и проверка маршрута.** Применить профиль в живом ядре (UAC подтверждает человек) и проверить rutracker/Dzen/OpenCode через 127.0.0.1:7890 Статус: не рассмотрен. SHA-256 шага: 9eb9b69c6471a25804a77fcfaf83507cd5e0b7533367db8c279f664193155abf.
-6. **Документация и git.** Обновить PROGRESS.md и CLIENT-UPDATE.md, закоммитить и запушить в hub Статус: не рассмотрен. SHA-256 шага: c39ddaf3622217c994e16ac4d75d4d70dd5c7f827d95fe2730de33ec98886507.
+1. **Проверить rutracker.org с VPS.** Измерить, отдаёт ли VPS (Helsinki, FI) HTTP 200 на форум rutracker.org; от этого зависит нанесение правила; проверка: shell ssh -T root@46.226.165.226 "curl -sS -m 20 -o /dev/null -w '%{http_code}' https://rutracker.org/forum/index.php" Статус: не рассмотрен. SHA-256 шага: b246fc88dc418deedf13466185c2af11c9b1a11da2c61776857979bf2ffeff6d.
+2. **Патчер add_rutracker.py и нанесение правила.** Правило DOMAIN-SUFFIX,rutracker.org,ChatGPT-Швеция выше HODCA/MATCH в 20 kit-профилях, Kiber-amnezia-06.yaml и установленном профиле, с бэкапом; проверка: shell python tools/add_rutracker.py --dry-run Статус: не рассмотрен. SHA-256 шага: 578ea69a928817a5b925856b1e4acde0a00d15de0ab3fb25aa688489f0c111b3.
+3. **Приёмка конфигов.** Проверить комплект и приоритет правила в rules; проверка: shell python tools/verify_kit.py Статус: не рассмотрен. SHA-256 шага: a0920c0f04a4956372e7b97734671f5d15231ff761f643cf6eb88f36dacdf03f.
+4. **Пересборка раздачи.** Пересобрать dist/client-updates, dist/zips и контрольные суммы с новым правилом; проверка: shell powershell -NoProfile -ExecutionPolicy Bypass -File tools/package_client_updates.ps1 Статус: не рассмотрен. SHA-256 шага: 3fa10837ac8ea919fd2af8aaa1ab91106f92ac43417e49f85821041cd80eaede.
+5. **UAC-рестарт ядра и проверка маршрута.** Применить профиль в живом ядре (UAC подтверждает человек) и проверить rutracker/Dzen/OpenCode через 127.0.0.1:7890; проверка: shell curl.exe -x http://127.0.0.1:7890 -sS -m 20 -o NUL -w '%{http_code}' https://rutracker.org/forum/index.php Статус: не рассмотрен. SHA-256 шага: d91f022e62c0a6d2d752626b2bb527d368636e6ebde795dd6c976e45e23812bc.
+6. **Документация и git.** Обновить PROGRESS.md и CLIENT-UPDATE.md, закоммитить и запушить в hub; проверка: shell git log --oneline -1 Статус: не рассмотрен. SHA-256 шага: 359d774eb961f065d53b5f1599ccd8d44359bb93c33391758fb91fdfdb1ec981.
 
 ## Хеши
 
-SHA-256 плана: f82ba6da4a1165ce939cdb1018f4afcc4e75a0979c9dac72ffe20c066576449a
+SHA-256 плана: bf75cdea6b83cd0963bf21cd4b5370b07d6433fe8a98fb762c4e034d21fd3f86
 SHA-256 профиля: 5c6deee2683e8a612d4f4748470a1e72b23b2e85d163a2d9d962339d17e005fc
 Профиль: C:/Temp/!OpenCode-Киберпортал/docs/ai/harness/profiles/cli.json
 
