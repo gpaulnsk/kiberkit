@@ -325,7 +325,10 @@ python tools\test_xray_client.py
   (`artifacts/s3-verify-kit.log`, `artifacts/s4-package.log`).
 - Применение к живому ядру: `Rutracker-apply.bat` → `tools\apply_rutracker.ps1`
   (UAC, рестарт `KiberportalXHelperService`, проверки через 7890, лог
-  `C:\Temp\kiberportal-switch\rutracker.txt`) — шаг для человека.
+  `C:\Temp\kiberportal-switch\rutracker.txt`) — **ВЫПОЛНЕНО 15.11 14:02**:
+  `port7890=True`, `rutracker.org/forum/index.php` = **200**, `dzen.ru` = **200**,
+  `opencode.ai` = **200**, OpenCode перезапущен лаунчером. Контроль из сессии
+  (`artifacts\s5-proxy-checks.log`): 200 / 302 / 200, `HTTPS_PROXY` = 7890.
 - Харнесс: план `docs\ai\harness\plans\rutracker-vps\plan.json` (contract v3, профиль cli),
   6 шагов с `details/s1…s6.md`, `validate` = PASS; approval/gate — за человеком.
 
