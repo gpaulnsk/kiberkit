@@ -125,9 +125,14 @@
       "plan_path": "C:/Temp/!OpenCode-OpenLoop/docs/ai/harness/plans/openloop-1.5/plan.json",
       "plan_sha256": "2b0311ee77449814bf9f27cea52ecc48b7dc9a315fb0a7548a3442741690963a",
       "approved_at": "2026-11-08T08:11:47.712Z"
+    },
+    {
+      "plan_path": "C:/Temp/!OpenCode-Киберпортал/docs/ai/harness/plans/rutracker-vps/plan.json",
+      "plan_sha256": "3a6b21747c1931d86d09aee5b582fff3c4e6f9b286998b149c0c309745166cc8",
+      "approved_at": "2026-11-15T08:08:16.338Z"
     }
   ],
   "status": "approved",
-  "approved_at": "2026-11-08T08:11:47.712Z",
+  "approved_at": "2026-11-15T08:08:16.338Z",
   "profile_sha256": "5c6deee2683e8a612d4f4748470a1e72b23b2e85d163a2d9d962339d17e005fc"
 }
