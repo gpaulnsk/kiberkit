@@ -4,7 +4,20 @@
 Этот файл — первое, что нужно прочитать в новой сессии. Полный журнал —
 `PROGRESS.md`, исторический контекст — `SESSION_STATE.md`, правила — `AGENTS.md`.
 
-## 0. ОБНОВЛЕНИЕ 31.10 09:02 — P0 ЗАКРЫТ (PASS)
+## 0. ОБНОВЛЕНИЕ 15.11 — rutracker.org через VPS
+
+- Правило `DOMAIN-SUFFIX,rutracker.org,ChatGPT-Швеция` нанесено в 22 профиля
+  (20 kit + owner + установленный), бэкапы `settings-backup-3110\rutracker-pre-patch\`.
+- VPS отдаёт `rutracker.org/forum/index.php` = **200** (96.5 КБ, 1.04 с);
+  с домашнего маршрута — 502. Живая проверка через 7890: rutracker/dzen/opencode = 200.
+- `dist` пересобран (59 правил, 20 zip), `verify_kit.py` = PASS 20/20.
+- Применение: `Rutracker-apply.bat` (GUI стартует **без** прав админа; повтор с
+  перезапуском, если проверки не дали 200) → лог `C:\Temp\kiberportal-switch\rutracker.txt`.
+- Харнесс: план `docs\ai\harness\plans\rutracker-vps` — approve (unbound), gate ok=1,
+  6/6 done. ⚠ В 1.6 approve с `--preflight` непроходим (хеш плана считается после
+  смены статусов) — использовать unbound-путь.
+
+## 0.1 ОБНОВЛЕНИЕ 31.10 09:02 — P0 ЗАКРЫТ (PASS)
 
 - **OpenCode работает через кит/VPS**: WARP (`AmneziaWGTunnel$STR.WARP22312`,
   `AmneziaWGManager`) — **Stopped**, Portal WG GUI закрыт; активен
