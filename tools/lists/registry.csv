@@ -18,7 +18,7 @@ domain,group,source,route,proxy,direct,vps,checked_at
 2gis.kz,RU-WHITE,lists,ok-blocked,403,,,2026-11-15T11:32Z
 2gis.ru,RU-WHITE,lists,ok-blocked,403,,,2026-11-15T11:32Z
 2gis.tj,RU-WHITE,lists,ok-blocked,403,,,2026-11-15T11:32Z
-2gis.ua,RU-WHITE,lists,vps,TO,TO,302,2026-11-15T11:32Z
+2gis.ua,RU-WHITE,lists,vps,000,TO,302,2026-11-15T11:32Z
 2gis.uz,RU-WHITE,lists,ok-blocked,403,,,2026-11-15T11:32Z
 2ip.ru,RU-WHITE,lists,ok-blocked,404,,,2026-11-15T11:32Z
 37signals.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
@@ -103,7 +103,7 @@ altaro.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 alza.hu,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 amazfitwatchfaces.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 amazon.com,GEOBLOCK-RU,lists,ok-blocked,503,,,2026-11-15T11:32Z
-amd.com,GEOBLOCK-RU,lists,vps,TO,TO,301,2026-11-15T11:32Z
+amd.com,GEOBLOCK-RU,lists,vps,000,TO,301,2026-11-15T11:32Z
 amplitude.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 amur.ru,RU-WHITE,lists,unavailable,TLS,TO,000,2026-11-15T11:32Z
 analog.com,GEOBLOCK-RU,lists,unavailable,TLS,TO,000,2026-11-15T11:32Z
@@ -112,7 +112,7 @@ angryemailtranslator.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 animego.me,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 ankb.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 annimon.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
-ansys.com,GEOBLOCK-RU,lists,vps,TLS,DNS,200,2026-11-15T11:32Z
+ansys.com,GEOBLOCK-RU,lists,vps,000,DNS,200,2026-11-15T11:32Z
 anthropic.com,NO-RU-IP,builtin,ok-proxy,200,,,2026-11-15T11:32Z
 anthropic.gallerycdn.vsassets.io,HODCA,rules,ok-blocked,403,,,2026-11-15T11:32Z
 antigravity-pa.googleapis.com,GEOBLOCK-RU,lists,ok-blocked,404,,,2026-11-15T11:32Z
@@ -168,7 +168,7 @@ bankline.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 bard.google.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 basecampapi.com,GEOBLOCK-RU,lists,unavailable,TLS,DNS,000,2026-11-15T11:32Z
 bashkiria.ru,RU-WHITE,lists,unavailable,TLS,ERR,000,2026-11-15T11:32Z
-battle.net,GEOBLOCK-RU,lists,vps,TO,TO,302,2026-11-15T11:32Z
+battle.net,GEOBLOCK-RU,lists,ok-proxy,302,TO,302,2026-11-15T11:32Z
 bdurl.net,GEOBLOCK-RU,lists,unavailable,TLS,DNS,000,2026-11-15T11:32Z
 beacon3d.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 beeline.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
@@ -230,7 +230,7 @@ bytewlb.akadns.net,GEOBLOCK-RU,lists,unavailable,TLS,DNS,000,2026-11-15T11:32Z
 calculatorsoup.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 cambiumnetworks.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 canva-apps.com,GEOBLOCK-RU,lists,unavailable,TLS,DNS,000,2026-11-15T11:32Z
-canva.com,HODCA,rules,vps,TO,TO,403,2026-11-15T11:32Z
+canva.com,HODCA,rules,vps,403,TO,403,2026-11-15T11:32Z
 canva.dev,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 capacitorjs.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 capcut.com,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
@@ -346,7 +346,7 @@ dell.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 dellcdn.com,GEOBLOCK-RU,lists,unavailable,TLS,DNS,000,2026-11-15T11:32Z
 dellin.ru,RU-WHITE,lists,ok-blocked,401,,,2026-11-15T11:32Z
 designer.microsoft.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
-designify.com,GEOBLOCK-RU,lists,vps,TO,TO,403,2026-11-15T11:32Z
+designify.com,GEOBLOCK-RU,lists,vps,403,TO,403,2026-11-15T11:32Z
 devart.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 developerprofiles-pa.googleapis.com,GEOBLOCK-RU,lists,ok-blocked,404,,,2026-11-15T11:32Z
 devexpress.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
@@ -396,7 +396,7 @@ discordsays.com,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 discordservers.com,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 discordstatus.com,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 discordtop.com,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
-disctech.com,GEOBLOCK-RU,lists,vps,TLS,TLS,200,2026-11-15T11:32Z
+disctech.com,GEOBLOCK-RU,lists,vps,000,TLS,200,2026-11-15T11:32Z
 disforge.com,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 disneyplus.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 dixy.ru,RU-WHITE,lists,ok-blocked,403,,,2026-11-15T11:32Z
@@ -448,7 +448,7 @@ f1.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 facebook.com,NO-RU-IP,builtin,ok-proxy,200,,,2026-11-15T11:32Z
 facebook.com.es,HODCA,rules,unavailable,TLS,TLS,000,2026-11-15T11:32Z
 facebook.com.vn,HODCA,rules,unavailable,TLS,TO,000,2026-11-15T11:32Z
-facebook.fr,HODCA,rules,vps,TLS,TO,200,2026-11-15T11:32Z
+facebook.fr,HODCA,rules,ok-proxy,200,TO,200,2026-11-15T11:32Z
 facebook.net,HODCA,rules,unavailable,TLS,DNS,000,2026-11-15T11:32Z
 familysearch.org,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 fanatical.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
@@ -570,7 +570,7 @@ hbomax.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 heads-ak-spotify-com.akamaized.net,GEOBLOCK-RU,lists,ok-blocked,400,,,2026-11-15T11:32Z
 heads4-ak-spotify-com.akamaized.net,GEOBLOCK-RU,lists,ok-blocked,400,,,2026-11-15T11:32Z
 healthline.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
-hellonotion.com,GEOBLOCK-RU,lists,vps,TO,TO,302,2026-11-15T11:32Z
+hellonotion.com,GEOBLOCK-RU,lists,vps,000,TO,302,2026-11-15T11:32Z
 hematonix.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 hex-rays.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 hh.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
@@ -579,7 +579,7 @@ home-connect.cn,GEOBLOCK-RU,lists,unavailable,TLS,TO,000,2026-11-15T11:32Z
 home-connect.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 hostinger.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 hotels.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
-hpe.com,GEOBLOCK-RU,lists,vps,TO,TO,301,2026-11-15T11:32Z
+hpe.com,GEOBLOCK-RU,lists,vps,000,TO,301,2026-11-15T11:32Z
 htmhell.dev,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 huggingface.co,NO-RU-IP,builtin,ok-proxy,200,,,2026-11-15T11:32Z
 humblebundle.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
@@ -597,7 +597,7 @@ icd10data.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 idtech.services,GEOBLOCK-RU,lists,unavailable,TLS,DNS,000,2026-11-15T11:32Z
 idx5.ru,RU-WHITE,lists,unavailable,TLS,TLS,000,2026-11-15T11:32Z
 ifconfig.me,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
-ig.me,HODCA,rules,vps,TLS,TO,200,2026-11-15T11:32Z
+ig.me,HODCA,rules,vps,000,TO,200,2026-11-15T11:32Z
 iherb.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 ikea.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 imagecache365.com,GEOBLOCK-RU,lists,unavailable,TLS,DNS,000,2026-11-15T11:32Z
@@ -679,7 +679,7 @@ klaviyo.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 kmail-lists.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 koenig.ru,RU-WHITE,lists,unavailable,TLS,DNS,000,2026-11-15T11:32Z
 kommersant.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
-korona.com,RU-WHITE,lists,vps,TLS,TLS,403,2026-11-15T11:32Z
+korona.com,RU-WHITE,lists,vps,000,TLS,403,2026-11-15T11:32Z
 kostroma.ru,RU-WHITE,lists,unavailable,TLS,TO,000,2026-11-15T11:32Z
 kowalski7cc.xyz,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 kp.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
@@ -688,7 +688,7 @@ krasnoyarsk.ru,RU-WHITE,lists,unavailable,TLS,TO,000,2026-11-15T11:32Z
 krasyar.ru,RU-WHITE,lists,ok-blocked,403,,,2026-11-15T11:32Z
 krd.ru,RU-WHITE,lists,direct-only,TO,307,,2026-11-15T11:32Z
 kremlin.ru,RU-WHITE,lists,unavailable,TLS,TO,000,2026-11-15T11:32Z
-kroger.com,GEOBLOCK-RU,lists,vps,TO,TO,301,2026-11-15T11:32Z
+kroger.com,GEOBLOCK-RU,lists,vps,000,TO,301,2026-11-15T11:32Z
 kuban.ru,RU-WHITE,lists,unavailable,TLS,DNS,000,2026-11-15T11:32Z
 kuper.ru,RU-WHITE,lists,ok-blocked,403,,,2026-11-15T11:32Z
 kurgan.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
@@ -698,7 +698,7 @@ labs.google.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 lambdalabs.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 langdock.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 lava.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
-ldoceonline.com,GEOBLOCK-RU,lists,vps,TLS,DNS,301,2026-11-15T11:32Z
+ldoceonline.com,GEOBLOCK-RU,lists,vps,000,DNS,301,2026-11-15T11:32Z
 lead-pro2023.online,RU-WHITE,lists,unavailable,TLS,DNS,000,2026-11-15T11:32Z
 legra.ph,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 leica-geosystems.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
@@ -796,7 +796,7 @@ monotype.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 monotypefonts.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 monster.ie,GEOBLOCK-RU,lists,unavailable,TLS,TO,000,2026-11-15T11:32Z
 mordovia.ru,RU-WHITE,lists,unavailable,TLS,ERR,000,2026-11-15T11:32Z
-mos.ru,RU-WHITE,lists,vps,TLS,TLS,200,2026-11-15T11:32Z
+mos.ru,RU-WHITE,lists,vps,000,TLS,200,2026-11-15T11:32Z
 mosreg.ru,RU-WHITE,lists,ok-blocked,403,,,2026-11-15T11:32Z
 mouser.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 mouser.fi,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
@@ -1012,6 +1012,8 @@ rbc.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 reactflow.dev,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 readdle.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 readybot.io,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
+rebel666.fun,?,,ok-proxy,200,,,
+rebel666.ru,?,,ok-proxy,200,,,
 recraft.ai,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 reddit.app.link,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 reddit.com,NO-RU-IP,builtin,ok-proxy,200,,,2026-11-15T11:32Z
@@ -1171,7 +1173,7 @@ spvb.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 squadbustersgame.com,GEOBLOCK-RU,lists,unavailable,TLS,DNS,000,2026-11-15T11:32Z
 squareup.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 ssb.msk.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
-st.com,GEOBLOCK-RU,lists,vps,TO,TO,301,2026-11-15T11:32Z
+st.com,GEOBLOCK-RU,lists,vps,000,TO,301,2026-11-15T11:32Z
 stalker2.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 static-exp1.licdn.com,HODCA,rules,ok-blocked,404,,,2026-11-15T11:32Z
 static-storage.net,RU-WHITE,lists,ok-blocked,403,,,2026-11-15T11:32Z
@@ -1196,7 +1198,7 @@ swagger.io,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 sydney.bing.com,GEOBLOCK-RU,lists,ok-blocked,400,,,2026-11-15T11:32Z
 syncfusion.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 synoforum.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
-sysdig.com,GEOBLOCK-RU,lists,vps,TLS,TLS,200,2026-11-15T11:32Z
+sysdig.com,GEOBLOCK-RU,lists,vps,000,TLS,200,2026-11-15T11:32Z
 systemtek.co.uk,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 t-ru.org,HODCA,rules,unavailable,TLS,DNS,000,2026-11-15T11:32Z
 t.co,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
@@ -1229,7 +1231,7 @@ templatemonster.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 tempmail.plus,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 tenable.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 terraform.io,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
-teslasoft.org,GEOBLOCK-RU,lists,vps,TLS,TLS,200,2026-11-15T11:32Z
+teslasoft.org,GEOBLOCK-RU,lists,vps,000,TLS,200,2026-11-15T11:32Z
 tfbnw.net,HODCA,rules,unavailable,TLS,DNS,000,2026-11-15T11:32Z
 tg.dev,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 tgcloud.ai,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
@@ -1279,7 +1281,7 @@ tnt-online.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 tochka-tech.com,RU-WHITE,lists,unavailable,TLS,TO,000,2026-11-15T11:32Z
 tochka.com,RU-WHITE,lists,unavailable,TLS,TLS,000,2026-11-15T11:32Z
 tom.ru,RU-WHITE,lists,unavailable,TLS,TO,000,2026-11-15T11:32Z
-tommy.com,GEOBLOCK-RU,lists,vps,TO,TO,302,2026-11-15T11:32Z
+tommy.com,GEOBLOCK-RU,lists,vps,000,TO,302,2026-11-15T11:32Z
 tomsk.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 ton.org,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 toolbox.app,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
@@ -1313,7 +1315,7 @@ ttwstatic.com,GEOBLOCK-RU,lists,unavailable,TLS,DNS,000,2026-11-15T11:32Z
 tu-tu.ru,RU-WHITE,lists,unavailable,TLS,TLS,000,2026-11-15T11:32Z
 tula.ru,RU-WHITE,lists,unavailable,TLS,TO,000,2026-11-15T11:32Z
 turbopages.org,RU-WHITE,lists,unavailable,TLS,TO,000,2026-11-15T11:32Z
-tutanota.com,GEOBLOCK-RU,lists,vps,TLS,TO,200,2026-11-15T11:32Z
+tutanota.com,GEOBLOCK-RU,lists,vps,000,TO,200,2026-11-15T11:32Z
 tutu.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 tuva.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 tver.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
@@ -1336,7 +1338,7 @@ ulan-ude.ru,RU-WHITE,lists,unavailable,TLS,TLS,000,2026-11-15T11:32Z
 ultimaker.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 ultraedit.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 undress.cc,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
-unscreen.com,GEOBLOCK-RU,lists,vps,TO,TO,403,2026-11-15T11:32Z
+unscreen.com,GEOBLOCK-RU,lists,vps,403,TO,403,2026-11-15T11:32Z
 upwork.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 us-central1-xi-labs.cloudfunctions.net,HODCA,rules,ok-blocked,404,,,2026-11-15T11:32Z
 usedesk.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
@@ -1350,10 +1352,10 @@ vectorworks.net,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 veeam.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 veritas.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 vgtrk.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
-victoria-group.ru,RU-WHITE,lists,vps,TLS,TLS,504,2026-11-15T11:32Z
+victoria-group.ru,RU-WHITE,lists,vps,000,TLS,504,2026-11-15T11:32Z
 video-analytics.google.com,HODCA,rules,ok-blocked,404,,,2026-11-15T11:32Z
 video.google.com,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
-viperatech.com,GEOBLOCK-RU,lists,vps,TLS,TLS,403,2026-11-15T11:32Z
+viperatech.com,GEOBLOCK-RU,lists,vps,000,TLS,403,2026-11-15T11:32Z
 vk-analytics.ru,RU-WHITE,lists,unavailable,TLS,DNS,000,2026-11-15T11:32Z
 vk-apps.com,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 vk-apps.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
@@ -1440,7 +1442,7 @@ web-platform.io,GEOBLOCK-RU,lists,unavailable,TLS,TO,000,2026-11-15T11:32Z
 webchannel-alkalimakersuite-pa.clients6.google.com,HODCA,rules,ok-blocked,404,,,2026-11-15T11:32Z
 webex.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 webnames.ca,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
-weborama.nl,GEOBLOCK-RU,lists,vps,TLS,TO,200,2026-11-15T11:32Z
+weborama.nl,GEOBLOCK-RU,lists,vps,000,TO,200,2026-11-15T11:32Z
 webscraper.io,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 webvisor.com,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 webvisor.org,RU-WHITE,lists,unavailable,TLS,TO,000,2026-11-15T11:32Z
@@ -1475,6 +1477,7 @@ wonderclub.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 wpengine.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 wstracker.online,HODCA,rules,unavailable,TLS,TO,000,2026-11-15T11:32Z
 wunderground.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
+www.rebel666.fun,?,,ok-proxy,301,,,
 x.ai,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 x.com,NO-RU-IP,builtin,ok-proxy,200,,,2026-11-15T11:32Z
 x5.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
@@ -1487,7 +1490,7 @@ x5q.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 xboxdesignlab.xbox.com,GEOBLOCK-RU,lists,ok-blocked,405,,,2026-11-15T11:32Z
 xfantazy.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 xmg.gg,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
-xn----7sb7akeedqd.xn--p1ai,RU-WHITE,lists,vps,TLS,TLS,200,2026-11-15T11:32Z
+xn----7sb7akeedqd.xn--p1ai,RU-WHITE,lists,vps,000,TLS,200,2026-11-15T11:32Z
 xn--80aacoonefzg3am8b1fsb.xn--p1ai,RU-WHITE,lists,ok-blocked,403,,,2026-11-15T11:32Z
 xn--80acgfbsl1azdqr.xn--p1ai,RU-WHITE,lists,ok-blocked,403,,,2026-11-15T11:32Z
 xn--80ajghhoc2aj1c8b.xn--p1ai,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
@@ -1548,7 +1551,7 @@ yastat.net,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 yastatic-net.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 yastatic.net,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 yeggi.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
-yithemes.com,GEOBLOCK-RU,lists,vps,TLS,TO,200,2026-11-15T11:32Z
+yithemes.com,GEOBLOCK-RU,lists,vps,000,TO,200,2026-11-15T11:32Z
 yoobusiness.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 yota.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 youla-web-static.mrgcdn.ru,RU-WHITE,lists,ok-blocked,404,,,2026-11-15T11:32Z
@@ -1565,10 +1568,10 @@ youtube.am,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.at,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.az,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.ba,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
-youtube.be,HODCA,rules,vps,TO,TO,200,2026-11-15T11:32Z
+youtube.be,HODCA,rules,ok-proxy,200,TO,200,2026-11-15T11:32Z
 youtube.bg,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.bh,HODCA,rules,direct-only,TO,200,,2026-11-15T11:32Z
-youtube.bo,HODCA,rules,vps,TO,TO,200,2026-11-15T11:32Z
+youtube.bo,HODCA,rules,ok-proxy,200,TO,200,2026-11-15T11:32Z
 youtube.by,HODCA,rules,direct-only,TO,200,,2026-11-15T11:32Z
 youtube.ca,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.cat,HODCA,rules,direct-only,TO,200,,2026-11-15T11:32Z
@@ -1582,7 +1585,7 @@ youtube.co.hu,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.co.id,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.co.il,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.co.in,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
-youtube.co.jp,HODCA,rules,vps,TO,TO,200,2026-11-15T11:32Z
+youtube.co.jp,HODCA,rules,ok-proxy,200,TO,200,2026-11-15T11:32Z
 youtube.co.ke,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.co.kr,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.co.ma,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
@@ -1662,12 +1665,12 @@ youtube.hr,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.hu,HODCA,rules,direct-only,TO,200,,2026-11-15T11:32Z
 youtube.ie,HODCA,rules,direct-only,TO,200,,2026-11-15T11:32Z
 youtube.in,HODCA,rules,direct-only,TO,200,,2026-11-15T11:32Z
-youtube.iq,HODCA,rules,vps,TO,TO,200,2026-11-15T11:32Z
+youtube.iq,HODCA,rules,ok-proxy,200,TO,200,2026-11-15T11:32Z
 youtube.is,HODCA,rules,direct-only,TO,200,,2026-11-15T11:32Z
-youtube.it,HODCA,rules,vps,TO,TO,200,2026-11-15T11:32Z
-youtube.jo,HODCA,rules,vps,TO,TO,200,2026-11-15T11:32Z
+youtube.it,HODCA,rules,ok-proxy,200,TO,200,2026-11-15T11:32Z
+youtube.jo,HODCA,rules,ok-proxy,200,TO,200,2026-11-15T11:32Z
 youtube.jp,HODCA,rules,direct-only,TO,200,,2026-11-15T11:32Z
-youtube.kr,HODCA,rules,vps,TO,TO,200,2026-11-15T11:32Z
+youtube.kr,HODCA,rules,ok-proxy,200,TO,200,2026-11-15T11:32Z
 youtube.kz,HODCA,rules,unavailable,TLS,TLS,000,2026-11-15T11:32Z
 youtube.la,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.lk,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
@@ -1675,7 +1678,7 @@ youtube.lt,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.lu,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.lv,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.ly,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
-youtube.ma,HODCA,rules,vps,TO,TO,200,2026-11-15T11:32Z
+youtube.ma,HODCA,rules,ok-proxy,200,TO,200,2026-11-15T11:32Z
 youtube.md,HODCA,rules,direct-only,TO,200,,2026-11-15T11:32Z
 youtube.me,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.mk,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
@@ -1689,19 +1692,19 @@ youtube.no,HODCA,rules,direct-only,TO,200,,2026-11-15T11:32Z
 youtube.pa,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.pe,HODCA,rules,direct-only,TO,200,,2026-11-15T11:32Z
 youtube.ph,HODCA,rules,direct-only,TO,200,,2026-11-15T11:32Z
-youtube.pk,HODCA,rules,vps,TO,TO,200,2026-11-15T11:32Z
+youtube.pk,HODCA,rules,ok-proxy,200,TO,200,2026-11-15T11:32Z
 youtube.pl,HODCA,rules,direct-only,TO,200,,2026-11-15T11:32Z
-youtube.pr,HODCA,rules,vps,TO,TO,200,2026-11-15T11:32Z
-youtube.pt,HODCA,rules,vps,TO,TO,200,2026-11-15T11:32Z
+youtube.pr,HODCA,rules,ok-proxy,200,TO,200,2026-11-15T11:32Z
+youtube.pt,HODCA,rules,ok-proxy,200,TO,200,2026-11-15T11:32Z
 youtube.qa,HODCA,rules,direct-only,TO,200,,2026-11-15T11:32Z
 youtube.ro,HODCA,rules,direct-only,TO,200,,2026-11-15T11:32Z
-youtube.rs,HODCA,rules,vps,TO,TO,200,2026-11-15T11:32Z
-youtube.ru,HODCA,rules,vps,TO,TO,200,2026-11-15T11:32Z
-youtube.sa,HODCA,rules,vps,TO,TO,200,2026-11-15T11:32Z
+youtube.rs,HODCA,rules,ok-proxy,200,TO,200,2026-11-15T11:32Z
+youtube.ru,HODCA,rules,ok-proxy,200,TO,200,2026-11-15T11:32Z
+youtube.sa,HODCA,rules,ok-proxy,200,TO,200,2026-11-15T11:32Z
 youtube.se,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.sg,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
 youtube.si,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
-youtube.sk,HODCA,rules,vps,TO,TO,200,2026-11-15T11:32Z
+youtube.sk,HODCA,rules,ok-proxy,200,TO,200,2026-11-15T11:32Z
 youtube.sn,HODCA,rules,direct-only,TO,200,,2026-11-15T11:32Z
 youtube.soy,HODCA,rules,ok-blocked,404,,,2026-11-15T11:32Z
 youtube.sv,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z

@@ -53,6 +53,7 @@ bankermak.ru
 banki.ru
 bankline.ru
 bard.google.com
+battle.net
 beacon3d.com
 beeline.ru
 belgorod.ru
@@ -168,6 +169,7 @@ elevenreader.io
 emias.info
 engagor.com
 facebook.com
+facebook.fr
 fast.com
 fastspring.com
 fastvps.ru
@@ -400,6 +402,8 @@ razer.com
 rbc.ru
 reactflow.dev
 readdle.com
+rebel666.fun
+rebel666.ru
 recraft.ai
 reddit.app.link
 reddit.com
@@ -574,6 +578,7 @@ windsurf.com
 wink.ru
 withyoutube.com
 wpengine.com
+www.rebel666.fun
 x.com
 x5.ru
 x5.tech
@@ -632,7 +637,9 @@ youtube.am
 youtube.at
 youtube.az
 youtube.ba
+youtube.be
 youtube.bg
+youtube.bo
 youtube.ca
 youtube.ch
 youtube.cl
@@ -644,6 +651,7 @@ youtube.co.hu
 youtube.co.id
 youtube.co.il
 youtube.co.in
+youtube.co.jp
 youtube.co.ke
 youtube.co.kr
 youtube.co.ma
@@ -712,12 +720,17 @@ youtube.gr
 youtube.gt
 youtube.hk
 youtube.hr
+youtube.iq
+youtube.it
+youtube.jo
+youtube.kr
 youtube.la
 youtube.lk
 youtube.lt
 youtube.lu
 youtube.lv
 youtube.ly
+youtube.ma
 youtube.me
 youtube.mk
 youtube.mx
@@ -726,9 +739,16 @@ youtube.ng
 youtube.ni
 youtube.nl
 youtube.pa
+youtube.pk
+youtube.pr
+youtube.pt
+youtube.rs
+youtube.ru
+youtube.sa
 youtube.se
 youtube.sg
 youtube.si
+youtube.sk
 youtube.sv
 youtube.tn
 youtube.ua

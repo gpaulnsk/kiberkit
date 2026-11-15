@@ -353,6 +353,20 @@ python tools\test_xray_client.py
   при точечной проверке дают 301 и через кит, и напрямую.
 - Артефакты: `artifacts/list_check.csv`, `artifacts/vps_probe*.txt`, `artifacts/vps_recheck.txt`.
 
+## Реестр ресурсов (15.11)
+
+- `tools\lists_sync.py` — единый инструмент учёта: собирает кандидатов (списки + rule-provider'ы +
+  `NO-RU-IP` + прошлый реестр), проверяет каждый домен по цепочке **кит → напрямую → VPS**,
+  пишет `tools\lists\registry.csv` и перегенерирует `verified-ok.txt`, `verified-vps.txt`,
+  `unavailable.txt`, `registry.md`; печатает diff к прошлому реестру; `--apply` наносит
+  недостающие VPS-правила.
+- Состояние реестра: **ok=768**, **vps=24**, **unavailable=406** (1750+ доменов).
+- Исправлен дефект метода: список нельзя передавать через `ssh sh -s` (оболочка читает скрипт
+  из stdin и `cat` съедает остаток) — только `scp` списка + `sh /tmp/vps_probe.sh`.
+- Ограничение curl-проверок: антибот-стены (403) и ГОСТ-TLS (например `mos.ru`: HTTP 301 отдаёт,
+  HTTPS падает с `SEC_E_INTERNAL_ERROR` и напрямую, и через кит) требуют браузерной проверки.
+- `rebel666.fun/.ru` 15.11: локально 000/000, с VPS 200 → добавлены правила на VPS.
+
 ## Следующий шаг
 
 - **OpenCode:** system proxy не работает; CLI поддерживает `HTTPS_PROXY`.
