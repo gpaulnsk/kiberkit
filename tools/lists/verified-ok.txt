@@ -3,6 +3,7 @@
 1cfresh.com
 1cloud.ru
 1internet.tv
+2gis.ua
 37signals.com
 47news.ru
 4meeting.me
@@ -25,11 +26,13 @@ alefbank.com
 alfaleasing.ru
 alienwarearena.com
 alphacoders.com
+amd.com
 amplitude.com
 angryemailtranslator.com
 animego.me
 ankb.ru
 annimon.com
+ansys.com
 anthropic.com
 antigravity.google
 api.github.com
@@ -73,6 +76,7 @@ bryansk.ru
 buanzo.org
 buryatia.ru
 cambiumnetworks.com
+canva.com
 capcut.com
 cbr.ru
 cdn-spotify-experiments.conductrics.com
@@ -89,6 +93,7 @@ chatgpt.site
 checkip.amazonaws.com
 chel.ru
 chita.ru
+chukotka.ru
 cici.com
 ciciai.com
 cisco.com
@@ -124,6 +129,7 @@ deepmind.google
 deepseek.com
 dell.com
 designer.microsoft.com
+designify.com
 diffblue.com
 dis.gd
 discord.app
@@ -222,9 +228,11 @@ groq.com
 habr.com
 habrastorage.org
 hashkey.com
+hellonotion.com
 hematonix.ru
 hex-rays.com
 hh.ru
+hpe.com
 htmhell.dev
 huggingface.co
 hume.ai
@@ -279,6 +287,7 @@ kommersant.ru
 kowalski7cc.xyz
 kp.ru
 krd.ru
+kroger.com
 kurgan.ru
 kursk.ru
 labs.google
@@ -286,6 +295,7 @@ labs.google.com
 lambdalabs.com
 langdock.com
 lava.ru
+ldoceonline.com
 legra.ph
 leica-geosystems.com
 lenta.ru
@@ -353,6 +363,8 @@ nn.ru
 nnmclub.to
 nnmstatic.win
 noosferabank.ru
+notebooklm.google
+notebooklm.google.com
 notion-media.com
 novosibirsk.ru
 nsk.ru
@@ -467,6 +479,7 @@ spotifyforbrands.com
 spotifyjobs.com
 spvb.ru
 ssb.msk.ru
+st.com
 stalker2.com
 steganos.com
 stitch.withgoogle.com
@@ -514,6 +527,7 @@ timeweb.cloud
 timeweb.com
 tips.tips
 tnt-online.ru
+tommy.com
 tomsk.ru
 ton.org
 toolbox.app
@@ -535,6 +549,7 @@ ubs.com
 udm.ru
 ultraedit.com
 undress.cc
+unscreen.com
 usedesk.ru
 userapi.com
 uxfeedback.ru
@@ -570,6 +585,7 @@ walmart.com
 watchanimeattheoffice.com
 webex.com
 webnames.ca
+weborama.nl
 webscraper.io
 webvisor.com
 whatsapp.com
@@ -676,6 +692,8 @@ youtube.com.au
 youtube.com.az
 youtube.com.bd
 youtube.com.bh
+youtube.com.br
+youtube.com.by
 youtube.com.co
 youtube.com.do
 youtube.com.ec
@@ -769,6 +787,7 @@ youtube.se
 youtube.sg
 youtube.si
 youtube.sk
+youtube.sn
 youtube.sv
 youtube.tn
 youtube.tv

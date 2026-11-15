@@ -127,6 +127,26 @@ def candidates() -> tuple[dict[str, str], dict[str, str]]:
 # ---------------------------------------------------------------- checks
 
 def curl_code(domain: str, use_proxy: bool, timeout: int) -> str:
+    code = _curl_code_once(domain, use_proxy, timeout)
+    if code in ("000", "ERR"):
+        # subprocess curl without a console intermittently times out where the
+        # same command in PowerShell succeeds; retry once through PowerShell.
+        code2 = _ps_code(domain, use_proxy, timeout)
+        if code2 not in ("000", "ERR"):
+            return code2
+    return code
+
+
+def _ps_code(domain: str, use_proxy: bool, timeout: int) -> str:
+    proxy_arg = ("-x http://127.0.0.1:7890" if use_proxy else "--noproxy *")
+    ps = ("$c=(& curl.exe %s -sS -m %d -o NUL -w '%%{http_code}' 'https://%s/' 2>$null); "
+          "if($c){$c}else{'000'}" % (proxy_arg, timeout, domain))
+    p = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
+                       capture_output=True, text=True, errors="replace")
+    return (p.stdout or "").strip() or "000"
+
+
+def _curl_code_once(domain: str, use_proxy: bool, timeout: int) -> str:
     cmd = ["curl.exe", "-sS", "-L", "-m", str(timeout), "-o", "NUL", "-w", "%{http_code}"]
     cmd += ["-x", PROXY] if use_proxy else ["--noproxy", "*"]
     cmd.append("https://%s/" % domain)
