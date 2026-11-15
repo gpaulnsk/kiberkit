@@ -332,6 +332,27 @@ python tools\test_xray_client.py
 - Харнесс: план `docs\ai\harness\plans\rutracker-vps\plan.json` (contract v3, профиль cli),
   6 шагов с `details/s1…s6.md`, `validate` = PASS; approval/gate — за человеком.
 
+## Полная проверка списков ВПН (15.11, вечер)
+
+- Прогон `tools/check_lists.py`: **1749** уникальных доменов из `whitelist` (467),
+  `category-ru` (60), `category-geoblock-ru` (772), 32 rule-provider'ов и `NO-RU-IP` (30).
+  Каждый проверялся через кит (`127.0.0.1:7890`), неуспешные — ещё и напрямую.
+- Через кит ответили: RU-WHITE 219/527, GEOBLOCK-RU 170/772, HODCA 69/364, NO-RU-IP 12/30.
+- 99 доменов «прокси упал → напрямую ок» перепроверены дважды: **все 99 проходят**,
+  это транзиентные таймауты от 32 потоков, правил не требовали.
+- 693 «мёртвых оба пути» проверены с VPS (`tools/vps_probe.sh`, 250 + 443):
+  **282 ответили** (200 — 235, 403 — 24, 30x — 10, прочее 5), остальные 411 — парковки/удалены.
+- Нанесено `tools/add_vps_domains.py`: **280 доменов → `ChatGPT-Швеция`**
+  (после приоритетного блока OpenCode/Дзен/rutracker, выше HODCA/MATCH),
+  22 профиля, бэкапы `settings-backup-3110/vps-domains-pre-patch/`.
+  В профиле стало **339 правил**; `verify_kit.py` = PASS 20/20; `dist` пересобран.
+- Применено к ядру 15.11 17:59: `allOk=True`, `rutracker/dzen/opencode` = 200,
+  OpenCode перезапущен лаунчером (то есть через VPS, `HTTPS_PROXY` в сессии подтверждён).
+- Контрольная перепроверка 282 доменов через кит: **249 ok** (217×200, 22×403 антибот,
+  10 прочих 2xx/3xx). Остаток — антибот-стены и транзиентные таймауты: `amd.com`, `hpe.com`
+  при точечной проверке дают 301 и через кит, и напрямую.
+- Артефакты: `artifacts/list_check.csv`, `artifacts/vps_probe*.txt`, `artifacts/vps_recheck.txt`.
+
 ## Следующий шаг
 
 - **OpenCode:** system proxy не работает; CLI поддерживает `HTTPS_PROXY`.
