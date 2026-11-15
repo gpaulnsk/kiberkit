@@ -796,7 +796,7 @@ monotype.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 monotypefonts.com,GEOBLOCK-RU,lists,ok-proxy,200,,,2026-11-15T11:32Z
 monster.ie,GEOBLOCK-RU,lists,unavailable,TLS,TO,000,2026-11-15T11:32Z
 mordovia.ru,RU-WHITE,lists,unavailable,TLS,ERR,000,2026-11-15T11:32Z
-mos.ru,RU-WHITE,lists,vps,TLS,TLS,200,2026-11-15T13:40Z
+mos.ru,RU-WHITE,lists,ok-proxy,browser-200,TLS,200,2026-11-15T14:05Z
 mosreg.ru,RU-WHITE,lists,ok-blocked,403,,,2026-11-15T11:32Z
 mouser.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 mouser.fi,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
@@ -1198,7 +1198,7 @@ swagger.io,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 sydney.bing.com,GEOBLOCK-RU,lists,ok-blocked,400,,,2026-11-15T11:32Z
 syncfusion.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 synoforum.com,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
-sysdig.com,GEOBLOCK-RU,lists,vps,TLS,TLS,200,2026-11-15T13:40Z
+sysdig.com,GEOBLOCK-RU,lists,ok-proxy,browser-200,TLS,200,2026-11-15T14:05Z
 systemtek.co.uk,GEOBLOCK-RU,lists,ok-blocked,403,,,2026-11-15T11:32Z
 t-ru.org,HODCA,rules,unavailable,TLS,DNS,000,2026-11-15T11:32Z
 t.co,HODCA,rules,ok-proxy,200,,,2026-11-15T11:32Z
@@ -1315,7 +1315,7 @@ ttwstatic.com,GEOBLOCK-RU,lists,unavailable,TLS,DNS,000,2026-11-15T11:32Z
 tu-tu.ru,RU-WHITE,lists,unavailable,TLS,TLS,000,2026-11-15T11:32Z
 tula.ru,RU-WHITE,lists,unavailable,TLS,TO,000,2026-11-15T11:32Z
 turbopages.org,RU-WHITE,lists,unavailable,TLS,TO,000,2026-11-15T11:32Z
-tutanota.com,GEOBLOCK-RU,lists,vps,TLS,TO,200,2026-11-15T13:40Z
+tutanota.com,GEOBLOCK-RU,lists,ok-proxy,browser-200,TO,200,2026-11-15T14:05Z
 tutu.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 tuva.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z
 tver.ru,RU-WHITE,lists,ok-proxy,200,,,2026-11-15T11:32Z

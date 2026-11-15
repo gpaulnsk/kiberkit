@@ -46,7 +46,7 @@ def load_domains(paths: list[str]) -> list[str]:
             if len(parts) < 2:
                 continue
             dom, code = parts[0].strip().lower(), parts[1]
-            if not re.match(r"^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$", dom):
+            if not re.match(r"^[a-z0-9][a-z0-9.-]+\.[a-z0-9-]{2,}$", dom):
                 continue
             if code.isdigit() and code != "000":
                 doms.add(dom)
