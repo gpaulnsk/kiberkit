@@ -22,7 +22,7 @@ try:
 except Exception:
     pass
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 PLAN = ROOT / "docs" / "ai" / "harness" / "plans" / "rutracker-vps" / "plan.json"
 DETAILS = PLAN.parent / "details"
 ARTIFACTS = ROOT / "artifacts"
