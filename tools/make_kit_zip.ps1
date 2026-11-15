@@ -65,7 +65,7 @@ if ($PerClient) {
         $full = Join-Path $OutDir ($name + '-full.zip')
         if (Test-Path $full) { Remove-Item $full -Force }
         Compress-Archive -Path (Join-Path $base '*') -DestinationPath $full -Force
-        Remove-Item $inner.FullName -Recurse -Force
+        Remove-Item (Join-Path $cfgDir $inner.Name) -Recurse -Force
         Remove-Item $stageCfg -Recurse -Force
         $mb = [math]::Round((Get-Item $full).Length / 1MB, 1)
         Write-Host ("full kit {0}: {1} ({2} MB)" -f $name, $full, $mb)
