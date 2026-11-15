@@ -374,6 +374,19 @@ python tools\test_xray_client.py
   после рестарта портал открывается: «Портал электросетевых услуг ∙ РОССЕТИ».
 - Финальный реестр: `ok-proxy` 812, `vps` 7, `unavailable` 406; профиль **363 правила**.
 
+## Комплект для выдачи (15.11)
+
+- `tools\make_kit_zip.ps1` собирает `dist\kiberkit\kiberkit-<дата>.zip` — программа
+  `KiberportalX` + `Start.bat`/`Install-Autostart.bat`/`update.bat`/`Uninstall.bat`/
+  `uninstall.ps1`/`README.md` + пустой `configs\` с инструкцией. **67.6 МБ**, профилей
+  внутри нет (приватные ключи не утекают).
+- `-PerClient 22` собирает `clientN-full.zip` — то же + профиль клиента, **67.8 МБ**
+  (пример: `dist\kiberkit\client22-full.zip`).
+- Профили отдельно: `dist\zips\clientN.zip` (~250 КБ), распаковать в `configs\`.
+- Контрольные суммы: `dist\kiberkit\CHECKSUMS.txt`.
+- Проверено распаковкой: 98 записей, `KiberportalX.exe` на месте, клиентских конфигов
+  внутри 0, `configs\README-configs.txt` присутствует.
+
 ## Следующий шаг
 
 - **OpenCode:** system proxy не работает; CLI поддерживает `HTTPS_PROXY`.

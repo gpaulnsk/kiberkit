@@ -88,6 +88,21 @@ findstr /I "preshared-key" kiberkit\configs\clientN\profiles\*.yaml
 
 Первая команда должна что-то найти, вторая — ничего.
 
+## Что отдавать клиенту (комплект целиком)
+
+Собрать актуальный комплект: `powershell -File tools\make_kit_zip.ps1`
+(вариант с одним файлом на клиента: `-PerClient 22`).
+
+- `dist\kiberkit\kiberkit-<дата>.zip` — **67.6 МБ**: программа `KiberportalX`,
+  `Start.bat`, `Install-Autostart.bat`, `update.bat`, `Uninstall.bat`,
+  `uninstall.ps1`, `README.md` и пустая папка `configs\` с инструкцией.
+  Профилей внутри **нет** — приватные ключи других клиентов не утекают.
+- `dist\zips\clientN.zip` — **~250 КБ**: профиль конкретного клиента;
+  распаковать в `configs\` (должна остаться ровно одна папка).
+- либо один файл `dist\kiberkit\clientN-full.zip` — **~67.8 МБ**: базовый кит
+  уже с профилем этого клиента (удобно, когда лень объяснять два шага).
+- Контрольные суммы: `dist\kiberkit\CHECKSUMS.txt` (sha256 на каждый архив).
+
 ## Пакеты для отправки (zip + контрольные суммы)
 
 ```
