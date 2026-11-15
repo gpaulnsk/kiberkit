@@ -128,7 +128,7 @@ def candidates() -> tuple[dict[str, str], dict[str, str]]:
 
 def curl_code(domain: str, use_proxy: bool, timeout: int) -> str:
     code = _curl_code_once(domain, use_proxy, timeout)
-    if code in ("000", "ERR"):
+    if (not code.isdigit()) or code == "000":
         # subprocess curl without a console intermittently times out where the
         # same command in PowerShell succeeds; retry once through PowerShell.
         code2 = _ps_code(domain, use_proxy, timeout)
