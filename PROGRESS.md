@@ -310,6 +310,25 @@ python tools\test_xray_client.py
   либо старый конфиг кита → картинки RU-CDN через зарубежный выход рвутся.
   Решение: выдавать обновлённые `dist\zips\clientN.zip` (там правила уже есть).
 
+## rutracker.org → VPS (15.11)
+
+- Проверка доменов семейства: реальный только `rutracker.org`; `.com` — парковка,
+  `.net/.me/.cc` — CF-заглушки/пусто, `.ws` (казино), `.site` (блог), `.top` (редирект)
+  — сквоттеры, `.ru/.club/.nl/.xyz` — TLS-обрыв, `.tv/.info` — NXDOMAIN.
+- С домашнего маршрута `rutracker.org` = **502** (РКН/CF), с VPS —
+  **200, size=96503, time=1.04 s** (`artifacts/s1-vps-curl.log`).
+- Правило `DOMAIN-SUFFIX,rutracker.org,ChatGPT-Швеция` нанесено патчером
+  `tools/add_rutracker.py` (идемпотентный, бэкапы `settings-backup-3110/rutracker-pre-patch/`)
+  в **22 файла**: 20 kit-профилей + `Kiber-amnezia-06.yaml` + установленный профиль.
+  Порядок: после правил OpenCode/Dzen, выше HODCA/RULE-SET/MATCH.
+- `dist` пересобран (59 правил, 20 zip), `verify_kit.py` = **PASS 20/20**
+  (`artifacts/s3-verify-kit.log`, `artifacts/s4-package.log`).
+- Применение к живому ядру: `Rutracker-apply.bat` → `tools\apply_rutracker.ps1`
+  (UAC, рестарт `KiberportalXHelperService`, проверки через 7890, лог
+  `C:\Temp\kiberportal-switch\rutracker.txt`) — шаг для человека.
+- Харнесс: план `docs\ai\harness\plans\rutracker-vps\plan.json` (contract v3, профиль cli),
+  6 шагов с `details/s1…s6.md`, `validate` = PASS; approval/gate — за человеком.
+
 ## Следующий шаг
 
 - **OpenCode:** system proxy не работает; CLI поддерживает `HTTPS_PROXY`.

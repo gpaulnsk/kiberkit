@@ -1,0 +1,129 @@
+{
+  "schema": 2,
+  "contract_version": 3,
+  "task": "rutracker.org via VPS",
+  "created_at": "2026-11-10T21:31:57.992Z",
+  "profile": "C:/Temp/!OpenCode-Киберпортал/docs/ai/harness/profiles/cli.json",
+  "profile_sha256": "5c6deee2683e8a612d4f4748470a1e72b23b2e85d163a2d9d962339d17e005fc",
+  "steps": [
+    {
+      "id": "s1",
+      "title": "Проверить rutracker.org с VPS",
+      "summary": "Измерить, отдаёт ли VPS (Helsinki, FI) HTTP 200 на форум rutracker.org; от этого зависит нанесение правила",
+      "status": "pending",
+      "requires_detail": true,
+      "progress": "pending",
+      "step_sha256": "c21ca657f9e8b6e57a9c21f880ce5caeec0e9d94ae25ca2e3d21d946fe14a53f",
+      "detail_sha256": "5267f62873f53de90cf90997d60f49397edb44efc211d3c161618a82feb8f8d6",
+      "acceptance": [
+        "С VPS получен HTTP 200 на https://rutracker.org/forum/index.php"
+      ],
+      "validation": "ssh -T root@46.226.165.226 \"curl -sS -m 20 -o /dev/null -w '%{http_code}' https://rutracker.org/forum/index.php\"",
+      "artifacts": [
+        "artifacts/s1-vps-curl.log"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "s2",
+      "title": "Патчер add_rutracker.py и нанесение правила",
+      "summary": "Правило DOMAIN-SUFFIX,rutracker.org,ChatGPT-Швеция выше HODCA/MATCH в 20 kit-профилях, Kiber-amnezia-06.yaml и установленном профиле, с бэкапом",
+      "status": "pending",
+      "requires_detail": true,
+      "progress": "pending",
+      "step_sha256": "1893a6bac99ae1f782cdd3ee0cda8e89a5749167a4527b3e0093bf064b05ef5d",
+      "detail_sha256": "786aa07d0f03d96fead68cb4e1ff40123da612449b4168c506f56ce7880b71be",
+      "acceptance": [
+        "22 файла изменены, в каждом ровно одна строка правила, YAML валиден"
+      ],
+      "validation": "shell python tools/add_rutracker.py --dry-run; python tools/add_rutracker.py",
+      "artifacts": [
+        "artifacts/s2-patch-diff.txt"
+      ],
+      "depends_on": [
+        "s1"
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "Приёмка конфигов",
+      "summary": "Проверить комплект и приоритет правила в rules",
+      "status": "pending",
+      "requires_detail": true,
+      "progress": "pending",
+      "step_sha256": "22f9502b72a8785ed8d1213f1cb86afb4671e24063439b714ef30f918964f45d",
+      "detail_sha256": "54d2a5ed75ce64cbd392f8e35acce861cd91247493d196166f804ca7aa672a96",
+      "acceptance": [
+        "verify_kit.py = PASS 20/20; правило стоит в первых строках rules у всех 20 профилей"
+      ],
+      "validation": "shell python tools/verify_kit.py",
+      "artifacts": [
+        "artifacts/s3-verify-kit.log"
+      ],
+      "depends_on": [
+        "s2"
+      ]
+    },
+    {
+      "id": "s4",
+      "title": "Пересборка раздачи",
+      "summary": "Пересобрать dist/client-updates, dist/zips и контрольные суммы с новым правилом",
+      "status": "pending",
+      "requires_detail": true,
+      "progress": "pending",
+      "step_sha256": "0f2f7b5265b488bd43a60abb2a17be05bc47aa63defad40467d060d4fafc97b7",
+      "detail_sha256": "80fd7fa1276249491de3f55450882712970ced6f8c515dececf87c51f4d9a6b8",
+      "acceptance": [
+        "20 zip, checksums обновлены, в client3.zip присутствует правило rutracker.org"
+      ],
+      "validation": "shell powershell -NoProfile -ExecutionPolicy Bypass -File tools/package_client_updates.ps1",
+      "artifacts": [
+        "artifacts/s4-package.log"
+      ],
+      "depends_on": [
+        "s3"
+      ]
+    },
+    {
+      "id": "s5",
+      "title": "UAC-рестарт ядра и проверка маршрута",
+      "summary": "Применить профиль в живом ядре (UAC подтверждает человек) и проверить rutracker/Dzen/OpenCode через 127.0.0.1:7890",
+      "status": "pending",
+      "requires_detail": true,
+      "progress": "pending",
+      "step_sha256": "9eb9b69c6471a25804a77fcfaf83507cd5e0b7533367db8c279f664193155abf",
+      "detail_sha256": "cd20b95d58f71473b30854a24361c9b217b3b61cac55deb00db1e6417d7f1f46",
+      "acceptance": [
+        "rutracker.org = 200 через 127.0.0.1:7890; dzen.ru = 200; opencode.ai = 200"
+      ],
+      "validation": "shell curl.exe -x http://127.0.0.1:7890 -sS -m 20 -o NUL -w '%{http_code}' https://rutracker.org/forum/index.php",
+      "artifacts": [
+        "artifacts/s5-proxy-checks.log"
+      ],
+      "depends_on": [
+        "s4"
+      ]
+    },
+    {
+      "id": "s6",
+      "title": "Документация и git",
+      "summary": "Обновить PROGRESS.md и CLIENT-UPDATE.md, закоммитить и запушить в hub",
+      "status": "pending",
+      "requires_detail": true,
+      "progress": "pending",
+      "step_sha256": "c39ddaf3622217c994e16ac4d75d4d70dd5c7f827d95fe2730de33ec98886507",
+      "detail_sha256": "2d21b8fdda6290ca06603c631fc3e30b30edce6c24f130a31283e8b88367f7ce",
+      "acceptance": [
+        "Коммит feat(routing): rutracker.org via VPS; hub kiberportal/main указывает на него"
+      ],
+      "validation": "shell git log --oneline -1",
+      "artifacts": [
+        "artifacts/s6-git.log"
+      ],
+      "depends_on": [
+        "s5"
+      ]
+    }
+  ],
+  "plan_sha256": "f82ba6da4a1165ce939cdb1018f4afcc4e75a0979c9dac72ffe20c066576449a"
+}

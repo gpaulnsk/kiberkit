@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "plugin_id": "oak.plan-guard",
+  "version": "1.5",
+  "loaded_at": "2026-11-12T09:14:40.292Z",
+  "updated_at": "2026-11-12T09:14:40.294Z",
+  "directory": "C:/Temp/!OpenCode-Киберпортал",
+  "hooks": [
+    "permission.evaluate",
+    "tool.execute.before",
+    "tool.execute.after"
+  ],
+  "enabled": true,
+  "decision": "loaded",
+  "session_id": "",
+  "project": "C:/Temp/!OpenCode-Киберпортал",
+  "plan_path": ""
+}

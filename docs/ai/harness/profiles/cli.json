@@ -1,0 +1,133 @@
+{
+  "schema_version": 2,
+  "domain": "cli",
+  "title_ru": "CLI: справка, повторяемость и время",
+  "boot": {
+    "command": "shell '<cli>' --help",
+    "expect": "exit code 0 and a usage line on stdout",
+    "evidence": "stdout + exit code"
+  },
+  "trace": {
+    "enabled": true,
+    "sampler": "shell 'repeat-run' --runs 10",
+    "window": "10 runs across different inputs",
+    "invariants": [
+      "stdout identical on repeated runs",
+      "exit code stable",
+      "stderr empty"
+    ]
+  },
+  "evidence": {
+    "kinds": [
+      "stdout",
+      "exit_code",
+      "build_hash"
+    ],
+    "hash_required": true
+  },
+  "metrics": [
+    {
+      "id": "exit-code",
+      "kind": "product",
+      "threshold": "0",
+      "tolerance": "exit code == 0 for --help and every repeated run",
+      "basis": "a successful help command is defined to exit 0; any other code is a product defect",
+      "command": "shell '<cli>' --help",
+      "explain_ru": "Проверяем, что команда справки завершается успешно: код возврата 0. Любой другой код означает ошибку запуска.",
+      "why_reachable_ru": "Код 0 — контракт успешного запуска; он проверяется на каждом из 10 прогонов."
+    },
+    {
+      "id": "determinism",
+      "kind": "product",
+      "threshold": "100 percent",
+      "tolerance": "byte-identical stdout on every repeated run",
+      "basis": "pure CLI output is deterministic; the trace compares all 10 runs",
+      "command": "shell 'repeat-run' --runs 10 --compare stdout -- '<cli>' --help",
+      "explain_ru": "Проверяем, что повторные запуски на одинаковых входах дают одинаковый вывод. Расхождение означает скрытое состояние или случайность.",
+      "why_reachable_ru": "Вывод справки не зависит от времени и среды, поэтому 100 % совпадение достижимо и проверяется побайтово."
+    },
+    {
+      "id": "runtime-ms",
+      "kind": "environment",
+      "threshold": 500,
+      "tolerance": "p95 <= 500 ms over 10 runs on this machine",
+      "basis": "local shell and Node startup fit under this cap; the trace records the actual p95 before approval",
+      "command": "shell 'repeat-run' --runs 10 --measure runtime-ms -- '<cli>' --help",
+      "explain_ru": "Проверяем, что запуск укладывается в потолок времени. Это ограничение среды, а не требование к результату.",
+      "why_reachable_ru": "На этой машине запуск shell и Node укладывается в 500 мс; трасса из 10 прогонов фиксирует фактическое p95."
+    }
+  ],
+  "gates": [
+    "boot",
+    "evidence",
+    "trace",
+    "commit",
+    "review-inputs"
+  ],
+  "tools": {
+    "runner": "shell",
+    "sampler": "shell",
+    "comparator": "diff"
+  },
+  "report": {
+    "required": [
+      "tokens_used",
+      "elapsed_time",
+      "cost_usd",
+      "cost_basis",
+      "evidence",
+      "artifact_hash",
+      "artifact_path",
+      "trace_log",
+      "wip_commits"
+    ],
+    "notes": "artifact_path names the captured stdout/exit-code artifact for a CLI"
+  },
+  "review_inputs": [
+    "diff base",
+    "contract",
+    "artifact index",
+    "trace log",
+    "variable-input run"
+  ],
+  "approvals": [
+    {
+      "plan_path": "C:/Temp/!OpenCode-OpenLoop/docs/ai/harness/plans/openloop/plan.json",
+      "plan_sha256": "8519a48668b9ad1f38b3aea1721d56fa9e4b716ff3aae44aa362a156bf121abc",
+      "approved_at": "2026-11-05T05:45:16.617Z"
+    },
+    {
+      "plan_path": "C:/Temp/!OpenCode-OpenLoop/docs/ai/harness/plans/openloop-install/plan.json",
+      "plan_sha256": "362ea9331fff75090be942331d49314bda2671f0b15f45210b02943a02519f2b",
+      "approved_at": "2026-11-05T18:35:14.276Z"
+    },
+    {
+      "plan_path": "C:/Temp/!OpenCode-OpenLoop/docs/ai/harness/plans/openloop-ops/plan.json",
+      "plan_sha256": "35919814e44fd95297b5031657e5c69746016734f2a042ddf389c1111616ed9a",
+      "approved_at": "2026-11-05T19:13:46.073Z"
+    },
+    {
+      "plan_path": "C:/Temp/!OpenCode-OpenLoop/docs/ai/harness/plans/openloop-v2/plan.json",
+      "plan_sha256": "42e189f44f177f0b312720586abcf12975bd2c67628551e20dc3a3ec1ff2860e",
+      "approved_at": "2026-11-06T21:21:03.354Z"
+    },
+    {
+      "plan_path": "C:/Temp/!OpenCode-OpenLoop/docs/ai/harness/plans/openloop-1.3/plan.json",
+      "plan_sha256": "18559506e89a5946c8349033eb59e5e3381cb6a485ce33d780335b30f7adfdfd",
+      "approved_at": "2026-11-07T06:49:52.245Z"
+    },
+    {
+      "plan_path": "C:/Temp/!OpenCode-OpenLoop/docs/ai/harness/plans/openloop-1.4/plan.json",
+      "plan_sha256": "9a8d6388a7a3a8314cf120df3bd358d9e13b2f01d086186cb29d261e459d3046",
+      "approved_at": "2026-11-07T16:48:51.387Z"
+    },
+    {
+      "plan_path": "C:/Temp/!OpenCode-OpenLoop/docs/ai/harness/plans/openloop-1.5/plan.json",
+      "plan_sha256": "2b0311ee77449814bf9f27cea52ecc48b7dc9a315fb0a7548a3442741690963a",
+      "approved_at": "2026-11-08T08:11:47.712Z"
+    }
+  ],
+  "status": "approved",
+  "approved_at": "2026-11-08T08:11:47.712Z",
+  "profile_sha256": "5c6deee2683e8a612d4f4748470a1e72b23b2e85d163a2d9d962339d17e005fc"
+}

@@ -74,6 +74,10 @@ findstr /I "preshared-key" kiberkit\configs\clientN\profiles\*.yaml
    нет»: картинки идут с RU-CDN (`avatars.dzeninfra.ru`), и через зарубежный
    WARP они рвутся или грузятся вечно. Теперь Дзен не зависит от
    rule-set-ов и не уходит в WARP даже если правила не докачались.
+5. **rutracker.org → VPS** (15.11) — `DOMAIN-SUFFIX,rutracker.org,ChatGPT-Швеция`.
+   С российского маршрута трекер отдаёт 502, с VPS — 200 (проверено:
+   96.5 КБ, 1.04 с). Остальные домены семейства (`rutracker.com/.net/.ws/.site/
+   /top/...`) — парковки и сквоттеры, в правила не входят.
 
 Проверка на машине клиента после замены папки:
 

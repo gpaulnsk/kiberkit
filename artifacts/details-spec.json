@@ -1,0 +1,58 @@
+{
+  "steps": [
+    {
+      "id": "s1",
+      "details": {
+        "what_now": "С домашнего маршрута rutracker.org отдаёт 502 (Cloudflare). Внешний фетчер вне РФ получил полный форум, то есть сайт жив. Доступ с VPS (Helsinki, FI) не измерялся.",
+        "what_to_do": "Один HTTPS-запрос с VPS. Конфиги не меняются.",
+        "check": "shell ssh -T root@46.226.165.226 \"curl -sS -m 20 -o /dev/null -w '%{http_code}' https://rutracker.org/forum/index.php\"",
+        "risks": "Cloudflare может отдать 403/капчу с финского IP — тогда правило не наносим, фиксируем факт. Анонсы трекера (UDP/TCP) не проверяются: правило их не покрывает."
+      }
+    },
+    {
+      "id": "s2",
+      "details": {
+        "what_now": "В 20 kit-профилях, Kiber-amnezia-06.yaml и установленном профиле правила для rutracker.org нет.",
+        "what_to_do": "Написать tools/add_rutracker.py по образцу tools/add_dzen.py: идемпотентно, бэкап в settings-backup-3110/rutracker-pre-patch/, строка '  - DOMAIN-SUFFIX,rutracker.org,ChatGPT-Швеция' вставляется после правил OpenCode/Dzen (выше HODCA/RULE-SET/MATCH). Затем прогнать без --dry-run.",
+        "check": "shell python tools/add_rutracker.py --dry-run",
+        "risks": "Правило доменное: только HTTP(S) rutracker.org, не анонсы и не поддомены. Вставка ниже MATCH делает правило мёртвым — проверяется в s3."
+      }
+    },
+    {
+      "id": "s3",
+      "details": {
+        "what_now": "Патч нанесён (s2), автоматической приёмки не было.",
+        "what_to_do": "Прогнать verify_kit.py и выборочно показать первые правила двух профилей.",
+        "check": "shell python tools/verify_kit.py",
+        "risks": "verify_kit.py проверяет структуру и уникальность, но не маршрут: маршрут подтверждается в s5."
+      }
+    },
+    {
+      "id": "s4",
+      "details": {
+        "what_now": "dist/client-updates и dist/zips собраны до появления правила.",
+        "what_to_do": "Пересобрать папки, архивы и контрольные суммы.",
+        "check": "shell powershell -NoProfile -ExecutionPolicy Bypass -File tools/package_client_updates.ps1",
+        "risks": "dist в gitignore (приватные ключи) — в репозиторий не попадает, раздача только вручную."
+      }
+    },
+    {
+      "id": "s5",
+      "details": {
+        "what_now": "Ядро работает с прежним профилем; правило применится только после рестарта службы и GUI.",
+        "what_to_do": "ЧЕЛОВЕК: подтвердить UAC при рестарте KiberportalXHelperService и запуске GUI. После этого проверить три URL через прокси кита.",
+        "check": "shell curl.exe -x http://127.0.0.1:7890 -sS -m 20 -o NUL -w '%{http_code}' https://rutracker.org/forum/index.php",
+        "risks": "Сессия OpenCode может оборваться — возврат через OpenCode-Kiberkit.bat. Без UAC-шага правило в живом ядре не действует."
+      }
+    },
+    {
+      "id": "s6",
+      "details": {
+        "what_now": "Изменения не зафиксированы, PROGRESS.md и CLIENT-UPDATE.md не обновлены.",
+        "what_to_do": "Дописать раздел в PROGRESS.md и пункт «Что нового» в CLIENT-UPDATE.md, закоммитить, запушить в hub kiberportal/main.",
+        "check": "shell git log --oneline -1",
+        "risks": "Пуш только в локальный hub. Приватные ключи и dist не коммитятся."
+      }
+    }
+  ]
+}
