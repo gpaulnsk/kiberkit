@@ -14,6 +14,7 @@ Exit code 0 = PASS. ASCII source; output is UTF-8 to stdout.
 """
 
 import hashlib
+import zipfile
 import io
 import os
 import sys
@@ -22,7 +23,7 @@ import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIGS = os.path.join(ROOT, "kiberkit", "configs")
-DIST = os.path.join(ROOT, "dist", "client-updates")
+DIST = os.path.join(ROOT, "kiberkit-client-distr", "client-profiles")
 SLOTS = range(3, 23)
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
@@ -110,23 +111,31 @@ def main():
         if rules[:2] != want:
             errors.append("%s: first rules are %r" % (name, rules[:2]))
 
-        dist_folder = os.path.join(DIST, name)
-        dist_prof = None
-        if os.path.isdir(os.path.join(dist_folder, "profiles")):
-            dp = [os.path.join(dist_folder, "profiles", f)
-                  for f in os.listdir(os.path.join(dist_folder, "profiles"))]
-            dist_prof = one(dp, ".yaml")
-        if not dist_prof:
-            errors.append("%s: dist profile missing" % name)
-        elif sha(dist_prof) != sha(prof):
-            errors.append("%s: dist profile differs" % name)
-        dist_prefs = os.path.join(dist_folder, "shared_preferences.json")
-        if not os.path.isfile(dist_prefs):
-            errors.append("%s: dist prefs missing" % name)
-        elif os.path.isfile(prefs) and sha(dist_prefs) != sha(prefs):
-            errors.append("%s: dist prefs differ" % name)
+        zip_path = os.path.join(DIST, name + ".zip")
+        dist_ok = False
+        if not os.path.isfile(zip_path):
+            errors.append("%s: profile archive missing" % name)
+        else:
+            try:
+                with zipfile.ZipFile(zip_path) as z:
+                    inner = [n for n in z.namelist() if n.endswith(".yaml") and "/profiles/" in n]
+                    if len(inner) != 1:
+                        errors.append("%s: archive yaml count %d" % (name, len(inner)))
+                    else:
+                        data = z.read(inner[0])
+                        if hashlib.sha256(data).hexdigest() != sha(prof):
+                            errors.append("%s: archive profile differs" % name)
+                        else:
+                            dist_ok = True
+                        prefs_name = [n for n in z.namelist() if n.endswith("shared_preferences.json")]
+                        if not prefs_name:
+                            errors.append("%s: archive prefs missing" % name)
+                        elif os.path.isfile(prefs) and hashlib.sha256(z.read(prefs_name[0])).hexdigest() != sha(prefs):
+                            errors.append("%s: archive prefs differ" % name)
+            except Exception as exc:  # noqa: BLE001
+                errors.append("%s: archive unreadable %s" % (name, exc))
 
-        rows.append((name, wg["name"], xray_name, len(rules), dist_prof is not None))
+        rows.append((name, wg["name"], xray_name, len(rules), dist_ok))
 
     print("clients checked: %d/20" % len(rows))
     for name, wgn, xrn, nrules, dist_ok in rows:
@@ -143,3 +152,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+

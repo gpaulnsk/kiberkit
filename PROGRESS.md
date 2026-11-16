@@ -387,6 +387,19 @@ python tools\test_xray_client.py
 - Проверено распаковкой: 98 записей, `KiberportalX.exe` на месте, клиентских конфигов
   внутри 0, `configs\README-configs.txt` присутствует.
 
+## Каталог раздачи переименован (16.11)
+
+- `dist\` → **`kiberkit-client-distr\`**, внутри:
+  `kiberkit-distr\kiberkit-<дата>.zip` (программа, 67.6 МБ) и
+  `client-profiles\clientN.zip` (профили, по 0.24 МБ) + свои `CHECKSUMS.txt`.
+- Убраны: `dist\client-updates\` (папки-дубли профилей) и `clientN-full.zip`
+  (полные наборы «кит + профиль» — дублировали базовый архив).
+- Скрипты: `tools\make_kit_zip.ps1` (только базовый архив),
+  `tools\package_client_profiles.ps1` (профили), `prepare_client_updates.ps1` и
+  `package_client_updates.ps1` удалены. `tools\verify_kit.py` теперь сверяет
+  профиль внутри zip с `kiberkit\configs\clientN` — PASS 20/20.
+- `.gitignore`: `dist/` → `kiberkit-client-distr/`.
+
 ## Следующий шаг
 
 - **OpenCode:** system proxy не работает; CLI поддерживает `HTTPS_PROXY`.

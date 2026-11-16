@@ -66,8 +66,9 @@
 - OpenCode-правила стоят первыми:
   `DOMAIN-SUFFIX,opencode.ai,ChatGPT-Швеция`,
   `DOMAIN-SUFFIX,models.dev,ChatGPT-Швеция`.
-- `dist\client-updates\client3…client22` — 20 папок обновления (6.4 МБ),
-  без PSK, с WG+Xray. `dist\` в gitignore. Инструкция — `CLIENT-UPDATE.md`.
+- `kiberkit-client-distr\client-profiles\client3…client22.zip` — 20 архивов профилей
+  (внутри папка `clientN`), по 0.24 МБ, с `CHECKSUMS.txt`.
+  Без PSK, с WG+Xray. `kiberkit-client-distr\` в gitignore. Инструкция — `CLIENT-UPDATE.md`.
 
 ### OpenCode: ключевой вывод
 
@@ -134,7 +135,7 @@
 ### P1. Раздать обновления клиентам
 
 - Кому: у кого WG-конфиг выдан **до 18.10** (в yaml есть `preshared-key`).
-- Что: папка `dist\client-updates\clientN` вместо `kiberkit\configs\clientN`.
+- Что: `kiberkit-client-distr\client-profiles\clientN.zip` вместо `kiberkit\configs\clientN`.
 - Xray 1–10 менять не нужно.
 - Инструкция: `CLIENT-UPDATE.md`.
 
@@ -159,7 +160,7 @@
 | `CLIENTS.md` | раздача, слоты, Xray, OpenCode |
 | `CLIENT-UPDATE.md` | обновление старых PSK-клиентов |
 | `kiberkit\configs\client3…22` | 20 профилей WG+Xray (gitignore) |
-| `dist\client-updates\client3…22` | папки для раздачи (gitignore) |
+| `kiberkit-client-distr\` | раздача: `kiberkit-distr\` (программа) + `client-profiles\` (профили), gitignore |
 | `client-configs\client1…20.yaml` | Xray-узлы/ссылки (gitignore) |
 | `SECRETS.local.md` | приватные ключи (gitignore) |
 | `OpenCode-Kiberkit.bat` | запуск OpenCode с HTTPS_PROXY=7890 |
