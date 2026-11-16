@@ -400,6 +400,21 @@ python tools\test_xray_client.py
   профиль внутри zip с `kiberkit\configs\clientN` — PASS 20/20.
 - `.gitignore`: `dist/` → `kiberkit-client-distr/`.
 
+## Telegram: свой MTProto-прокси (16.11)
+
+- Причина: пул `tg-ws-proxy` (`kws*.co.uk` за Cloudflare) с домашнего ISP не
+  поднимается (TLS рвётся), классический MTProto на VPS режется ТСПУ по сигнатуре
+  (46 живых / **1041 `FIN_WAIT1`**).
+- Решение: `mtprotoproxy` на VPS, порт **2443**, systemd `mtprotoproxy`;
+  конфиг: `PREFER_IPV6 = False`, `USE_MIDDLE_PROXY = True`,
+  `TLS_DOMAIN = www.microsoft.com` (fake-TLS), секрет `ee48f0…`.
+- Итог: «стало в разы лучше» (подтверждено), медиа и картинки идут.
+- Документация: `docs\TG-PROXY.md`; установка — `tools\setup_mtproto_proxy.sh`,
+  проверка — `tools\vps\mtproto_check.sh`.
+- TODO для кита (в `docs\PORTABLE-FIELD-PLAN.md`, раздел 13): переключатель
+  VPS/ws, авто-переключение, персональные секреты и учёт трафика, две ссылки
+  в `clientN.zip`.
+
 ## Следующий шаг
 
 - **OpenCode:** system proxy не работает; CLI поддерживает `HTTPS_PROXY`.
