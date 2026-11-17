@@ -10,7 +10,7 @@
 | **2.3.0** | сайт раздачи | домен `kiberkit.duckdns.org`, Caddy на VPS (80/443, LE), `/latest.json`, `releases/<ver>/`, `publish_release.ps1` | ✅ |
 | **2.4.0** | обновление у клиента | `update-kit.ps1`: версия, sha256, бэкап, замена программы/правил без потери профиля, `-Check/-DryRun/-Force/-Rollback` | ✅ |
 | **2.5.0** | приём отчётов | `POST /api/report` с токеном, `/opt/kit-inbox`, `tools/ingest_reports.py` → предложения правил | ⏳ |
-| 2.6.0 | Telegram в ките | переключатель `tg-proxy` в комплекте, авто-переключение, персональные MTProto-секреты, две `tg://`-ссылки в раздаче | 💤 (план 13) |
+| **2.6.0** | Telegram-прокси в ките | персональные MTProto-секреты (21 пользователь), `mtproto.txt` в профиле (3 ссылки), `kiberkit/tg-proxy.ps1` (`status/add/port`), нагрузка проверена | ✅ |
 | 2.7.0 | подпись exe | Authenticode (нужен бюджет: Azure ~$10/мес или OV ~€100–200/год) | 💤 |
 | — | Xray fallback на 443 | транспорт для сетей, где 8443 закрыт | 💤 |
 
