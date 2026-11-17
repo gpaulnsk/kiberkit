@@ -68,12 +68,17 @@ foreach ($p in $profiles | Sort-Object Name) {
 }
 $sums | Set-Content (Join-Path $stage 'SHA256SUMS') -Encoding utf8
 
+# human-readable guide is published next to the kit
+$guideSrc = Join-Path $Root 'docs\FIELD-GUIDE-RU.md'
+if (Test-Path $guideSrc) { Copy-Item $guideSrc (Join-Path $stage 'guide.md') -Force }
+
 $manifest = [ordered]@{
     schema = 1
     version = $ver
     rules = $rules
     rules_sha256 = (Get-FileHash $base -Algorithm SHA256).Hash
     published_at = (Get-Date).ToUniversalTime().ToString('o')
+    guide = "https://$Domain/guide.md"
     kit = [ordered]@{
         url = "https://$Domain/releases/$short/$kitName"
         sha256 = $kitHash
