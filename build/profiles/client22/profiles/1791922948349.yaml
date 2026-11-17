@@ -1,0 +1,702 @@
+mixed-port: 7890
+allow-lan: true
+mode: rule
+log-level: warning
+ipv6: false
+unified-delay: true
+tcp-concurrent: true
+dns:
+  enable: true
+  listen: 127.0.0.1:1053
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  prefer-h3: false
+  use-hosts: true
+  default-nameserver:
+  - 77.88.8.8
+  - 223.5.5.5
+  proxy-server-nameserver:
+  - https://1.1.1.1/dns-query
+  - 77.88.8.8
+  nameserver:
+  - https://cloudflare-dns.com/dns-query#Швеция_Амнезия
+  - https://dns.google/dns-query#Швеция_Амнезия
+  - https://cloudflare-dns.com/dns-query
+  - https://dns.google/dns-query
+proxies:
+- name: Швеция_Амнезия
+  type: wireguard
+  server: 46.226.165.226
+  port: 51821
+  ip: 10.8.2.22/24
+  allowed-ips:
+  - 0.0.0.0/0
+  - ::/0
+  mtu: 1280
+  public-key: ssT6B3ZUF1AYvwlo/9aw3IAVMYAmx80s34vkUZw1/Ac=
+  private-key: QP15NL11ItYSY0fFqrFR/SOIdP9h3aIyFt1XQ79/6WE=
+  udp: true
+  remote-dns-resolve: true
+  amnezia-wg-option:
+    jc: 6
+    jmin: 10
+    jmax: 50
+    s1: 70
+    s2: 63
+    s3: 56
+    s4: 12
+    h1: 1
+    h2: 2
+    h3: 3
+    h4: 4
+- name: КИБЕРПОРТАЛ
+  server: 162.159.198.2
+  port: 443
+  sni: 4pda.to
+  network: h2
+  type: masque
+  private-key: MHcCAQEEIMVlVQDTrG+8SkPkQaU824xj+HrBwTaBvFeZDQNJ4cT8oAoGCCqGSM49AwEHoUQDQgAE7me1/gwgbJ8QWIaXkOwNvudiwCIHQcC0asYgabwxoMX/CJdxK9iRooBK4ybxko/tqVyHTI1VoC7K8/DPdcT+yw==
+  public-key: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIaU7MToJm9NKp8YfGxR6r+/h4mcG7SxI8tsW8OR1A5tv/zCzVbCRRh2t87/kxnP6lAy0lkr7qYwu+ox+k3dr6w==
+  ip: 172.16.0.2
+  ipv6: 2606:4700:110:8f04:f24b:97ba:a6d:809c
+  mtu: 1280
+  udp: true
+  remote-dns-resolve: true
+  dns:
+  - 111.88.96.50
+  - 111.88.96.51
+  - 2a00:ab00:1233:26::50
+  - 2a00:ab00:1233:26::51
+- name: КИБЕРПОРТАЛ 2
+  server: 162.159.198.2
+  port: 500
+  sni: gosuslugi.ru
+  network: h2
+  type: masque
+  private-key: MHcCAQEEIMVlVQDTrG+8SkPkQaU824xj+HrBwTaBvFeZDQNJ4cT8oAoGCCqGSM49AwEHoUQDQgAE7me1/gwgbJ8QWIaXkOwNvudiwCIHQcC0asYgabwxoMX/CJdxK9iRooBK4ybxko/tqVyHTI1VoC7K8/DPdcT+yw==
+  public-key: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIaU7MToJm9NKp8YfGxR6r+/h4mcG7SxI8tsW8OR1A5tv/zCzVbCRRh2t87/kxnP6lAy0lkr7qYwu+ox+k3dr6w==
+  ip: 172.16.0.2
+  ipv6: 2606:4700:110:8f04:f24b:97ba:a6d:809c
+  mtu: 1280
+  udp: true
+  remote-dns-resolve: true
+  dns:
+  - 111.88.96.50
+  - 111.88.96.51
+  - 2a00:ab00:1233:26::50
+  - 2a00:ab00:1233:26::51
+- name: КИБЕРПОРТАЛ 3
+  server: 162.159.198.2
+  port: 1701
+  sni: ozon.ru
+  network: h2
+  type: masque
+  private-key: MHcCAQEEIMVlVQDTrG+8SkPkQaU824xj+HrBwTaBvFeZDQNJ4cT8oAoGCCqGSM49AwEHoUQDQgAE7me1/gwgbJ8QWIaXkOwNvudiwCIHQcC0asYgabwxoMX/CJdxK9iRooBK4ybxko/tqVyHTI1VoC7K8/DPdcT+yw==
+  public-key: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIaU7MToJm9NKp8YfGxR6r+/h4mcG7SxI8tsW8OR1A5tv/zCzVbCRRh2t87/kxnP6lAy0lkr7qYwu+ox+k3dr6w==
+  ip: 172.16.0.2
+  ipv6: 2606:4700:110:8f04:f24b:97ba:a6d:809c
+  mtu: 1280
+  udp: true
+  remote-dns-resolve: true
+  dns:
+  - 111.88.96.50
+  - 111.88.96.51
+  - 2a00:ab00:1233:26::50
+  - 2a00:ab00:1233:26::51
+- name: КИБЕРПОРТАЛ 4
+  server: 162.159.198.2
+  port: 4500
+  sni: mail.ru
+  network: h2
+  type: masque
+  private-key: MHcCAQEEIMVlVQDTrG+8SkPkQaU824xj+HrBwTaBvFeZDQNJ4cT8oAoGCCqGSM49AwEHoUQDQgAE7me1/gwgbJ8QWIaXkOwNvudiwCIHQcC0asYgabwxoMX/CJdxK9iRooBK4ybxko/tqVyHTI1VoC7K8/DPdcT+yw==
+  public-key: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIaU7MToJm9NKp8YfGxR6r+/h4mcG7SxI8tsW8OR1A5tv/zCzVbCRRh2t87/kxnP6lAy0lkr7qYwu+ox+k3dr6w==
+  ip: 172.16.0.2
+  ipv6: 2606:4700:110:8f04:f24b:97ba:a6d:809c
+  mtu: 1280
+  udp: true
+  remote-dns-resolve: true
+  dns:
+  - 111.88.96.50
+  - 111.88.96.51
+  - 2a00:ab00:1233:26::50
+  - 2a00:ab00:1233:26::51
+- name: КИБЕРПОРТАЛ 5
+  server: 162.159.198.2
+  port: 4443
+  sni: lenta.ru
+  network: h2
+  type: masque
+  private-key: MHcCAQEEIMVlVQDTrG+8SkPkQaU824xj+HrBwTaBvFeZDQNJ4cT8oAoGCCqGSM49AwEHoUQDQgAE7me1/gwgbJ8QWIaXkOwNvudiwCIHQcC0asYgabwxoMX/CJdxK9iRooBK4ybxko/tqVyHTI1VoC7K8/DPdcT+yw==
+  public-key: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIaU7MToJm9NKp8YfGxR6r+/h4mcG7SxI8tsW8OR1A5tv/zCzVbCRRh2t87/kxnP6lAy0lkr7qYwu+ox+k3dr6w==
+  ip: 172.16.0.2
+  ipv6: 2606:4700:110:8f04:f24b:97ba:a6d:809c
+  mtu: 1280
+  udp: true
+  remote-dns-resolve: true
+  dns:
+  - 111.88.96.50
+  - 111.88.96.51
+  - 2a00:ab00:1233:26::50
+  - 2a00:ab00:1233:26::51
+- name: КИБЕРПОРТАЛ 6
+  server: 162.159.198.2
+  port: 8443
+  sni: rutube.ru
+  network: h2
+  type: masque
+  private-key: MHcCAQEEIMVlVQDTrG+8SkPkQaU824xj+HrBwTaBvFeZDQNJ4cT8oAoGCCqGSM49AwEHoUQDQgAE7me1/gwgbJ8QWIaXkOwNvudiwCIHQcC0asYgabwxoMX/CJdxK9iRooBK4ybxko/tqVyHTI1VoC7K8/DPdcT+yw==
+  public-key: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIaU7MToJm9NKp8YfGxR6r+/h4mcG7SxI8tsW8OR1A5tv/zCzVbCRRh2t87/kxnP6lAy0lkr7qYwu+ox+k3dr6w==
+  ip: 172.16.0.2
+  ipv6: 2606:4700:110:8f04:f24b:97ba:a6d:809c
+  mtu: 1280
+  udp: true
+  remote-dns-resolve: true
+  dns:
+  - 111.88.96.50
+  - 111.88.96.51
+  - 2a00:ab00:1233:26::50
+  - 2a00:ab00:1233:26::51
+- name: Xray_REALITY_20
+  type: vless
+  server: 46.226.165.226
+  port: 8443
+  uuid: 5cb2e60c-e91a-484e-a1b0-f765045bd2c8
+  network: tcp
+  tls: true
+  udp: true
+  flow: xtls-rprx-vision
+  servername: www.microsoft.com
+  client-fingerprint: chrome
+  reality-opts:
+    public-key: IlzOlEW93ShLrFWbFxJ7gyABr-Nd3-CYw-Xwj52KHVw
+    short-id: b7d98f679867c458
+proxy-groups:
+- name: ChatGPT-Швеция
+  type: select
+  proxies:
+  - Швеция_Амнезия
+  - Xray_REALITY_20
+- name: WARP
+  type: fallback
+  icon: https://svgsilh.com
+  proxies:
+  - КИБЕРПОРТАЛ
+  - КИБЕРПОРТАЛ 2
+  - КИБЕРПОРТАЛ 3
+  - КИБЕРПОРТАЛ 4
+  - КИБЕРПОРТАЛ 5
+  - КИБЕРПОРТАЛ 6
+  url: http://www.gstatic.com/generate_204
+  interval: 30
+  timeout: 5000
+  max-failed-times: 2
+  lazy: false
+rule-providers:
+  telegram:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/telegram.yaml
+    path: ./ruleset/telegram.yaml
+    interval: 86400
+  discord:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/discord.yaml
+    path: ./ruleset/discord.yaml
+    interval: 86400
+  discord-ip:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/discord-cidr.yaml
+    path: ./ruleset/discord-cidr.yaml
+    interval: 86400
+  youtube:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/youtube.yaml
+    path: ./ruleset/youtube.yaml
+    interval: 86400
+  ai:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/ai.yaml
+    path: ./ruleset/ai_list.yaml
+    interval: 86400
+  meta:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/meta.yaml
+    path: ./ruleset/meta.yaml
+    interval: 86400
+  twitter:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/twitter.yaml
+    path: ./ruleset/twitter.yaml
+    interval: 86400
+  netflix:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/netflix.yaml
+    path: ./ruleset/netflix.yaml
+    interval: 86400
+  tiktok:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/tiktok.yaml
+    path: ./ruleset/tiktok.yaml
+    interval: 86400
+  torrent:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/torrent.yaml
+    path: ./ruleset/torrent.yaml
+    interval: 86400
+  games:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/games.yaml
+    path: ./ruleset/games.yaml
+    interval: 86400
+  HODCA:
+    type: http
+    behavior: domain
+    format: text
+    url: https://raw.githubusercontent.com/itdoginfo/allow-domains/refs/heads/main/Categories/hodca.lst
+    path: ./ruleset/hodca.lst
+    interval: 86400
+  category-ru:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/category-ru.mrs
+    path: ./ruleset/category-ru.mrs
+    interval: 86400
+  whitelist:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/whitelist.mrs
+    path: ./ruleset/whitelist.mrs
+    interval: 86400
+  category-geoblock-ru:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/category-geoblock-ru.mrs
+    path: ./ruleset/category-geoblock-ru.mrs
+    interval: 86400
+  private-domains:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/private.mrs
+    path: ./ruleset/geosite-private.mrs
+    interval: 86400
+  private-ips:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geoip/release/mihomo/private.mrs
+    path: ./ruleset/geoip-private.mrs
+    interval: 2592000
+  direct-ips:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geoip/release/mihomo/direct.mrs
+    path: ./ruleset/direct-ips.mrs
+    interval: 86400
+  ru-apps:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/ru-apps.yaml
+    path: ./ruleset/ru-apps.yaml
+    interval: 86400
+rules:
+- DOMAIN-SUFFIX,opencode.ai,ChatGPT-Швеция
+- DOMAIN-SUFFIX,models.dev,ChatGPT-Швеция
+- DOMAIN-SUFFIX,dzen.ru,DIRECT
+- DOMAIN-SUFFIX,zen.yandex.ru,DIRECT
+- DOMAIN-SUFFIX,dzeninfra.ru,DIRECT
+- DOMAIN-SUFFIX,yandex.net,DIRECT
+- DOMAIN-SUFFIX,yastatic.net,DIRECT
+- DOMAIN-SUFFIX,rutracker.org,ChatGPT-Швеция
+- DOMAIN-SUFFIX,myttk.ru,DIRECT
+- DOMAIN-SUFFIX,webcam.myttk.ru,DIRECT
+- DOMAIN-SUFFIX,egegesh.ru,DIRECT
+- DOMAIN-SUFFIX,www.egegesh.ru,DIRECT
+- DOMAIN-SUFFIX,browser-intake-datadoghq.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,ip.sb,ChatGPT-Швеция
+- DOMAIN-SUFFIX,nordaccount.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,notion-media.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.ua,ChatGPT-Швеция
+- DOMAIN-SUFFIX,xn----7sb7akeedqd.xn--p1ai,ChatGPT-Швеция
+- DOMAIN-SUFFIX,copilot-telemetry.githubusercontent.com,DIRECT
+- DOMAIN-SUFFIX,oculus.com,DIRECT
+- DOMAIN-SUFFIX,sbermegamarket.ru,DIRECT
+- DOMAIN-SUFFIX,youtube.com.au,DIRECT
+- DOMAIN-SUFFIX,youtube.com.br,DIRECT
+- DOMAIN-SUFFIX,youtube.com.ec,DIRECT
+- DOMAIN-SUFFIX,youtube.hu,DIRECT
+- DOMAIN-SUFFIX,youtube.ie,DIRECT
+- DOMAIN-SUFFIX,youtube.in,DIRECT
+- DOMAIN-SUFFIX,youtube.no,DIRECT
+- DOMAIN-SUFFIX,youtube.ph,DIRECT
+- DOMAIN-SUFFIX,youtube.qa,DIRECT
+- DOMAIN-SUFFIX,youtube.ro,DIRECT
+- DOMAIN-SUFFIX,youtube.tv,DIRECT
+- DOMAIN-SUFFIX,canva.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.jo,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.pr,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.pt,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.rs,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.sk,ChatGPT-Швеция
+- DOMAIN-SUFFIX,rebel666.fun,ChatGPT-Швеция
+- DOMAIN-SUFFIX,rebel666.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,www.rebel666.fun,ChatGPT-Швеция
+- DOMAIN-SUFFIX,1337x.to,ChatGPT-Швеция
+- DOMAIN-SUFFIX,2gis.ua,ChatGPT-Швеция
+- DOMAIN-SUFFIX,alberta.ca,ChatGPT-Швеция
+- DOMAIN-SUFFIX,amd.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,ansys.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,battle.net,ChatGPT-Швеция
+- DOMAIN-SUFFIX,bfa.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,booktracker.org,ChatGPT-Швеция
+- DOMAIN-SUFFIX,bosch.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,bosch.de,ChatGPT-Швеция
+- DOMAIN-SUFFIX,cdromance.org,ChatGPT-Швеция
+- DOMAIN-SUFFIX,census.gov,ChatGPT-Швеция
+- DOMAIN-SUFFIX,chess.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,chukotka.ru,DIRECT
+- DOMAIN-SUFFIX,clamav.net,ChatGPT-Швеция
+- DOMAIN-SUFFIX,clevelandclinic.org,ChatGPT-Швеция
+- DOMAIN-SUFFIX,clickup.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,cloudflare-ech.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,codeium.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,contest.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,daemon-tools.cc,ChatGPT-Швеция
+- DOMAIN-SUFFIX,dell.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,designify.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,dickssportinggoods.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,diffblue.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,dis.gd,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discord.center,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discord.co,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discord.design,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discord.dev,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discord.gg,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discord.gift,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discord.gifts,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discord.me,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discord.new,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discord.st,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discordapp.page.link,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discordbee.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discordcdn.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discordhub.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discordinvites.net,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discordlist.me,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discordlist.space,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discordmerch.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discords.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discordsays.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,discordtop.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,disctech.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,disforge.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,dnb.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,domclick.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,duolingo.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,e-hentai.org,ChatGPT-Швеция
+- DOMAIN-SUFFIX,ebs.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,ecosia.org,ChatGPT-Швеция
+- DOMAIN-SUFFIX,edadeal.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,ekburg.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,elastic.co,ChatGPT-Швеция
+- DOMAIN-SUFFIX,elevenlabs.io,ChatGPT-Швеция
+- DOMAIN-SUFFIX,elevenreader.io,ChatGPT-Швеция
+- DOMAIN-SUFFIX,elgiganten.se,ChatGPT-Швеция
+- DOMAIN-SUFFIX,engagor.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,epicgames.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,etsy.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,extremetech.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,f1.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,facebook.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,facebook.fr,ChatGPT-Швеция
+- DOMAIN-SUFFIX,familysearch.org,ChatGPT-Швеция
+- DOMAIN-SUFFIX,fastspring.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,fb.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,fb.me,ChatGPT-Швеция
+- DOMAIN-SUFFIX,fbcdn.net,ChatGPT-Швеция
+- DOMAIN-SUFFIX,fbsbx.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,filebin.net,ChatGPT-Швеция
+- DOMAIN-SUFFIX,filmitorrent.net,ChatGPT-Швеция
+- DOMAIN-SUFFIX,findadiscord.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,fix-price.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,flir.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,fncstatic.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,fortiguard.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,foxnews.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,freeimages.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,freemyip.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,gameloft.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,gateway.bingviz.microsoftapp.net,ChatGPT-Швеция
+- DOMAIN-SUFFIX,generativeai.google,ChatGPT-Швеция
+- DOMAIN-SUFFIX,getoutline.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,gofundme.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,grammarly.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,graph.facebook.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,grok.x.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,hellonotion.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,hpe.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,htmhell.dev,ChatGPT-Швеция
+- DOMAIN-SUFFIX,hume.ai,ChatGPT-Швеция
+- DOMAIN-SUFFIX,ig.me,ChatGPT-Швеция
+- DOMAIN-SUFFIX,iherb.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,imgsmail.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,instagram.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,internalfb.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,irk.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,jetbrains.ai,ChatGPT-Швеция
+- DOMAIN-SUFFIX,jivochat.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,kaleido.ai,ChatGPT-Швеция
+- DOMAIN-SUFFIX,kiloapps.io,ChatGPT-Швеция
+- DOMAIN-SUFFIX,kinescope.io,ChatGPT-Швеция
+- DOMAIN-SUFFIX,kinogo.la,ChatGPT-Швеция
+- DOMAIN-SUFFIX,kinozal.me,ChatGPT-Швеция
+- DOMAIN-SUFFIX,kirov.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,kmail-lists.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,korona.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,kowalski7cc.xyz,ChatGPT-Швеция
+- DOMAIN-SUFFIX,krd.ru,DIRECT
+- DOMAIN-SUFFIX,kroger.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,kursk.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,lambdalabs.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,lava.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,ldoceonline.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,legra.ph,ChatGPT-Швеция
+- DOMAIN-SUFFIX,leica-geosystems.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,lenta.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,letyshops.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,lightburnsoftware.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,macpaw.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,megogo.net,ChatGPT-Швеция
+- DOMAIN-SUFFIX,messenger.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,mos.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,musica.ly,ChatGPT-Швеция
+- DOMAIN-SUFFIX,myrotvorets.center,ChatGPT-Швеция
+- DOMAIN-SUFFIX,netmonet.co,DIRECT
+- DOMAIN-SUFFIX,nnmclub.to,ChatGPT-Швеция
+- DOMAIN-SUFFIX,nordvpn.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,notebooklm.google,DIRECT
+- DOMAIN-SUFFIX,notebooklm.google.com,DIRECT
+- DOMAIN-SUFFIX,notionup.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,pandasecurity.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,pexels.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,philscomputerlab.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,pixabay.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,pm.me,ChatGPT-Швеция
+- DOMAIN-SUFFIX,proton.me,ChatGPT-Швеция
+- DOMAIN-SUFFIX,protonmail.ch,ChatGPT-Швеция
+- DOMAIN-SUFFIX,protonmail.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,protonstatus.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,protonvpn.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,qualcomm.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,remove.bg,ChatGPT-Швеция
+- DOMAIN-SUFFIX,rutor.info,ChatGPT-Швеция
+- DOMAIN-SUFFIX,rutor.is,ChatGPT-Швеция
+- DOMAIN-SUFFIX,rutor.org,ChatGPT-Швеция
+- DOMAIN-SUFFIX,rutracker.net,ChatGPT-Швеция
+- DOMAIN-SUFFIX,sketchup.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,spotify.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,st.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,stalker2.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,steganos.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,stel.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,sysdig.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,telegramdownload.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,telemetr.io,ChatGPT-Швеция
+- DOMAIN-SUFFIX,tempmail.plus,ChatGPT-Швеция
+- DOMAIN-SUFFIX,terraform.io,ChatGPT-Швеция
+- DOMAIN-SUFFIX,teslasoft.org,ChatGPT-Швеция
+- DOMAIN-SUFFIX,thepiratebay.org,ChatGPT-Швеция
+- DOMAIN-SUFFIX,thomas-krenn.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,ti.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,tommy.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,tutanota.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,twitter.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,tx.me,ChatGPT-Швеция
+- DOMAIN-SUFFIX,typekit.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,typing.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,uaudio.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,ubi.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,ubnt.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,unscreen.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,userapi.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,uxfeedback.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,vagrantcloud.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,victoria-group.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,viperatech.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,vk.cc,ChatGPT-Швеция
+- DOMAIN-SUFFIX,vkvideo.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,weborama.nl,ChatGPT-Швеция
+- DOMAIN-SUFFIX,whatsappbrand.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,wpengine.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,yandex-team.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,yithemes.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtu.be,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.ae,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.am,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.at,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.az,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.ba,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.be,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.bg,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.bh,DIRECT
+- DOMAIN-SUFFIX,youtube.bo,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.by,DIRECT
+- DOMAIN-SUFFIX,youtube.ca,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.cat,DIRECT
+- DOMAIN-SUFFIX,youtube.ch,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.cl,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.co,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.co.ae,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.co.at,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.co.cr,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.co.hu,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.co.id,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.co.il,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.co.in,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.co.jp,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.co.ke,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.co.ma,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.co.nz,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.co.th,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.co.tz,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.co.uk,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.co.zw,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.az,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.bd,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.bh,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.bo,DIRECT
+- DOMAIN-SUFFIX,youtube.com.by,DIRECT
+- DOMAIN-SUFFIX,youtube.com.co,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.do,DIRECT
+- DOMAIN-SUFFIX,youtube.com.ee,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.es,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.gh,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.gt,DIRECT
+- DOMAIN-SUFFIX,youtube.com.hr,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.jm,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.kw,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.ly,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.ng,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.ni,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.om,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.pa,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.pe,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.ph,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.pk,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.ro,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.sa,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.sg,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.sv,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.tn,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.tr,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.com.tw,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.dk,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.ee,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.es,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.fi,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.fr,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.ge,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.hk,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.iq,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.is,DIRECT
+- DOMAIN-SUFFIX,youtube.it,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.jp,DIRECT
+- DOMAIN-SUFFIX,youtube.kr,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.lk,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.lu,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.lv,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.ly,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.ma,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.md,DIRECT
+- DOMAIN-SUFFIX,youtube.me,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.pa,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.pe,DIRECT
+- DOMAIN-SUFFIX,youtube.pk,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.pl,DIRECT
+- DOMAIN-SUFFIX,youtube.ru,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.sa,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.se,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtube.sn,DIRECT
+- DOMAIN-SUFFIX,youtube.ug,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtubegaming.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,youtubego.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,chatgpt.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,openai.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,claude.ai,ChatGPT-Швеция
+- DOMAIN-SUFFIX,claude.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,claudeusercontent.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,anthropic.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,deepl.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,perplexity.ai,ChatGPT-Швеция
+- DOMAIN-SUFFIX,gemini.google.com,ChatGPT-Швеция
+- RULE-SET,private-ips,DIRECT,no-resolve
+- RULE-SET,private-domains,DIRECT
+- RULE-SET,category-ru,DIRECT
+- RULE-SET,whitelist,DIRECT
+- RULE-SET,direct-ips,DIRECT,no-resolve
+- RULE-SET,category-geoblock-ru,DIRECT
+- DOMAIN-SUFFIX,1tv.ru,DIRECT
+- DOMAIN-SUFFIX,ivi.ru,DIRECT
+- DOMAIN-SUFFIX,mysku-st.net,DIRECT
+- DOMAIN-SUFFIX,mysku-st.ru,DIRECT
+- DOMAIN-SUFFIX,mysku.club,DIRECT
+- DOMAIN-SUFFIX,mysku.ru,DIRECT
+- DOMAIN-SUFFIX,aliexpress.ru,DIRECT
+- DOMAIN-SUFFIX,alicdn.com,DIRECT
+- DOMAIN-SUFFIX,aliexpress.com,ChatGPT-Швеция
+- RULE-SET,telegram,WARP
+- DOMAIN-SUFFIX,adserver.twitch.tv,REJECT
+- DOMAIN-SUFFIX,ads.twitch.tv,REJECT
+- DOMAIN-KEYWORD,twitch-ads,REJECT
+- DOMAIN-SUFFIX,usher.ttvnw.net,WARP
+- DOMAIN-SUFFIX,gql.twitch.tv,WARP
+- DOMAIN-SUFFIX,twitch.tv,DIRECT
+- DOMAIN-SUFFIX,ttvnw.net,DIRECT
+- DOMAIN-SUFFIX,jtvnw.net,DIRECT
+- RULE-SET,youtube,WARP
+- RULE-SET,discord,WARP
+- RULE-SET,ai,ChatGPT-Швеция
+- DOMAIN-SUFFIX,tavily.com,ChatGPT-Швеция
+- DOMAIN-SUFFIX,turbobit.net,ChatGPT-Швеция
+- RULE-SET,meta,WARP
+- RULE-SET,twitter,WARP
+- RULE-SET,tiktok,WARP
+- RULE-SET,netflix,WARP
+- RULE-SET,torrent,WARP
+- RULE-SET,games,WARP
+- RULE-SET,HODCA,WARP
+- DOMAIN-SUFFIX,googleapis.com,DIRECT
+- DOMAIN-SUFFIX,gstatic.com,DIRECT
+- DOMAIN-SUFFIX,google.com,DIRECT
+- DOMAIN-KEYWORD,chrome,DIRECT
+- AND,((NETWORK,udp),(RULE-SET,discord-ip)),WARP
+- MATCH,WARP

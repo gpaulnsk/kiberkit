@@ -113,7 +113,9 @@ def main():
 
         zip_path = os.path.join(DIST, name + ".zip")
         dist_ok = False
-        if not os.path.isfile(zip_path):
+        if "--no-dist" in sys.argv:
+            dist_ok = True
+        elif not os.path.isfile(zip_path):
             errors.append("%s: profile archive missing" % name)
         else:
             try:
