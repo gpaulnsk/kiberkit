@@ -7,8 +7,9 @@
 
 | Что | Где | Кому |
 |---|---|---|
-| Архив кита (~68 МБ) | `https://kiberkit.duckdns.org/releases/<версия>/kiberkit-<версия>.zip` | всем (ссылка из `latest.json`) |
+| Архив кита (~68 МБ) | `https://kiberkit.duckdns.org/latest/kiberkit-<версия>.zip` (кнопка на главной) | всем |
 | Манифест | `https://kiberkit.duckdns.org/latest.json` — версия, число правил, `rules_sha256`, sha256 архива | всем |
+| Старые версии | `https://kiberkit.duckdns.org/archive/<версия>/` (не больше трёх) | при откате |
 | Профиль клиента | `kiberkit-client-distr\client-profiles\clientN.zip` (0.25 МБ) | **лично** клиенту: внутри ключи, токен, `mtproto.txt` |
 | Точные версии | `releases/<версия>/` + `SHA256SUMS` | для истории |
 

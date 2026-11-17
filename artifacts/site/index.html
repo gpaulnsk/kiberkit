@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Киберкит — скачать</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; margin: 0;
+         background: #0f1115; color: #e8e8ea; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 48px 20px; }
+  h1 { font-size: 30px; margin: 0 0 8px; }
+  .sub { color: #9aa0aa; margin-bottom: 28px; }
+  .btn { display: inline-block; background: #2f7cf6; color: #fff; text-decoration: none;
+          padding: 16px 26px; border-radius: 12px; font-size: 19px; font-weight: 600; }
+  .btn:hover { background: #3f8bff; }
+  .meta { margin: 18px 0 30px; color: #9aa0aa; font-size: 14px; line-height: 1.7; }
+  code { background: #1b1f27; padding: 2px 6px; border-radius: 6px; }
+  h2 { font-size: 19px; margin: 32px 0 10px; }
+  ul { padding-left: 20px; line-height: 1.8; }
+  a { color: #7fb2ff; }
+  .note { background: #151a22; border-left: 3px solid #2f7cf6; padding: 12px 16px;
+           border-radius: 8px; color: #c8ccd4; font-size: 14px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Киберкит 2.7.2</h1>
+  <div class="sub">Правил в профиле: 372 · опубликовано 2026-11-17</div>
+
+  <a class="btn" href="https://kiberkit.duckdns.org/latest/kiberkit-2.7.2.zip">Скачать киберкит (.zip, 67.6 МБ)</a>
+
+  <div class="meta">
+    sha256 архива: <code>5D2ACBE3F50FE9A590B1C99E6725E3B06440AAD539E730F511CC2384A834E4C6</code><br>
+    Инструкция: <a href="/guide.md">guide.md</a> ·
+    манифест: <a href="/latest.json">latest.json</a>
+  </div>
+
+  <div class="note">
+    Сначала снимите блокировку архива: <code>Unblock-File "$env:USERPROFILE\Downloads\kiberkit-2.7.2.zip"</code>,
+    затем распакуйте в любую папку, положите свой профиль в <code>configs\</code> и запустите <code>Start.cmd</code>.
+    Профиль клиента присылается отдельно — на сайте его нет.
+  </div>
+
+  <h2>Старые версии</h2>
+  <ul>
+    <li><a href="/archive/2.7.1/kiberkit-2.7.1.zip">2.7.1</a></li>
+    <li><a href="/archive/2.7.0/kiberkit-2.7.0.zip">2.7.0</a></li>
+    <li><a href="/archive/2.6.0/kiberkit-2.6.0.zip">2.6.0</a></li>
+  </ul>
+
+  <h2>Для разработки</h2>
+  <ul>
+    <li><a href="/latest.json">latest.json</a> — версия, число правил, хеш правил, sha256 архива</li>
+    <li><a href="/guide.md">guide.md</a> — инструкция по установке, обновлению и правке правил</li>
+    <li><a href="/health.txt">health.txt</a> — проверка доступности</li>
+  </ul>
+</div>
+</body>
+</html>

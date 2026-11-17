@@ -1,7 +1,7 @@
 kiberkit.duckdns.org {
 	root * /var/www/kit
 	encode gzip
-	file_server browse
+	file_server
 	header {
 		X-Content-Type-Options nosniff
 		Strict-Transport-Security "max-age=31536000"
