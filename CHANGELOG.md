@@ -4,6 +4,16 @@
 Тег = принятое состояние. Details — `PROGRESS.md`, `docs\TG-PROXY.md`,
 `docs\PORTABLE-FIELD-PLAN.md`.
 
+## 2.7.0 — 18.11.2026 (один клик)
+
+- `kiberkit\Start-All.ps1` + `kiberkit\Start.cmd`: один двойной клик делает всё —
+  запрос UAC, проверка версии и автообновление, установка автозапуска (HKCU Run),
+  запуск кита, ожидание `127.0.0.1:7890`, итоговый статус (`READY: kit X, client Y`).
+- Флаги: `-Quiet` (режим автозапуска), `-NoUpdate`, `-NoAutostart`, `-DryRun`.
+- Инструкция клиента сокращена: `Start.cmd` вместо «PowerShell → cd → Start.bat».
+- Проверено на копии комплекта: `client: client3`, `site: 2.6.0`, `up to date`,
+  `port 7890: True`, `route: Ethernet 4`, `READY`.
+
 ## 2.6.0 — 18.11.2026 (Telegram-прокси в ките)
 
 - **Персональные MTProto-секреты:** у каждого клиента свой (`tools\provision_tg_secrets.py`),

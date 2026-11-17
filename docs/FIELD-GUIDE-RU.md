@@ -55,26 +55,42 @@ Unblock-File "$env:USERPROFILE\Downloads\kiberkit-2.6.0.zip"
 
 Проверка: `C:\kiberkit\configs\client22\profiles\*.yaml` существует.
 
-## A4. Запустить
+## A4. Запустить (один клик)
 
-1. `Win+X` → **«Windows PowerShell (администратор)»** → «Да».
-2. Выполните:
+1. Откройте `C:\kiberkit` в Проводнике.
+2. **Двойной клик по `Start.cmd`** → в запросе UAC нажмите «Да».
+3. Скрипт сам по порядку: проверит версию и обновит кит, если вышла новая,
+   поставит автозапуск при входе в Windows, запустит кит и дождётся порта 7890.
+4. В окне должно появиться:
+
+```
+client: client22
+version: 2.7.0
+site: 2.7.0 (372 rules)
+up to date
+autostart installed
+port 7890: True
+route: Ethernet
+READY: kit 2.7.0, client client22
+```
+
+Всё. Больше ничего делать не нужно: при следующем включении компьютера кит
+поднимется сам (автозапуск уже настроен).
+
+Проверка по желанию:
 
 ```
 cd C:\kiberkit
-powershell -ExecutionPolicy Bypass -File .\Start.bat
-```
-
-Если PowerShell не принимает `.bat`, запустите двойным кликом `Start.bat` и
-подтвердите UAC. Через 20–40 секунд в трее появится значок кита.
-
-3. Проверка (в том же окне):
-
-```
 powershell -ExecutionPolicy Bypass -File .\analyzer.ps1
 ```
 
-Ожидается таблица вида `host kit=200 direct=... verdict=ok` и `problems: 0 of 10`.
+Ожидается `problems: 0 of 10`.
+
+Флаги (если нужно):
+- `Start.cmd` без параметров — обычный запуск;
+- `powershell -File Start-All.ps1 -NoUpdate` — без проверки обновлений;
+- `-NoAutostart` — не прописывать автозапуск;
+- `-Quiet` — без окна (используется автозапуском).
 
 ## A5. Если что-то не работает — отчёт
 
@@ -108,17 +124,17 @@ powershell -ExecutionPolicy Bypass -File .\tg-proxy.ps1 status
 
 ## A7. Обновление до новой версии
 
-Когда приходит сообщение «вышла версия», выполните от администратора:
+Обычно ничего делать не нужно: `Start.cmd` при каждом запуске сам сверяет версию
+с сайтом и обновляет кит (с проверкой sha256 и бэкапом). Профиль при этом не
+трогается.
+
+Если хотите обновить вручную:
 
 ```
 cd C:\kiberkit
 powershell -ExecutionPolicy Bypass -File .\update-kit.ps1 -Check
 powershell -ExecutionPolicy Bypass -File .\update-kit.ps1
 ```
-
-Первый шаг только сравнивает версии (`up to date` / `update available`), второй
-скачивает, сверяет sha256, делает бэкап, заменяет программу и правила и
-**не трогает ваш профиль** (`configs\clientN` и ключи остаются).
 
 Если что-то пошло не так:
 
