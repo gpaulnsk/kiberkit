@@ -74,16 +74,12 @@ def main():
 
         proxies = cfg.get("proxies") or []
         wg = [p for p in proxies if p.get("type") == "wireguard"]
-        xray_name = "Xray_REALITY_%d" % (n - 2)
-        xray = [p for p in proxies if p.get("name") == xray_name and p.get("type") == "vless"]
         if len(wg) != 1:
             errors.append("%s: wireguard proxies=%d" % (name, len(wg)))
             continue
         wg = wg[0]
         if wg.get("ip") != "10.8.2.%d/24" % n:
             errors.append("%s: wg ip %r" % (name, wg.get("ip")))
-        if not xray:
-            errors.append("%s: %s missing" % (name, xray_name))
 
         pk = wg.get("private-key") or ""
         if len(pk) != 44:
@@ -100,8 +96,6 @@ def main():
         members = grp.get("proxies") or []
         if wg.get("name") not in members:
             errors.append("%s: group lacks WG node" % name)
-        if xray and xray_name not in members:
-            errors.append("%s: group lacks %s" % (name, xray_name))
 
         rules = cfg.get("rules") or []
         want = [
@@ -137,11 +131,11 @@ def main():
             except Exception as exc:  # noqa: BLE001
                 errors.append("%s: archive unreadable %s" % (name, exc))
 
-        rows.append((name, wg["name"], xray_name, len(rules), dist_ok))
+        rows.append((name, wg["name"], len(rules), dist_ok))
 
     print("clients checked: %d/20" % len(rows))
-    for name, wgn, xrn, nrules, dist_ok in rows:
-        print("  %-9s wg=%s xray=%s rules=%d dist=%s" % (name, wgn, xrn, nrules, dist_ok))
+    for name, wgn, nrules, dist_ok in rows:
+        print("  %-9s wg=%s rules=%d dist=%s" % (name, wgn, nrules, dist_ok))
     if errors:
         print("ERRORS (%d):" % len(errors))
         for e in errors:

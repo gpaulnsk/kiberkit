@@ -4,6 +4,22 @@
 Тег = принятое состояние. Details — `PROGRESS.md`, `docs\TG-PROXY.md`,
 `docs\PORTABLE-FIELD-PLAN.md`.
 
+## 2.2.1+r372 — 18.11.2026 (Xray убран)
+
+Тег: `kiberkit-2.2.1-r372-no-xray`.
+
+- Из всех 20 профилей удалены узлы Xray/VLESS: остался только WireGuard,
+  группа `ChatGPT-Швеция` = один WG-узел (7 прокси вместо 8).
+- `tools\remove_xray.py` — идемпотентный скрипт удаления, бэкапы в
+  `settings-backup-3110\xray-removed-<дата>\`.
+- `tools\verify_kit.py` больше не требует Xray (проверка PASS 20/20).
+- На VPS контейнер `xray-reality` **остановлен** и снят с автозапуска
+  (`docker update --restart=no`), порт 8443 освобождён.
+- Локальная папка `client-configs\` перенесена в
+  `settings-backup-3110\xray-archived\client-configs\` (в git её и не было).
+- Причина: транспорт Xray на этом ISP не работает (порты закрыты), узел только
+  путал профили и увеличивал размер.
+
 ## 2.2.0+r372 — 18.11.2026 (анализатор у клиента)
 
 Тег: `kiberkit-2.2.0-r372-analyzer`.

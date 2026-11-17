@@ -5,14 +5,19 @@
 
 ## Как продолжить работу
 
-> **Статус 18.11.2026:** киберкит **2.1.0+r372** — правила в `rules\base.yaml`,
+> **Статус 18.11.2026:** киберкит **2.2.1+r372** — правила в `rules\base.yaml`,
 > сборка через `tools\build_profiles.py` (staging), применение через
 > `tools\promote_profiles.ps1` (бэкап + автo-откат), полевой комплект —
-> `tools\field\make_field_kit.ps1` + `docs\FIELD-CYCLE.md`. Проверки:
-> `verify_kit.py` = PASS 20/20 (372 правила), `build_profiles.py --verify` = 0 проблем.
+> `tools\field\make_field_kit.ps1` + `docs\FIELD-CYCLE.md` (+ подробная
+> `docs\FIELD-GUIDE-RU.md` для «нетехнического» исполнителя).
+> Проверки: `verify_kit.py` = PASS 20/20 (372 правила), `build_profiles.py --verify` = 0 проблем.
+> **Xray убран полностью**: в профилях только WireGuard, контейнер `xray-reality`
+> на VPS остановлен и снят с автозапуска (порт 8443 свободен).
 > Telegram: свой MTProto-прокси на VPS (2443/2053/10443, fake-TLS) — `docs\TG-PROXY.md`.
-> Раздача: `kiberkit-client-distr\` (кит + 20 профилей). Теги:
-> `kiberkit-2.0.0-r372-baseline`, `kiberkit-2.1.0-r372-portable`.
+> Анализатор у клиента: `kiberkit\analyzer.ps1` (внутри архива кита).
+> Раздача: `kiberkit-client-distr\` + домен `kiberkit.duckdns.org` (DuckDNS, IP VPS).
+> Теги: `kiberkit-2.0.0-r372-baseline`, `2.1.0-r372-portable`,
+> `2.2.0-r372-analyzer`, `2.2.1-r372-no-xray`.
 >
 > **Статус 31.10.2026 (архив):** 20 клиентов готовы — WireGuard-слоты 3–22
 > (`kiberkit\configs\client3..client22`) и Xray 1–20 (`client-configs\client1..20`).
