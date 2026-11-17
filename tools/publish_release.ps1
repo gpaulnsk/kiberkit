@@ -72,6 +72,7 @@ $manifest = [ordered]@{
     schema = 1
     version = $ver
     rules = $rules
+    rules_sha256 = (Get-FileHash $base -Algorithm SHA256).Hash
     published_at = (Get-Date).ToUniversalTime().ToString('o')
     kit = [ordered]@{
         url = "https://$Domain/releases/$short/$kitName"

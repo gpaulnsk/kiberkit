@@ -1,0 +1,10 @@
+{
+ "schema": 1,
+ "client": "client3",
+ "resources": [
+  {
+   "host": "dzen.ru",
+   "verdict": "ok"
+  }
+ ]
+}

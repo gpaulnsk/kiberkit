@@ -33,7 +33,7 @@ param(
     ),
     [switch]$SkipVps,
     [switch]$Send,
-    [string]$Server = '',
+    [string]$Server = 'https://kiberkit.duckdns.org',
     [string]$Token = '',
     [string]$Client = '',
     [string]$OutDir = ''
@@ -45,6 +45,13 @@ if (-not $OutDir) { $OutDir = Split-Path $PSScriptRoot -Parent }
 if (-not $Client) {
     $cfg = Get-ChildItem (Join-Path $PSScriptRoot 'configs') -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($cfg) { $Client = $cfg.Name } else { $Client = '' }
+}
+if (-not $Token) {
+    $cfgDir = Get-ChildItem (Join-Path $PSScriptRoot 'configs') -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($cfgDir) {
+        $tf = Join-Path $cfgDir.FullName 'token.txt'
+        if (Test-Path $tf) { $Token = (Get-Content $tf -TotalCount 1).Trim() }
+    }
 }
 
 function Code($u, $useProxy) {
