@@ -85,8 +85,7 @@ $manifest = [ordered]@{
     }
     profiles = $profMap
 }
-$manifestText = ($manifest | ConvertTo-Json -Depth 5)
-$manifestPath = Join-Path $stage 'latest.json'
+$manifestText = ($manifest | ConvertTo-Json -Depth 5)$manifestPath = Join-Path $stage 'latest.json'
 [IO.File]::WriteAllText($manifestPath, $manifestText, (New-Object Text.UTF8Encoding($false)))
 [IO.File]::WriteAllText((Join-Path $siteDir 'latest.json'), $manifestText, (New-Object Text.UTF8Encoding($false)))
 
@@ -99,6 +98,15 @@ if (Test-Path (Join-Path $stage 'guide.md')) {
     & scp -q (Join-Path $stage 'guide.md') "root@${Vps}:$RemoteDir/guide.md" | Out-Null
 }
 & scp -q $manifestPath "root@${Vps}:$RemoteDir/latest.json" | Out-Null
+
+# logo (site header + favicon)
+foreach ($asset in 'kit-logo.png', 'kit-logo-64.png') {
+    $p = Join-Path $Root ("assets\" + $asset)
+    if (Test-Path $p) {
+        $name = if ($asset -eq 'kit-logo.png') { 'logo.png' } else { 'logo-64.png' }
+        & scp -q $p "root@${Vps}:$RemoteDir/$name" | Out-Null
+    }
+}
 
 # tidy the site: latest/, archive/ (max 3), prune internal storage
 $layout = Join-Path $Root 'tools\vps\site_layout.sh'

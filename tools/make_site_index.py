@@ -22,12 +22,15 @@ HTML = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/logo-64.png">
 <title>Киберкит — скачать</title>
 <style>
   body {{ font-family: -apple-system, Segoe UI, Roboto, sans-serif; margin: 0;
          background: #0f1115; color: #e8e8ea; }}
   .wrap {{ max-width: 760px; margin: 0 auto; padding: 48px 20px; }}
   h1 {{ font-size: 30px; margin: 0 0 8px; }}
+  .head {{ display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }}
+  .logo {{ width: 72px; height: 72px; border-radius: 18px; }}
   .sub {{ color: #9aa0aa; margin-bottom: 28px; }}
   .btn {{ display: inline-block; background: #2f7cf6; color: #fff; text-decoration: none;
           padding: 16px 26px; border-radius: 12px; font-size: 19px; font-weight: 600; }}
@@ -43,20 +46,23 @@ HTML = """<!doctype html>
 </head>
 <body>
 <div class="wrap">
-  <h1>Киберкит {version}</h1>
+  <div class="head">
+    <img class="logo" src="/logo.png" alt="Киберкит">
+    <h1>Киберкит {version}</h1>
+  </div>
   <div class="sub">Правил в профиле: {rules} · опубликовано {published}</div>
 
   <a class="btn" href="{kit_url}">Скачать киберкит (.zip, {size_mb} МБ)</a>
 
   <div class="meta">
-    sha256 архива: <code>{sha}</code><br>
     Инструкция: <a href="/guide.md">guide.md</a> ·
     манифест: <a href="/latest.json">latest.json</a>
   </div>
 
   <div class="note">
-    Сначала снимите блокировку архива: <code>Unblock-File "$env:USERPROFILE\\Downloads\\kiberkit-{version}.zip"</code>,
-    затем распакуйте в любую папку, положите свой профиль в <code>configs\\</code> и запустите <code>Start.cmd</code>.
+    <b>Перед распаковкой снимите блокировку архива:</b> правый клик по скачанному файлу →
+    «Свойства» → внизу галочка <b>«Разблокировать»</b> → «ОК». Потом распакуйте в любую папку,
+    положите свой профиль в <code>configs\\</code> и запустите <code>Start.cmd</code>.
     Профиль клиента присылается отдельно — на сайте его нет.
   </div>
 
