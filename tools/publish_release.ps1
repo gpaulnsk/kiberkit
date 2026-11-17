@@ -97,6 +97,7 @@ Write-Host ("publishing {0} ({1} rules) to {2}" -f $ver, $rules, $Domain)
 # profiles are private: only the kit archive and checksums go to the public site
 & scp -q (Join-Path $stage $kitName) "root@${Vps}:$RemoteDir/releases/$short/" | Out-Null
 & scp -q (Join-Path $stage 'SHA256SUMS') "root@${Vps}:$RemoteDir/releases/$short/" | Out-Null
+if (Test-Path (Join-Path $stage 'guide.md')) { & scp -q (Join-Path $stage 'guide.md') "root@${Vps}:$RemoteDir/guide.md" | Out-Null }
 & scp -q (Join-Path $stage 'latest.json') "root@${Vps}:$RemoteDir/latest.json" | Out-Null
 & ssh -T root@$Vps "chown -R caddy:caddy $RemoteDir 2>/dev/null; chmod -R a+rX $RemoteDir" | Out-Null
 
