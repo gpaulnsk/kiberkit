@@ -1,20 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""build_kit_logo.py - cartoon logo for the kiberkit.
+"""build_kit_logo.py - logo copied from the reference cartoon whale.
 
-Style follows the reference pictures: rounded purple whale with a big friendly
-grin, visible teeth, round eyes, pink cheeks, two-lobed tail and a small water
-fountain on the head.
+Reference: round violet whale, blue spiky fountain crest on the head, two small
+eyes, pink cheeks, wide grin with big rectangular teeth, small two-lobed tail,
+short pectoral fin, thick dark outline.
 
-Outputs:
-  assets/kit-logo.png      512x512 tile
-  assets/kit-logo-64.png   favicon
-  assets/kit-logo.ico      multi-size icon
+Outputs: assets/kit-logo.png (512), kit-logo-64.png, kit-logo.ico.
 ASCII source.
 """
 
 from __future__ import annotations
 
+import math
 import os
 
 from PIL import Image, ImageDraw
@@ -22,83 +20,91 @@ from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "assets")
 
-BODY = (124, 92, 255, 255)
-BODY_DARK = (96, 68, 220, 255)
-BELLY = (237, 233, 255, 255)
-OUTLINE = (27, 16, 51, 255)
+BODY = (136, 122, 226, 255)      # violet body, close to the reference
+BODY_SHADE = (118, 104, 208, 255)
+CREST = (150, 200, 245, 255)     # light blue fountain crest
+CREST_DARK = (86, 132, 190, 255)
+BELLY = (244, 241, 255, 255)
+OUTLINE = (24, 18, 36, 255)
 WHITE = (255, 255, 255, 255)
-PINK = (255, 170, 200, 255)
-WATER = (150, 205, 255, 255)
-WATER_DARK = (96, 150, 230, 255)
-TILE = (21, 27, 43, 255)
-TILE_EDGE = (42, 51, 80, 255)
+PINK = (246, 178, 205, 255)
+TILE = (250, 240, 214, 255)      # warm paper background like the reference
+TILE_EDGE = (226, 210, 172, 255)
 
 
 def draw_logo(size: int = 1024) -> Image.Image:
     s = size
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    ow = max(2, int(s * 0.011))  # outline width
+    ow = max(3, int(s * 0.012))
 
+    # paper tile
     m = int(s * 0.02)
-    d.rounded_rectangle((m, m, s - m, s - m), radius=int(s * 0.20), fill=TILE, outline=TILE_EDGE,
-                        width=max(1, int(s * 0.005)))
+    d.rounded_rectangle((m, m, s - m, s - m), radius=int(s * 0.10), fill=TILE, outline=TILE_EDGE,
+                        width=max(1, int(s * 0.004)))
 
-    # ---- tail (two lobes), behind the body
-    tail = [(int(s * 0.70), int(s * 0.60)), (int(s * 0.90), int(s * 0.47)),
-            (int(s * 0.86), int(s * 0.60)), (int(s * 0.94), int(s * 0.73)),
-            (int(s * 0.70), int(s * 0.66))]
+    # ---- tail (two small lobes on the right)
+    tail = [(int(s * 0.71), int(s * 0.55)), (int(s * 0.875), int(s * 0.455)),
+            (int(s * 0.845), int(s * 0.575)), (int(s * 0.905), int(s * 0.665)),
+            (int(s * 0.71), int(s * 0.665))]
     d.polygon(tail, fill=BODY, outline=OUTLINE)
-    for i in range(len(tail)):
-        pass
 
-    # ---- fountain on the head
-    fx, fy = int(s * 0.44), int(s * 0.30)
-    for dx, dy, r in ((0.00, -0.070, 0.016), (-0.045, -0.035, 0.012), (0.045, -0.035, 0.012),
-                      (-0.080, 0.000, 0.009), (0.080, 0.000, 0.009), (-0.030, 0.010, 0.008),
-                      (0.030, 0.010, 0.008)):
-        cx, cy, rr = int(fx + dx * s), int(fy + dy * s), int(r * s)
-        d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=WATER, outline=WATER_DARK,
-                  width=max(1, int(s * 0.005)))
-    d.arc((fx - int(s * 0.09), fy - int(s * 0.03), fx + int(s * 0.09), fy + int(s * 0.06)),
-          start=200, end=340, fill=WATER_DARK, width=max(1, int(s * 0.006)))
+    # ---- fountain crest: spiky plume on the head
+    cx, cy = int(s * 0.43), int(s * 0.315)
+    spikes = [(-0.075, -0.010, -0.055, -0.105), (-0.040, -0.022, -0.020, -0.140),
+              (0.000, -0.026, 0.000, -0.155), (0.040, -0.022, 0.030, -0.135),
+              (0.075, -0.010, 0.070, -0.100)]
+    for x1, y1, x2, y2 in spikes:
+        d.polygon([(cx + int(x1 * s), cy + int(y1 * s)),
+                   (cx + int((x1 + x2) / 2 * s) + int(s * 0.012), cy + int((y1 + y2) / 2 * s)),
+                   (cx + int(x2 * s), cy + int(y2 * s)),
+                   (cx + int((x1 + x2) / 2 * s) - int(s * 0.012), cy + int((y1 + y2) / 2 * s))],
+                  fill=CREST, outline=CREST_DARK)
+    d.arc((cx - int(s * 0.085), cy - int(s * 0.035), cx + int(s * 0.085), cy + int(s * 0.030)),
+          start=190, end=350, fill=CREST_DARK, width=max(2, int(s * 0.008)))
 
     # ---- body
-    body = (int(s * 0.14), int(s * 0.40), int(s * 0.78), int(s * 0.88))
-    d.ellipse(body, fill=BODY, outline=OUTLINE, width=ow)
+    d.ellipse((int(s * 0.14), int(s * 0.36), int(s * 0.80), int(s * 0.86)),
+              fill=BODY, outline=OUTLINE, width=ow)
 
     # belly
-    d.ellipse((int(s * 0.30), int(s * 0.66), int(s * 0.72), int(s * 0.87)), fill=BELLY,
-              outline=OUTLINE, width=max(1, int(s * 0.007)))
+    d.ellipse((int(s * 0.26), int(s * 0.63), int(s * 0.72), int(s * 0.84)),
+              fill=BELLY, outline=OUTLINE, width=max(2, int(s * 0.007)))
 
-    # ---- grin: white smile area with short teeth
-    grin = (int(s * 0.21), int(s * 0.585), int(s * 0.60), int(s * 0.80))
+    # ---- grin with big rectangular teeth
+    grin = (int(s * 0.17), int(s * 0.545), int(s * 0.66), int(s * 0.815))
     d.pieslice(grin, start=0, end=180, fill=WHITE, outline=OUTLINE, width=ow)
-    teeth_y = int(s * 0.690)
-    teeth_bottom = int(s * 0.755)
-    x0, x1 = int(s * 0.245), int(s * 0.565)
-    steps = 6
-    for i in range(1, steps):
-        x = x0 + (x1 - x0) * i / steps
-        d.line((x, teeth_y, x, teeth_bottom), fill=OUTLINE, width=max(1, int(s * 0.006)))
-    d.line((x0, teeth_y, x1, teeth_y), fill=OUTLINE, width=max(1, int(s * 0.006)))
+    t_top = int(s * 0.680)
+    t_bottom = int(s * 0.740)
+    tx0, tx1 = int(s * 0.200), int(s * 0.640)
+    n_teeth = 5
+    for i in range(n_teeth):
+        left = tx0 + (tx1 - tx0) * i / n_teeth
+        right = tx0 + (tx1 - tx0) * (i + 1) / n_teeth
+        d.rectangle((left, t_top, right, t_bottom), fill=WHITE, outline=OUTLINE,
+                    width=max(2, int(s * 0.007)))
 
-    # ---- eyes
-    for ex, ey, r in ((0.31, 0.52, 0.048), (0.45, 0.50, 0.044)):
-        cx, cy, rr = int(s * ex), int(s * ey), int(s * r)
-        d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=WHITE, outline=OUTLINE, width=ow)
-        pr = int(rr * 0.42)
-        d.ellipse((cx - pr, cy - pr, cx + pr, cy + pr), fill=OUTLINE)
+    # ---- eyes (two small round, close together)
+    for ex, ey, r in ((0.315, 0.505, 0.042), (0.415, 0.487, 0.038)):
+        cxx, cyy, rr = int(s * ex), int(s * ey), int(s * r)
+        d.ellipse((cxx - rr, cyy - rr, cxx + rr, cyy + rr), fill=WHITE, outline=OUTLINE, width=ow)
+        pr = int(rr * 0.38)
+        d.ellipse((cxx - pr + int(rr * 0.25), cyy - pr + int(rr * 0.1),
+                   cxx + pr + int(rr * 0.25), cyy + pr + int(rr * 0.1)), fill=OUTLINE)
 
     # ---- cheeks
-    for cx, cy in ((0.255, 0.615), (0.545, 0.615)):
-        rx, ry = int(s * 0.036), int(s * 0.026)
-        x, y = int(s * cx), int(s * cy)
+    for cx2, cy2 in ((0.255, 0.600), (0.500, 0.590)):
+        rx, ry = int(s * 0.034), int(s * 0.023)
+        x, y = int(s * cx2), int(s * cy2)
         d.ellipse((x - rx, y - ry, x + rx, y + ry), fill=PINK)
 
-    # ---- small side fin
-    d.arc((int(s * 0.52), int(s * 0.74), int(s * 0.70), int(s * 0.90)), start=200, end=330,
-          fill=OUTLINE, width=max(1, int(s * 0.008)))
+    # ---- pectoral fin (short curved stroke on the body)
+    d.arc((int(s * 0.55), int(s * 0.66), int(s * 0.70), int(s * 0.78)), start=300, end=110,
+          fill=OUTLINE, width=max(2, int(s * 0.008)))
+
+    # ---- small bottom fin
+    d.arc((int(s * 0.60), int(s * 0.80), int(s * 0.70), int(s * 0.90)), start=20, end=160,
+          fill=OUTLINE, width=max(2, int(s * 0.008)))
 
     return img
 
