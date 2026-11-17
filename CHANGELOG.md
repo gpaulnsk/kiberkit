@@ -4,6 +4,19 @@
 Тег = принятое состояние. Details — `PROGRESS.md`, `docs\TG-PROXY.md`,
 `docs\PORTABLE-FIELD-PLAN.md`.
 
+## 2.2.0+r372 — 18.11.2026 (анализатор у клиента)
+
+Тег: `kiberkit-2.2.0-r372-analyzer`.
+
+- `kiberkit\analyzer.ps1` — только чтение: проверяет кит (7890), маршрут до VPS,
+  DNS и список ресурсов по трём путям (кит / напрямую / VPS), выдаёт вердикт
+  `ok / needs-direct / needs-vps / dead / antibot`, пишет
+  `report-<client>-<ts>.json` и умеет отправлять его на сайт (`-Send -Server -Token`).
+- Анализатор и файл `VERSION` теперь входят в архив кита (100 записей).
+- Проверено локально: 10 контрольных доменов → `problems: 0 of 10`,
+  отчёт создан.
+- Схема версий и план — `docs\ROADMAP.md`, `docs\REMOTE-DISTRIBUTION-PLAN.md`.
+
 ## 2.1.0+r372 — 18.11.2026 (полу-переносимая платформа)
 
 Тег: `kiberkit-2.1.0-r372-portable`. Правила и ключи разделены, появился
