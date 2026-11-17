@@ -1,94 +1,98 @@
-# Выдача киберкита клиентам
+# Выдача и обновление киберкита (схема 2.6.0)
 
-Обновлено 16.11.2026. Каталог раздачи — **`kiberkit-client-distr\`**:
+Обновлено 18.11.2026. Кит теперь раздаётся **через сайт**, а клиенту лично
+передаётся только его профиль.
 
-```
-kiberkit-client-distr\
-├── README.txt
-├── kiberkit-distr\
-│   ├── kiberkit-20261116.zip      программа + скрипты + пустой configs\   (67.6 МБ)
-│   └── CHECKSUMS.txt              sha256 архива
-└── client-profiles\
-    ├── client3.zip … client22.zip профиль клиента (внутри папка clientN\)  (по 0.24 МБ)
-    └── CHECKSUMS.txt              sha256 каждого профиля и его yaml
-```
+## 1. Что где
 
-Полных наборов «кит + профиль» больше нет: базовый архив выдаётся один раз,
-профиль — отдельным маленьким архивом. Так нет дублей на 68 МБ и нельзя
-случайно отправить клиенту чужой профиль.
+| Что | Где | Кому |
+|---|---|---|
+| Архив кита (~68 МБ) | `https://kiberkit.duckdns.org/releases/<версия>/kiberkit-<версия>.zip` | всем (ссылка из `latest.json`) |
+| Манифест | `https://kiberkit.duckdns.org/latest.json` — версия, число правил, `rules_sha256`, sha256 архива | всем |
+| Профиль клиента | `kiberkit-client-distr\client-profiles\clientN.zip` (0.25 МБ) | **лично** клиенту: внутри ключи, токен, `mtproto.txt` |
+| Точные версии | `releases/<версия>/` + `SHA256SUMS` | для истории |
 
-## Что отдать клиенту
+Профили **не публикуются** на сайте: там только программа и правила.
 
-1. `kiberkit-distr\kiberkit-<дата>.zip` — один раз (программа, скрипты, README,
-   пустая папка `configs\`).
-2. `client-profiles\clientN.zip` — его собственный профиль.
+## 2. Как выдать новому клиенту
 
-Клиент:
+1. Убедитесь, что версия собрана и выложена: `python tools\verify_kit.py` = PASS,
+   `latest.json` отдаёт нужную версию.
+2. Отправьте клиенту:
+   - ссылку на сайт (или сразу ссылку из `latest.json`);
+   - его `clientN.zip`.
+3. Клиент следует `docs\FIELD-GUIDE-RU.md`, часть A:
+   скачать → `Unblock-File` → распаковать в `C:\kiberkit` → положить профиль в
+   `configs\` → `Start.bat` → `analyzer.ps1`.
 
-1. Распаковывает базовый архив (получает папку `kiberkit\`).
-2. Кладёт содержимое `clientN.zip` в `kiberkit\configs\` — внутри должна остаться
-   **ровно одна** папка `clientN`.
-3. Запускает `Start.bat`; туннель поднимается сам.
+## 3. Как обновить существующего клиента
 
-Проверка на месте (первая команда должна что-то найти, вторая — ничего):
+Клиент сам, от администратора:
 
 ```
-findstr /I "dzen.ru,DIRECT" kiberkit\configs\clientN\profiles\*.yaml
-findstr /I "preshared-key" kiberkit\configs\clientN\profiles\*.yaml
+cd C:\kiberkit
+powershell -ExecutionPolicy Bypass -File .\update-kit.ps1 -Check
+powershell -ExecutionPolicy Bypass -File .\update-kit.ps1
 ```
 
-## Слоты и профили
+`update-kit.ps1`: сравнивает версии, скачивает архив, сверяет **sha256**, делает
+бэкап, заменяет программу и правила, **профиль не трогает**, запускает кит.
+Откат — `update-kit.ps1 -Rollback`.
 
-| Слот | IP | Архив |
-|------|----|-------|
-| 3 | 10.8.2.3 | `client-profiles\client3.zip` |
-| 4 | 10.8.2.4 | `client-profiles\client4.zip` |
-| 5 | 10.8.2.5 | `client-profiles\client5.zip` |
-| 6 | 10.8.2.6 | `client-profiles\client6.zip` |
-| 7 | 10.8.2.7 | `client-profiles\client7.zip` |
-| 8 | 10.8.2.8 | `client-profiles\client8.zip` |
-| 9 | 10.8.2.9 | `client-profiles\client9.zip` |
-| 10 | 10.8.2.10 | `client-profiles\client10.zip` |
-| 11 | 10.8.2.11 | `client-profiles\client11.zip` |
-| 12 | 10.8.2.12 | `client-profiles\client12.zip` |
-| 13 | 10.8.2.13 | `client-profiles\client13.zip` |
-| 14 | 10.8.2.14 | `client-profiles\client14.zip` |
-| 15 | 10.8.2.15 | `client-profiles\client15.zip` |
-| 16 | 10.8.2.16 | `client-profiles\client16.zip` |
-| 17 | 10.8.2.17 | `client-profiles\client17.zip` |
-| 18 | 10.8.2.18 | `client-profiles\client18.zip` |
-| 19 | 10.8.2.19 | `client-profiles\client19.zip` |
-| 20 | 10.8.2.20 | `client-profiles\client20.zip` |
-| 21 | 10.8.2.21 | `client-profiles\client21.zip` |
-| 22 | 10.8.2.22 | `client-profiles\client22.zip` |
+Если у клиента нет интернета — привозите флешкой (`docs\FIELD-CYCLE.md`).
 
-Один слот = одно устройство. В архивах приватные ключи — каталог раздачи в git
-не попадает (`kiberkit-client-distr/` в `.gitignore`).
+## 4. Отчёты о проблемах
 
-## Что внутри профиля (актуальный набор, 16.11.2026)
-
-- **372 правила**; первые: `opencode.ai`, `models.dev` → VPS, затем Дзен →
-  DIRECT, `rutracker.org` → VPS, 280 доменов → VPS, 32 → DIRECT,
-  `egegesh.ru` и `myttk.ru` → DIRECT (веб-камеры Шерегеша).
-- WireGuard `clientN` + Xray `Xray_REALITY_(N-2)` в группе `ChatGPT-Швеция`,
-  по умолчанию WG; `preshared-key` отсутствует (с 18.10 сервер без PSK).
-
-## Пересобрать раздачу
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\make_kit_zip.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\package_client_profiles.ps1
-python tools\verify_kit.py
+```
+powershell -ExecutionPolicy Bypass -File .\analyzer.ps1 -Send
 ```
 
-`verify_kit.py` сверяет каждый `client-profiles\clientN.zip` с
-`kiberkit\configs\clientN` побайтово (yaml и `shared_preferences.json`) —
-ожидается `RESULT: PASS`.
+Анализатор проверяет контрольные и указанные домены по трём маршрутам, сам берёт
+персональный токен из профиля и отправляет JSON на сайт (`/api/report`).
+Отчёты складываются в `/opt/kit-inbox`, дома забираются:
 
-## Проверка целостности у клиента
-
-```powershell
-Get-FileHash clientN.zip -Algorithm SHA256
+```
+python tools\ingest_reports.py
 ```
 
-Сверить со строкой `clientN.zip` в `client-profiles\CHECKSUMS.txt`.
+и превращаются в `artifacts\rule-proposals.md` — кандидаты в `DIRECT`/VPS.
+
+## 5. Telegram
+
+В профиле — `mtproto.txt` с тремя ссылками (порты 2443/2053/10443, fake-TLS).
+Клиент добавляет их и включает автопереключение:
+
+```
+powershell -ExecutionPolicy Bypass -File .\tg-proxy.ps1 add
+powershell -ExecutionPolicy Bypass -File .\tg-proxy.ps1 status
+```
+
+У каждого клиента **свой секрет**; на VPS `USERS` = 21 запись (владелец + 20).
+
+## 6. Проверка комплекта перед выдачей
+
+```
+python tools\verify_kit.py                  # PASS 20/20
+python tools\build_profiles.py --verify     # 0 problems
+powershell -File tools\publish_release.ps1  # PUBLISH OK (если новая версия)
+```
+
+В профиле клиента обязательно есть: `profiles\*.yaml`, `shared_preferences.json`,
+`token.txt`, `mtproto.txt`.
+
+## 7. Слоты
+
+| Слот | IP | Профиль |
+|---|---|---|
+| 3 | 10.8.2.3 | `client3.zip` |
+| 4 | 10.8.2.4 | `client4.zip` |
+| … | … | … |
+| 22 | 10.8.2.22 | `client22.zip` |
+
+Один слот = одно устройство. Слот 2 (`10.8.2.2`) — сервер, клиентам не выдаётся.
+
+## 8. Версии
+
+Схема: `2.<этап>.<правка>` (semver, без суффиксов). Число правил и их хеш — в
+`latest.json` (`rules`, `rules_sha256`). Каждый выпуск: тег `kiberkit-X.Y.Z`,
+запись в `CHANGELOG.md`, архив на сайте, профили пересобраны.

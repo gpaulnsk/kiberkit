@@ -5,19 +5,22 @@
 
 ## Как продолжить работу
 
-> **Статус 18.11.2026:** киберкит **2.2.1+r372** — правила в `rules\base.yaml`,
+> **Статус 18.11.2026:** киберкит **2.6.0** — правила в `rules\base.yaml`,
 > сборка через `tools\build_profiles.py` (staging), применение через
-> `tools\promote_profiles.ps1` (бэкап + автo-откат), полевой комплект —
-> `tools\field\make_field_kit.ps1` + `docs\FIELD-CYCLE.md` (+ подробная
-> `docs\FIELD-GUIDE-RU.md` для «нетехнического» исполнителя).
-> Проверки: `verify_kit.py` = PASS 20/20 (372 правила), `build_profiles.py --verify` = 0 проблем.
-> **Xray убран полностью**: в профилях только WireGuard, контейнер `xray-reality`
-> на VPS остановлен и снят с автозапуска (порт 8443 свободен).
-> Telegram: свой MTProto-прокси на VPS (2443/2053/10443, fake-TLS) — `docs\TG-PROXY.md`.
-> Анализатор у клиента: `kiberkit\analyzer.ps1` (внутри архива кита).
-> Раздача: `kiberkit-client-distr\` + домен `kiberkit.duckdns.org` (DuckDNS, IP VPS).
-> Теги: `kiberkit-2.0.0-r372-baseline`, `2.1.0-r372-portable`,
-> `2.2.0-r372-analyzer`, `2.2.1-r372-no-xray`.
+> `tools\promote_profiles.ps1` (бэкап + автo-откат).
+> Сайт раздачи: **`https://kiberkit.duckdns.org`** (`latest.json`, `releases/`),
+> публикация — `tools\publish_release.ps1`; обновление у клиента —
+> `update-kit.ps1` (sha256, бэкап, откат, профиль не трогает).
+> Анализатор `kiberkit\analyzer.ps1` отправляет отчёт на `/api/report`
+> (персональные токены), дома разбор — `tools\ingest_reports.py`.
+> Telegram: свой MTProto-прокси, у каждого клиента свой секрет, в профиле
+> `mtproto.txt` (3 порта, fake-TLS), в ките `tg-proxy.ps1`.
+> **Xray убран полностью** (в профилях только WireGuard, контейнеры остановлены).
+> Полевой комплект — `tools\field\*`, инструкции `docs\FIELD-GUIDE-RU.md`,
+> `docs\FIELD-CYCLE.md`.
+> Теги: `2.0.0-r372-baseline`, `2.1.0-r372-portable`, `2.2.0-r372-analyzer`,
+> `2.2.1-r372-no-xray`, `2.3.0-r372-site`, `2.4.0-r372-updater`,
+> `2.5.0`, `2.6.0`.
 >
 > **Статус 31.10.2026 (архив):** 20 клиентов готовы — WireGuard-слоты 3–22
 > (`kiberkit\configs\client3..client22`) и Xray 1–20 (`client-configs\client1..20`).
