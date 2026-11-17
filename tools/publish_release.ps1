@@ -85,7 +85,8 @@ $manifest = [ordered]@{
     }
     profiles = $profMap
 }
-$manifestText = ($manifest | ConvertTo-Json -Depth 5)$manifestPath = Join-Path $stage 'latest.json'
+$manifestText = ($manifest | ConvertTo-Json -Depth 5)
+$manifestPath = Join-Path $stage 'latest.json'
 [IO.File]::WriteAllText($manifestPath, $manifestText, (New-Object Text.UTF8Encoding($false)))
 [IO.File]::WriteAllText((Join-Path $siteDir 'latest.json'), $manifestText, (New-Object Text.UTF8Encoding($false)))
 
