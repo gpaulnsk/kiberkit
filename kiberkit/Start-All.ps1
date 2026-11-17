@@ -1,24 +1,27 @@
-# Start-All.ps1 - one-click kit launcher: update check, autostart, start, verify.
+# Start-All.ps1 - one-click kit launcher: update check, autostart choice, start, verify.
 #
-# What it does, in order:
-#   1. makes sure it runs elevated (relaunches itself with UAC);
-#   2. checks that configs\ contains exactly one client profile;
-#   3. asks the site for the latest version and updates if newer (update-kit.ps1);
-#   4. installs the login autostart (HKCU Run) if it is not there yet;
-#   5. starts the kit (Start.bat) and waits for 127.0.0.1:7890;
-#   6. prints the final status: version, client, port, route, autostart.
+# Order:
+#   1. elevation (relaunch with UAC);
+#   2. exactly one client profile in configs\;
+#   3. update check against the site (update-kit.ps1 when newer);
+#   4. autostart: ask the user once with a dialog (Yes/No), remember the choice;
+#   5. start the kit and wait for 127.0.0.1:7890;
+#   6. print the final status.
 #
 # Usage:
-#   double-click Start.cmd          (recommended)
-#   powershell -File Start-All.ps1  (from an admin console)
-#   ... -Quiet                      (autostart mode: no window, no questions)
+#   double-click Start.cmd            (recommended)
+#   powershell -File Start-All.ps1
+#   ... -Quiet                        (autostart mode: no window, no questions)
 #   ... -NoUpdate | -NoAutostart
-# ASCII only (PowerShell 5.1).
+#   ... -Autostart On|Off             (change the saved choice without a dialog)
+#   ... -DryRun                       (only show what would happen)
+# ASCII only (PowerShell 5.1); the Russian dialog text lives in autostart-ask.txt.
 
 param(
     [switch]$Quiet,
     [switch]$NoUpdate,
     [switch]$NoAutostart,
+    [ValidateSet('ask', 'on', 'off')][string]$Autostart = 'ask',
     [switch]$DryRun,
     [string]$Server = 'https://kiberkit.duckdns.org',
     [string]$KitDir = ''
@@ -43,9 +46,8 @@ if (-not $admin -and -not $DryRun) {
     if ($Quiet) { $argList += '-Quiet' }
     if ($NoUpdate) { $argList += '-NoUpdate' }
     if ($NoAutostart) { $argList += '-NoAutostart' }
-    try {
-        Start-Process powershell.exe -Verb RunAs -ArgumentList $argList
-    } catch {
+    try { Start-Process powershell.exe -Verb RunAs -ArgumentList $argList }
+    catch {
         Say 'ERROR: administrator rights are required'
         if (-not $Quiet) { Start-Sleep -Seconds 20 }
         exit 1
@@ -90,18 +92,97 @@ if (-not $NoUpdate) {
     }
 }
 
-# 4. autostart
-if (-not $NoAutostart -and -not $DryRun) {
-    $runKey = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
-    $current = (Get-ItemProperty -Path $runKey -Name Kiberkit -ErrorAction SilentlyContinue).Kiberkit
-    $want = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $KitDir 'Start-All.ps1') + '" -Quiet'
-    if ($current -ne $want) {
-        New-ItemProperty -Path $runKey -Name Kiberkit -Value $want -PropertyType String -Force | Out-Null
-        Say 'autostart installed'
-        Log 'autostart installed'
+# 4. autostart (opt-in, asked once with buttons)
+$runKey = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
+$settingsFile = Join-Path $KitDir 'settings.json'
+$wantCmd = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $KitDir 'Start-All.ps1') + '" -Quiet'
+
+function Get-Pref {
+    if (Test-Path $settingsFile) {
+        try { return (Get-Content $settingsFile -Raw | ConvertFrom-Json).autostart } catch { return $null }
     }
-    else { Say 'autostart already installed' }
+    return $null
 }
+function Save-Pref($v) {
+    @{ autostart = [bool]$v } | ConvertTo-Json | Set-Content -Path $settingsFile -Encoding utf8
+}
+function Apply-Autostart([bool]$enable) {
+    $cur = (Get-ItemProperty -Path $runKey -Name Kiberkit -ErrorAction SilentlyContinue).Kiberkit
+    if ($enable) {
+        if ($cur -ne $wantCmd) {
+            New-ItemProperty -Path $runKey -Name Kiberkit -Value $wantCmd -PropertyType String -Force | Out-Null
+        }
+        Say 'autostart: on'
+        Log 'autostart on'
+    }
+    else {
+        if ($cur) { Remove-ItemProperty -Path $runKey -Name Kiberkit -ErrorAction SilentlyContinue }
+        Say 'autostart: off'
+        Log 'autostart off'
+    }
+}
+function Get-DialogText {
+    $file = Join-Path $KitDir 'autostart-ask.txt'
+    $lines = @()
+    if (Test-Path $file) { $lines = @(Get-Content $file -Encoding UTF8) }
+    $q = if ($lines.Count -ge 1 -and $lines[0].Trim()) { $lines[0] } else { 'Add kiberkit to Windows startup?' }
+    $y = if ($lines.Count -ge 2 -and $lines[1].Trim()) { $lines[1] } else { 'Yes, add' }
+    $n = if ($lines.Count -ge 3 -and $lines[2].Trim()) { $lines[2] } else { 'No, thanks' }
+    return @($q, $y, $n)
+}
+function Ask-Autostart {
+    $text = Get-DialogText
+    Add-Type -AssemblyName System.Windows.Forms | Out-Null
+    $form = New-Object System.Windows.Forms.Form
+    $form.Text = 'Kiberkit'
+    $form.ClientSize = New-Object System.Drawing.Size(440, 190)
+    $form.StartPosition = 'CenterScreen'
+    $form.TopMost = $true
+    $form.FormBorderStyle = 'FixedDialog'
+    $form.MaximizeBox = $false
+    $form.MinimizeBox = $false
+
+    $label = New-Object System.Windows.Forms.Label
+    $label.Text = $text[0]
+    $label.AutoSize = $false
+    $label.Location = New-Object System.Drawing.Point(16, 14)
+    $label.Size = New-Object System.Drawing.Size(400, 96)
+
+    $yes = New-Object System.Windows.Forms.Button
+    $yes.Text = $text[1]
+    $yes.Location = New-Object System.Drawing.Point(70, 128)
+    $yes.Size = New-Object System.Drawing.Size(140, 36)
+    $yes.DialogResult = [System.Windows.Forms.DialogResult]::Yes
+
+    $no = New-Object System.Windows.Forms.Button
+    $no.Text = $text[2]
+    $no.Location = New-Object System.Drawing.Point(230, 128)
+    $no.Size = New-Object System.Drawing.Size(140, 36)
+    $no.DialogResult = [System.Windows.Forms.DialogResult]::No
+
+    $form.Controls.AddRange(@($label, $yes, $no))
+    $form.AcceptButton = $yes
+    $form.CancelButton = $no
+    $result = $form.ShowDialog()
+    $form.Dispose()
+    return ($result -eq [System.Windows.Forms.DialogResult]::Yes)
+}
+
+if (-not $NoAutostart -and -not $DryRun) {
+    $pref = Get-Pref
+    if ($Autostart -eq 'on') { Save-Pref $true; Apply-Autostart $true }
+    elseif ($Autostart -eq 'off') { Save-Pref $false; Apply-Autostart $false }
+    elseif ($Quiet) {
+        if ($pref -eq $true) { Apply-Autostart $true } else { Say 'autostart: off (saved choice)' }
+    }
+    elseif ($null -eq $pref) {
+        $choice = Ask-Autostart
+        Save-Pref $choice
+        Apply-Autostart $choice
+    }
+    else { Apply-Autostart ([bool]$pref) }
+}
+elseif ($DryRun) { Say 'autostart: dry run, nothing changed' }
 
 # 5. start the kit
 $up = [bool](Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue)
