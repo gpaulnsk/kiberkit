@@ -21,7 +21,7 @@
 2. Отправьте клиенту:
    - ссылку на сайт (или сразу ссылку из `latest.json`);
    - его `clientN.zip`.
-3. Клиент следует `docs\FIELD-GUIDE-RU.md`, часть A:
+3. Клиент следует `docs\CLIENT-GUIDE-RU.md`, часть A:
    скачать → `Unblock-File` → распаковать в `C:\kiberkit` → положить профиль в
    `configs\` → `Start.bat` → `analyzer.ps1`.
 

@@ -16,7 +16,7 @@
 > Telegram: свой MTProto-прокси, у каждого клиента свой секрет, в профиле
 > `mtproto.txt` (3 порта, fake-TLS), в ките `tg-proxy.ps1`.
 > **Xray убран полностью** (в профилях только WireGuard, контейнеры остановлены).
-> Полевой комплект — `tools\field\*`, инструкции `docs\FIELD-GUIDE-RU.md`,
+> Полевой комплект — `tools\field\*`, инструкции `docs\CLIENT-GUIDE-RU.md`,
 > `docs\FIELD-CYCLE.md`.
 > Теги: `2.0.0-r372-baseline`, `2.1.0-r372-portable`, `2.2.0-r372-analyzer`,
 > `2.2.1-r372-no-xray`, `2.3.0-r372-site`, `2.4.0-r372-updater`,

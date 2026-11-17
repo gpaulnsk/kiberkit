@@ -1,7 +1,7 @@
 # make_remote_pack.ps1 - pack the field set into one archive to send to a client.
 #
 # The archive contains: project\ (git clone), kit\ (program + ONE profile),
-# rules\, the field scripts, FIELD-GUIDE.md and a short CLIENT-START.txt.
+# rules\, the field scripts, CLIENT-GUIDE.md and a short CLIENT-START.txt.
 # The client extracts it, follows CLIENT-START.txt, and sends back
 # reports\*.zip + patches\*.patch (or the whole field folder).
 #
@@ -42,7 +42,7 @@ $name = "client$Client"
 
 4. Дождитесь слова READY (1-2 минуты). Если появилось admin: False - окно
    открыто без прав администратора, начните с шага 2 заново.
-5. Проверьте сайты: выполните три команды из раздела 2.3 файла FIELD-GUIDE.md.
+5. Проверьте сайты: выполните три команды из раздела 2.3 файла CLIENT-GUIDE.md.
 6. Соберите отчёт:
 
    powershell -ExecutionPolicy Bypass -File .\collect.ps1

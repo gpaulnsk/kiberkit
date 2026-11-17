@@ -63,13 +63,13 @@ foreach ($f in 'field.ps1', 'collect.ps1', 'bring_back.ps1', 'preflight.ps1') {
 }
 
 # 5. short instructions
-$guide = Join-Path $Root 'docs\FIELD-GUIDE-RU.md'
-if (Test-Path $guide) { Copy-Item $guide -Destination (Join-Path $Out 'FIELD-GUIDE.md') -Force }
+$guide = Join-Path $Root 'docs\CLIENT-GUIDE-RU.md'
+if (Test-Path $guide) { Copy-Item $guide -Destination (Join-Path $Out 'CLIENT-GUIDE.md') -Force }
 
 @"
 FIELD SET for $name
 
-ГЛАВНОЕ: откройте FIELD-GUIDE.md - там пошаговая инструкция для человека.
+ГЛАВНОЕ: откройте CLIENT-GUIDE.md - там пошаговая инструкция для человека.
 
 Кратко:
 1. Запустить field.ps1 от администратора (кит без админа не работает).

@@ -69,7 +69,7 @@ foreach ($p in $profiles | Sort-Object Name) {
 $sums | Set-Content (Join-Path $stage 'SHA256SUMS') -Encoding utf8
 
 # human-readable guide is published next to the kit
-$guideSrc = Join-Path $Root 'docs\FIELD-GUIDE-RU.md'
+$guideSrc = Join-Path $Root 'docs\CLIENT-GUIDE-RU.md'
 if (Test-Path $guideSrc) { Copy-Item $guideSrc (Join-Path $stage 'guide.md') -Force }
 
 $manifest = [ordered]@{
