@@ -57,7 +57,7 @@ New-Item -ItemType Directory -Path (Join-Path $Out 'reports') -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $Out 'patches') -Force | Out-Null
 
 # 4. field scripts (copied from tools\field)
-foreach ($f in 'field.ps1', 'collect.ps1', 'bring_back.ps1') {
+foreach ($f in 'field.ps1', 'collect.ps1', 'bring_back.ps1', 'preflight.ps1') {
     $from = Join-Path $Root ("tools\field\" + $f)
     if (Test-Path $from) { Copy-Item $from -Destination $Out -Force }
 }
@@ -69,13 +69,16 @@ if (Test-Path $guide) { Copy-Item $guide -Destination (Join-Path $Out 'FIELD-GUI
 @"
 FIELD SET for $name
 
-1. Run field.ps1 as administrator (kit needs admin).
-2. Work in project\ (OpenCode CLI/TUI); routing rules live in rules\base.yaml.
-3. Apply a rule change:  python tools\build_profiles.py --write
-                         powershell -File tools\promote_profiles.ps1
-4. Collect evidence:     powershell -File collect.ps1
-5. Return home:          powershell -File bring_back.ps1   (or -Offline)
-6. Clean the USB:        powershell -File bring_back.ps1 -Clean
+ГЛАВНОЕ: откройте FIELD-GUIDE.md - там пошаговая инструкция для человека.
+
+Кратко:
+1. Запустить field.ps1 от администратора (кит без админа не работает).
+2. Работать в project\ (OpenCode CLI/TUI); правила - rules\base.yaml.
+3. Применить правило:  python tools\build_profiles.py --write
+                        powershell -File tools\promote_profiles.ps1
+4. Собрать диагностику: powershell -File collect.ps1
+5. Вернуть домой:       powershell -File bring_back.ps1   (или -Offline)
+6. Очистить флешку:     powershell -File bring_back.ps1 -Clean
 "@ | Set-Content -Path (Join-Path $Out 'README-FIELD.txt') -Encoding utf8
 
 $size = [math]::Round((Get-ChildItem $Out -Recurse -File | Measure-Object Length -Sum).Sum / 1MB, 1)
