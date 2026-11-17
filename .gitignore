@@ -49,6 +49,16 @@ Thumbs.db
 # provisioner state (private keys never go to git)
 tools/.clients_state.json
 
+# client registry (keys, tokens, tg secrets) - stage 3.0
+data/
+artifacts/kit-tokens.json
+artifacts/tg-secrets.json
+artifacts/mtproto_config*.py
+artifacts/inbox/
+
+# staging profiles carry client private keys - never in git
+build/
+
 # python caches
 __pycache__/
 *.pyc

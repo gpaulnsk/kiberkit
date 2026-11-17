@@ -25,7 +25,10 @@ function L($m) { $line = "$(Get-Date -Format HH:mm:ss) $m"; Add-Content -Path $l
 
 if (-not (Test-Path $src)) { throw "no staging build: $src (run tools\build_profiles.py --write)" }
 $built = Get-ChildItem $src -Directory
-if ($built.Count -ne 20) { throw ("staging has {0} clients, expected 20" -f $built.Count) }
+$have = @(Get-ChildItem $dst -Directory -ErrorAction SilentlyContinue).Count
+if ($built.Count -lt $have) {
+    throw ("staging has {0} clients, live configs have {1} - run build_profiles.py --write first" -f $built.Count, $have)
+}
 
 New-Item -ItemType Directory -Path $backup -Force | Out-Null
 Copy-Item (Join-Path $dst '*') -Destination $backup -Recurse -Force

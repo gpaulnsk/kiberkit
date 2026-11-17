@@ -450,6 +450,31 @@ python tools\test_xray_client.py
 - Handoff для новой сессии переписан: `HANDOFF.md` (состояние, файлы, проверки,
   команды, грабли, хвосты).
 
+## Этап 3.0 (18.11) — реестр клиентов и CLI
+
+- **Сделано:** `tools\clients.py` (stdlib) + реестр `data\clients.json` (gitignore):
+  `import/list/add/show/revoke/rotate/export`, меняющие — `--dry-run` по умолчанию,
+  применение `--apply`.
+- Миграция: 20 клиентов, приватные ключи совпали с `tools\.clients_state.json`
+  (20/20), токены локально == на VPS (20/20).
+- `add` (слот 23): пир на VPS через `/opt/add_wg_client_nopsk.sh`, профиль из
+  шаблона client22 с заменой `ip` и `private-key`, `token.txt`, `mtproto.txt`,
+  реестр + кэши + `/opt/kit-tokens.json`; откат пира при сбое локальной части.
+  Факт: пиры 21 → 22, `/api/report` с новым токеном = 200, профиль открывается
+  (ip 10.8.2.23/24, 372 правила, ключ уникален), `verify_kit` PASS 21/21,
+  `build_profiles --verify` 21 built / 0 problems.
+- `revoke` (слот 23): пир live + правка `wg0.conf` (бэкап), токен убран с VPS,
+  папка → `data\revoked\client23-<stamp>`, zip из раздачи; пиры 22 → 21,
+  `/api/report` со старым токеном = **401**, `verify_kit` снова PASS 20/20.
+- `verify_kit.py` и `promote_profiles.ps1` переведены на динамическое число
+  слотов (папки `clientN`), иначе `add` ломал приёмку.
+- Секреты `artifacts\kit-tokens.json`, `artifacts\tg-secrets.json` убраны из git
+  и добавлены в `.gitignore` (значения не менялись — сверено с HEAD).
+- Хвост: MTProto `USERS` для нового клиента публикует `sync` (этап 3.1);
+  `add` без `--skip-promote` пересобирает раздачу через `promote_profiles.ps1`.
+- VERSION = 3.0.0, тег `kiberkit-3.0.0`. Сайт пока отдаёт 2.8.1 (кит не менялся),
+  публикация — при следующей клиентской правке.
+
 ## Следующий шаг
 
 - **OpenCode:** system proxy не работает; CLI поддерживает `HTTPS_PROXY`.

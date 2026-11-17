@@ -1,7 +1,8 @@
 # HANDOFF — КИБЕРПОРТАЛ // X
 
 Дата: 18.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`,
-hub `kiberportal/main`). Версия кита: **2.8.1**.
+hub `kiberportal/main`). Версия кита: **3.0.0** (реестр клиентов и CLI; сайт
+пока отдаёт 2.8.1 — кит не менялся).
 
 Это первое, что читать в новой сессии. Журнал — `PROGRESS.md`, план автоматизации —
 `docs\AUTOMATION-PLAN.md`, инструкция клиента — `docs\CLIENT-GUIDE-RU.md`.
@@ -26,6 +27,8 @@ hub `kiberportal/main`). Версия кита: **2.8.1**.
 | Файл | Роль |
 |---|---|
 | `rules\base.yaml` | единственный источник правил (372) |
+| `tools\clients.py` | реестр клиентов: `import/list/add/show/revoke/rotate/export` |
+| `data\clients.json` | реестр доступа (gitignore): ключи WG, токен, MTProto-секрет |
 | `tools\build_profiles.py` | staging-сборка `build\profiles` (`--write`, `--verify`) |
 | `tools\promote_profiles.ps1` | бэкап → проверка → пересборка раздачи; автооткат |
 | `tools\rollback_profiles.ps1` | откат профилей |
@@ -63,18 +66,18 @@ powershell -File tools\publish_release.ps1    # выложить новую ве
 Правка правил: только `rules\base.yaml` (в начало списка). Версия: `VERSION` +
 `CHANGELOG.md`, затем тег `kiberkit-X.Y.Z` и пуш в hub.
 
-## 5. Следующий этап: 3.x — автоматизация учёта профилей
+## 5. Следующий этап: 3.1 — sync и stats
 
-Полный план — `docs\AUTOMATION-PLAN.md`. Кратко:
+Этап **3.0 закрыт** (тег `kiberkit-3.0.0`): `tools\clients.py` + `data\clients.json`,
+приёмка на слоте 23 (`add` → пиры 22, API 200; `revoke` → пиры 21, токен 401).
+Полный план — `docs\AUTOMATION-PLAN.md`. Дальше:
 
-1. **3.0** `tools\clients.py` + реестр `data\clients.json` (gitignore):
-   `list/add/show/revoke/rotate/export`.
-2. **3.1** `sync` (WG-пиры, токены, MTProto USERS) + `stats`
+1. **3.1** `sync` (WG-пиры, токены, MTProto USERS) + `stats`
    (`awg show wg0 dump` + отчёты → last_seen, traffic_mb, версия кита).
-3. **3.2** персональные ссылки `/p/<token>/clientN.zip` (профили больше не
+2. **3.2** персональные ссылки `/p/<token>/clientN.zip` (профили больше не
    отправлять руками).
-4. **3.3** `/admin` под basic-auth.
-5. **3.4** `issue` — одна команда выдаёт клиента и готовое сообщение.
+3. **3.3** `/admin` под basic-auth.
+4. **3.4** `issue` — одна команда выдаёт клиента и готовое сообщение.
 
 Порядок строгий, каждый этап с тегом и приёмкой.
 

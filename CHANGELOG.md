@@ -4,6 +4,32 @@
 Тег = принятое состояние. Details — `PROGRESS.md`, `docs\TG-PROXY.md`,
 `docs\PORTABLE-FIELD-PLAN.md`.
 
+## 3.0.0 — 18.11.2026 (реестр клиентов и CLI)
+
+- `tools\clients.py` — единый реестр доступа, stdlib: `import`, `list`, `add`,
+  `show`, `revoke`, `rotate`, `export`. Меняющие команды по умолчанию `--dry-run`,
+  применение — `--apply`.
+- Реестр `data\clients.json` (gitignore): ключи WG, токен отчётов, MTProto-секрет,
+  статус, `issued_at`, `kit_version`. Миграция из `kiberkit\configs`,
+  `artifacts\kit-tokens.json`, `artifacts\tg-secrets.json`: 20 клиентов, ключи
+  сверены с `tools\.clients_state.json`.
+- `add` — пир на VPS (`/opt/add_wg_client_nopsk.sh`), профиль из шаблона
+  (ip + private-key), `token.txt`, `mtproto.txt`, запись в реестр и кэши,
+  загрузка `/opt/kit-tokens.json`; откат пира при ошибке.
+- `revoke` — пир live + `wg0.conf` (с бэкапом), токен из `/opt/kit-tokens.json`,
+  папка конфига в `data\revoked\`, zip из раздачи; проверка `--verify` = 401.
+- `rotate --token|--tg`, `export` (zip + `CLIENTS.md`).
+- `verify_kit.py` и `promote_profiles.ps1` больше не привязаны к 20 клиентам:
+  слоты берутся из папок `clientN`.
+- Секреты убраны из git (`git rm --cached`) и добавлены в `.gitignore`:
+  `artifacts\kit-tokens.json`, `artifacts\tg-secrets.json`,
+  `artifacts\mtproto_config*.py`, `artifacts\inbox\`, staging `build\`
+  (в `build\profiles\clientN` лежали приватные ключи клиентов). Значения
+  токенов и секретов не менялись — сверено с HEAD.
+- Приёмка на свободном слоте 23: `add` → пиры 22, `/api/report` 200,
+  профиль открывается (ip 10.8.2.23/24, 372 правила, уникальный ключ),
+  `verify_kit` PASS 21/21; `revoke` → пиры 21, токен 401, PASS 20/20.
+
 ## 2.8.1 — 18.11.2026 (логотип по образцу, правка текста)
 
 - Логотип перерисован **по присланной картинке**: круглый фиолетовый кит,

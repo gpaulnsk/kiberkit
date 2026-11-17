@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """verify_kit.py - acceptance checks for the 20 client kit profiles.
 
-Checks per client (kiberkit/configs/clientN, N=3..22):
+Checks per client (kiberkit/configs/clientN, every clientN folder):
   * one profile yaml + shared_preferences.json, valid YAML, mixed-port 7890, mode rule
   * WireGuard proxy: type wireguard, ip 10.8.2.N/24, no preshared-key anywhere
   * Xray fallback proxy: vless named Xray_REALITY_(N-2)
@@ -17,6 +17,7 @@ import hashlib
 import zipfile
 import io
 import os
+import re
 import sys
 
 import yaml
@@ -24,7 +25,19 @@ import yaml
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIGS = os.path.join(ROOT, "kiberkit", "configs")
 DIST = os.path.join(ROOT, "kiberkit-client-distr", "client-profiles")
-SLOTS = range(3, 23)
+MIN_CLIENTS = 20
+
+
+def slots():
+    """Slots = clientN folders in kiberkit/configs (registry-driven)."""
+    if not os.path.isdir(CONFIGS):
+        return []
+    found = []
+    for name in os.listdir(CONFIGS):
+        m = re.fullmatch(r"client(\d+)", name)
+        if m and os.path.isdir(os.path.join(CONFIGS, name)):
+            found.append(int(m.group(1)))
+    return sorted(found)
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
@@ -43,7 +56,10 @@ def main():
     errors = []
     keys = {}
     rows = []
-    for n in SLOTS:
+    slots_ = slots()
+    if len(slots_) < MIN_CLIENTS:
+        errors.append("only %d client folders, expected at least %d" % (len(slots_), MIN_CLIENTS))
+    for n in slots_:
         name = "client%d" % n
         folder = os.path.join(CONFIGS, name)
         if not os.path.isdir(folder):
@@ -133,7 +149,7 @@ def main():
 
         rows.append((name, wg["name"], len(rules), dist_ok))
 
-    print("clients checked: %d/20" % len(rows))
+    print("clients checked: %d/%d" % (len(rows), len(slots_)))
     for name, wgn, nrules, dist_ok in rows:
         print("  %-9s wg=%s rules=%d dist=%s" % (name, wgn, nrules, dist_ok))
     if errors:
