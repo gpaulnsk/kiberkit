@@ -5,7 +5,16 @@
 
 ## Как продолжить работу
 
-> **Статус 31.10.2026:** 20 клиентов готовы — WireGuard-слоты 3–22
+> **Статус 18.11.2026:** киберкит **2.1.0+r372** — правила в `rules\base.yaml`,
+> сборка через `tools\build_profiles.py` (staging), применение через
+> `tools\promote_profiles.ps1` (бэкап + автo-откат), полевой комплект —
+> `tools\field\make_field_kit.ps1` + `docs\FIELD-CYCLE.md`. Проверки:
+> `verify_kit.py` = PASS 20/20 (372 правила), `build_profiles.py --verify` = 0 проблем.
+> Telegram: свой MTProto-прокси на VPS (2443/2053/10443, fake-TLS) — `docs\TG-PROXY.md`.
+> Раздача: `kiberkit-client-distr\` (кит + 20 профилей). Теги:
+> `kiberkit-2.0.0-r372-baseline`, `kiberkit-2.1.0-r372-portable`.
+>
+> **Статус 31.10.2026 (архив):** 20 клиентов готовы — WireGuard-слоты 3–22
 > (`kiberkit\configs\client3..client22`) и Xray 1–20 (`client-configs\client1..20`).
 > Сервер: 20 пиров live без PSK, `xray-reality` перезапущен с 20 UUID.
 > Проверки: `python tools\provision_clients.py --verify-only` = PASS

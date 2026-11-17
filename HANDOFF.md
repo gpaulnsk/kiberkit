@@ -1,10 +1,38 @@
 # HANDOFF — КИБЕРПОРТАЛ // X (новая сессия)
 
-Дата: 31.10.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`).
+Дата: 18.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`).
 Этот файл — первое, что нужно прочитать в новой сессии. Полный журнал —
 `PROGRESS.md`, исторический контекст — `SESSION_STATE.md`, правила — `AGENTS.md`.
 
-## 0. ОБНОВЛЕНИЕ 15.11 — rutracker.org через VPS
+## 0. ОБНОВЛЕНИЕ 18.11 — киберкит 2.1.0+r372 (полу-переносимая платформа)
+
+- **Версия:** `VERSION` = `2.1.0+r372`, теги в hub:
+  `kiberkit-2.0.0-r372-baseline` (до работ) и `kiberkit-2.1.0-r372-portable`.
+- **Правила отделены от ключей:** `rules\base.yaml` (372 правила, в git) —
+  единственный источник; `tools\build_profiles.py` собирает профили в staging
+  `build\profiles\`; живые конфиги меняет только `tools\promote_profiles.ps1`
+  (бэкап → проверка → пересборка раздачи → при сбое автo-откат).
+  Ручной откат — `tools\rollback_profiles.ps1`.
+- **Полевой комплект:** `tools\field\make_field_kit.ps1 -Client N -Out E:\kiber-field`
+  → 146 МБ (проект на ветке `field/clientN-<дата>`, кит с ОДНИМ профилем, правила,
+  скрипты). В поле: `field.ps1` (admin) → правка `rules\base.yaml` →
+  `build_profiles.py --write` → `promote_profiles.ps1`; `collect.ps1` пишет
+  `reports\field-<host>-<дата>.zip`; `bring_back.ps1` коммитит ветку и пушит в
+  исходный репозиторий (или `-Offline` → `patches\*.patch`), `-Clean` чистит флешку.
+  Инструкция — `docs\FIELD-CYCLE.md`, план и будущие версии — `docs\PORTABLE-FIELD-PLAN.md`.
+- **Проверки 18.11:** `python tools\verify_kit.py` = PASS 20/20 (372 правила),
+  `python tools\build_profiles.py --verify` = 20 built, 0 problems,
+  promote/rollback прогнаны (PASS + автo-откат), комплект собран (146.3 МБ),
+  collect → zip 6 КБ, офлайн-патч 550 Б.
+- **Telegram:** свой MTProto-прокси на VPS, порты **2443 / 2053 / 10443**
+  (fake-TLS `www.microsoft.com`, `PREFER_IPV6=False`, `USE_MIDDLE_PROXY=True`),
+  в Telegram включено автопереключение (идёт по кругу, по порядку списка).
+  Документация — `docs\TG-PROXY.md`; статус/переключение —
+  `tools\tg-proxy\tg-proxy.ps1 status|vps|ws`.
+- **Раздача:** `kiberkit-client-distr\kiberkit-distr\kiberkit-<дата>.zip` +
+  `client-profiles\clientN.zip` (20 шт.), 72.4 МБ.
+
+## 0.0 ОБНОВЛЕНИЕ 15.11 — rutracker.org через VPS
 
 - Правило `DOMAIN-SUFFIX,rutracker.org,ChatGPT-Швеция` нанесено в 22 профиля
   (20 kit + owner + установленный), бэкапы `settings-backup-3110\rutracker-pre-patch\`.
