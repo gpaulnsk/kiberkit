@@ -430,6 +430,26 @@ python tools\test_xray_client.py
 - Локальный прогон цикла: комплект собран (146.3 МБ, kit=client3), collect дал zip
   6 КБ, правка правил закоммичена, офлайн-патч 550 Б создан.
 
+## Итог этапа 2.8.1 (18.11) и план 3.x
+
+- Кит: **2.8.1**, 372 правила, только WireGuard (Xray удалён), сайт
+  `https://kiberkit.duckdns.org` (страница с логотипом, `/latest/`, `/archive/`).
+- Запуск: `Start.cmd` → `Start-All.ps1` (UAC, автопроверка обновления, диалог
+  автозапуска кнопками, старт, `READY`).
+- Обновление: `update-kit.ps1` (sha256, бэкап, `-Rollback`, профиль не трогает).
+- Отчёты: `analyzer.ps1 -Send` → `POST /api/report` (токены, лимиты) →
+  `/opt/kit-inbox` → `tools\ingest_reports.py` → `rule-proposals.md`.
+- Telegram: mtprotoproxy 2443/2053/10443, fake-TLS, middle-proxy, 21 пользователь,
+  `mtproto.txt` в профиле, `tg-proxy.ps1` в ките.
+- Проверки: `verify_kit` PASS 20/20, `build_profiles --verify` 0 problems,
+  сайт отдаёт 2.8.1, API 401 на чужой токен, Telegram 3 службы active.
+- Следующий этап — **3.x: автоматизация учёта профилей**
+  (`docs\AUTOMATION-PLAN.md`): реестр `data\clients.json`, `tools\clients.py`
+  (`list/add/revoke/rotate/sync/stats/export`), персональные ссылки на профиль,
+  админка, `issue` под ключ.
+- Handoff для новой сессии переписан: `HANDOFF.md` (состояние, файлы, проверки,
+  команды, грабли, хвосты).
+
 ## Следующий шаг
 
 - **OpenCode:** system proxy не работает; CLI поддерживает `HTTPS_PROXY`.
