@@ -7,7 +7,7 @@
 | **2.0.0** | baseline | 20 клиентов, 372 правила, раздача `kiberkit-client-distr`, тег `kiberkit-2.0.0-r372-baseline` | ✅ |
 | **2.1.0** | полу-переносимая платформа | `rules/base.yaml`, `build_profiles.py`, `promote_profiles.ps1` + откат, `opencode.json`, `tools/field/*`, `docs/FIELD-CYCLE.md`, `docs/FIELD-GUIDE-RU.md`, `preflight.ps1`, `make_remote_pack.ps1`, тег `kiberkit-2.1.0-r372-portable` | ✅ |
 | **2.2.0** | анализатор у клиента | `kiberkit/analyzer.ps1` (три маршрута, вердикты, `report-*.json`), включён в архив кита + `VERSION` внутри | ✅ |
-| **2.3.0** | сайт раздачи | DuckDNS-домен, Caddy на VPS (80 + 9443), `latest.json`, `publish_release.ps1`, токен-ссылки на профили, `prev/` для отката | ⏳ |
+| **2.3.0** | сайт раздачи | домен `kiberkit.duckdns.org`, Caddy на VPS (80/443, LE), `/latest.json`, `releases/<ver>/`, `publish_release.ps1` | ✅ |
 | **2.4.0** | обновление у клиента | `update-kit.ps1` (скачать, sha256, заменить программу и правила, профиль сохранить), `-Rollback` | ⏳ |
 | **2.5.0** | приём отчётов | `POST /api/report` с токеном, `/opt/kit-inbox`, `tools/ingest_reports.py` → предложения правил | ⏳ |
 | 2.6.0 | Telegram в ките | переключатель `tg-proxy` в комплекте, авто-переключение, персональные MTProto-секреты, две `tg://`-ссылки в раздаче | 💤 (план 13) |

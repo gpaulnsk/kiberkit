@@ -4,6 +4,23 @@
 Тег = принятое состояние. Details — `PROGRESS.md`, `docs\TG-PROXY.md`,
 `docs\PORTABLE-FIELD-PLAN.md`.
 
+## 2.3.0+r372 — 18.11.2026 (сайт раздачи)
+
+Тег: `kiberkit-2.3.0-r372-site`.
+
+- Домен: **`kiberkit.duckdns.org`** → `46.226.165.226` (DuckDNS, токен в
+  `SECRETS.local.md`).
+- VPS: **Caddy 2.6.2** (пакет Ubuntu), автозапуск, каталог `/var/www/kit`,
+  HTTPS через Let's Encrypt (HTTP-01 на 80). 443 освобождён: контейнеры
+  `amnezia-xray` и `xray-reality` остановлены и сняты с автозапуска.
+- Структура сайта: `/latest.json` + `/releases/<version>/kiberkit-<version>.zip`
+  + `/releases/<version>/profiles/clientN.zip` + `SHA256SUMS`.
+- `tools\publish_release.ps1` — сборка раздачи, манифест с sha256, загрузка по
+  scp, проверка через HTTPS (`PUBLISH OK`).
+- Проверено с клиента: `https://kiberkit.duckdns.org/health.txt` = 200,
+  архив 70.8 МБ отдаётся (200, Content-Length), sha256 совпадает с манифестом.
+- Скрипты: `tools\vps\setup_caddy.sh`, `tools\vps\Caddyfile`.
+
 ## 2.2.1+r372 — 18.11.2026 (Xray убран)
 
 Тег: `kiberkit-2.2.1-r372-no-xray`.
