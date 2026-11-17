@@ -415,6 +415,21 @@ python tools\test_xray_client.py
   VPS/ws, авто-переключение, персональные секреты и учёт трафика, две ссылки
   в `clientN.zip`.
 
+## Платформа 2.1.0 (18.11) — правила отделены, полевой комплект
+
+- `rules\base.yaml` (372 правила) — единственный источник; профили собираются
+  `tools\build_profiles.py` в staging `build\profiles\`, живые конфиги не трогаются.
+- `tools\promote_profiles.ps1`: бэкап → копирование → проверка (`--no-dist`) →
+  пересборка раздачи → полная проверка; при провале автo-откат (проверено).
+- `tools\rollback_profiles.ps1` — ручной откат.
+- `opencode.json` — проектный конфиг для чужой машины.
+- `tools\field\`: `make_field_kit.ps1` (комплект 146 МБ на флешку),
+  `collect.ps1` (zip-диагностика), `bring_back.ps1` (коммит ветки + push/патч, `-Clean`).
+- `docs\FIELD-CYCLE.md` — инструкция цикла; `docs\PORTABLE-FIELD-PLAN.md` — план.
+- Теги: `kiberkit-2.0.0-r372-baseline` (до работ), `kiberkit-2.1.0-r372-portable`.
+- Локальный прогон цикла: комплект собран (146.3 МБ, kit=client3), collect дал zip
+  6 КБ, правка правил закоммичена, офлайн-патч 550 Б создан.
+
 ## Следующий шаг
 
 - **OpenCode:** system proxy не работает; CLI поддерживает `HTTPS_PROXY`.
