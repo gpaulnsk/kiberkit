@@ -3,7 +3,7 @@
     "version":  "2.7.3",
     "rules":  372,
     "rules_sha256":  "BFDFA23B5BF7B2F8E666737D21132A5D6D76D12F375ED343D6053C6CEF30AE74",
-    "published_at":  "2026-11-17T21:29:09.3887282Z",
+    "published_at":  "2026-11-17T21:29:56.8759506Z",
     "guide":  "https://kiberkit.duckdns.org/guide.md",
     "kit":  {
                 "url":  "https://kiberkit.duckdns.org/latest/kiberkit-2.7.3.zip",
