@@ -1,0 +1,149 @@
+# update-kit.ps1 - update the kiberkit from kiberkit.duckdns.org.
+#
+# What it does:
+#   1. reads latest.json from the site;
+#   2. compares with the local VERSION;
+#   3. downloads the kit archive, verifies sha256;
+#   4. backs up the current program, scripts and configs;
+#   5. replaces program + scripts + rules, KEEPING configs\clientN (client keys);
+#   6. starts the kit and waits for 127.0.0.1:7890;
+#   7. on any failure - restores the backup.
+#
+# Usage:
+#   powershell -File update-kit.ps1              # update if newer
+#   powershell -File update-kit.ps1 -Check       # only compare versions
+#   powershell -File update-kit.ps1 -Force       # reinstall the same version
+#   powershell -File update-kit.ps1 -Rollback    # restore the last backup
+# ASCII only (PowerShell 5.1).
+
+param(
+    [string]$Server = 'https://kiberkit.duckdns.org',
+    [string]$KitDir = $PSScriptRoot,
+    [switch]$Check,
+    [switch]$Force,
+    [switch]$Rollback,
+    [switch]$DryRun
+)
+
+$ErrorActionPreference = 'Stop'
+function Say($m) { Write-Host $m }
+
+$backupRoot = Join-Path $env:TEMP 'kiberkit-backups'
+New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
+
+function Get-LocalVersion {
+    foreach ($f in @((Join-Path $KitDir 'VERSION'), (Join-Path (Split-Path $KitDir -Parent) 'VERSION'))) {
+        if (Test-Path $f) { return (Get-Content $f -TotalCount 1).Trim() }
+    }
+    return ''
+}
+
+function Stop-Kit {
+    Get-Process KiberportalX, KiberportalXCore -ErrorAction SilentlyContinue | Stop-Process -Force
+    Start-Sleep -Seconds 2
+}
+
+function Start-Kit {
+    $start = Join-Path $KitDir 'Start.bat'
+    if (-not (Test-Path $start)) { throw "Start.bat not found in $KitDir" }
+    Start-Process -FilePath $start -WorkingDirectory $KitDir
+    for ($i = 0; $i -lt 45; $i++) {
+        if (Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue) { return $true }
+        Start-Sleep -Seconds 2
+    }
+    return $false
+}
+
+if ($Rollback) {
+    $last = Get-ChildItem $backupRoot -Directory | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if (-not $last) { throw 'no backups found' }
+    Say ("restoring backup: {0}" -f $last.FullName)
+    Stop-Kit
+    $cfgBackup = Join-Path $last.FullName 'configs'
+    Get-ChildItem $KitDir -Force | Where-Object { $_.Name -ne 'configs' } | Remove-Item -Recurse -Force
+    Copy-Item (Join-Path $last.FullName 'program\*') -Destination $KitDir -Recurse -Force
+    if (Test-Path $cfgBackup) {
+        Get-ChildItem (Join-Path $KitDir 'configs') -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+        Copy-Item (Join-Path $cfgBackup '*') -Destination (Join-Path $KitDir 'configs') -Recurse -Force
+    }
+    Say ("rolled back to {0}" -f (Get-LocalVersion))
+    $ok = Start-Kit
+    Say ("kit started: {0}" -f $ok)
+    exit 0
+}
+
+$local = Get-LocalVersion
+Say ("local version: {0}" -f $(if ($local) { $local } else { 'unknown' }))
+
+$resp = Invoke-WebRequest -Uri ($Server.TrimEnd('/') + '/latest.json') -UseBasicParsing -TimeoutSec 30
+$json = $resp.Content.TrimStart([char]0xFEFF, [char]0x20, [char]0x0A, [char]0x0D)
+$manifest = $json | ConvertFrom-Json
+Say ("site version : {0} ({1} rules)" -f $manifest.version, $manifest.rules)
+
+if (-not $Check -and -not $Force -and $local -eq $manifest.version) {
+    Say 'already up to date'
+    exit 0
+}
+if ($Check) {
+    if ($local -eq $manifest.version) { Say 'up to date' } else { Say 'update available' }
+    exit 0
+}
+
+$tmp = Join-Path $env:TEMP ('kit-update-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+$zip = Join-Path $tmp 'kit.zip'
+
+Say ("downloading {0} ({1:N1} MB)..." -f $manifest.kit.url, ($manifest.kit.size / 1MB))
+Invoke-WebRequest -Uri $manifest.kit.url -OutFile $zip -TimeoutSec 300
+
+$hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+if ($hash -ne $manifest.kit.sha256) { throw ("sha256 mismatch: {0} != {1}" -f $hash, $manifest.kit.sha256) }
+Say 'sha256 ok'
+
+if ($DryRun) {
+    Say 'DRY RUN: download and checksum verified, nothing changed'
+    Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    exit 0
+}
+
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$backup = Join-Path $backupRoot ("before-" + $stamp)
+New-Item -ItemType Directory -Path (Join-Path $backup 'program') -Force | Out-Null
+Get-ChildItem $KitDir -Force | Where-Object { $_.Name -ne 'configs' } |
+    Copy-Item -Destination (Join-Path $backup 'program') -Recurse -Force
+if (Test-Path (Join-Path $KitDir 'configs')) {
+    Copy-Item (Join-Path $KitDir 'configs') -Destination $backup -Recurse -Force
+}
+Say ("backup: {0}" -f $backup)
+
+try {
+    Expand-Archive -Path $zip -DestinationPath $tmp -Force
+    Stop-Kit
+    foreach ($item in 'KiberportalX', 'Start.bat', 'Install-Autostart.bat', 'update.bat',
+                      'Uninstall.bat', 'uninstall.ps1', 'README.md', 'analyzer.ps1', 'VERSION') {
+        $src = Join-Path $tmp $item
+        if (-not (Test-Path $src)) { continue }
+        $dst = Join-Path $KitDir $item
+        if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
+        Copy-Item $src -Destination $dst -Recurse -Force
+    }
+    # configs are kept as-is; only the instruction file may come from the archive
+    Say ("updated to {0}" -f (Get-LocalVersion))
+
+    $ok = Start-Kit
+    Say ("kit started: {0}" -f $ok)
+    if (-not $ok) { throw 'kit did not start (port 7890)' }
+    Say 'UPDATE OK'
+    exit 0
+}
+catch {
+    Say ("FAILED: {0}; restoring backup" -f $_.Exception.Message)
+    Stop-Kit
+    Get-ChildItem $KitDir -Force | Where-Object { $_.Name -ne 'configs' } | Remove-Item -Recurse -Force
+    Copy-Item (Join-Path $backup 'program\*') -Destination $KitDir -Recurse -Force
+    Say ("restored {0}" -f (Get-LocalVersion))
+    exit 1
+}
+finally {
+    Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+}

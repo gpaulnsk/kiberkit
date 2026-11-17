@@ -81,6 +81,10 @@ $manifest = [ordered]@{
     profiles = $profMap
 }
 ($manifest | ConvertTo-Json -Depth 5) | Set-Content (Join-Path $stage 'latest.json') -Encoding utf8
+# rewrite without BOM: older clients parse the manifest with PS 5.1
+$manifestPath = Join-Path $stage 'latest.json'
+$text = [IO.File]::ReadAllText($manifestPath)
+[IO.File]::WriteAllText($manifestPath, $text, (New-Object Text.UTF8Encoding($false)))
 
 Write-Host ("publishing {0} ({1} rules) to {2}" -f $ver, $rules, $Domain)
 & ssh -T root@$Vps "mkdir -p $RemoteDir/releases/$short" | Out-Null

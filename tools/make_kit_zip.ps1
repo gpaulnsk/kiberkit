@@ -28,7 +28,7 @@ $base = Join-Path $stage 'kiberkit'
 New-Item -ItemType Directory -Path $base -Force | Out-Null
 
 Copy-Item (Join-Path $kit 'KiberportalX') -Destination $base -Recurse
-foreach ($f in 'Start.bat', 'Install-Autostart.bat', 'update.bat', 'Uninstall.bat', 'uninstall.ps1', 'README.md', 'analyzer.ps1') {
+foreach ($f in 'Start.bat', 'Install-Autostart.bat', 'update.bat', 'Uninstall.bat', 'uninstall.ps1', 'README.md', 'analyzer.ps1', 'update-kit.ps1') {
     $src = Join-Path $kit $f
     if (Test-Path $src) { Copy-Item $src -Destination $base }
 }
