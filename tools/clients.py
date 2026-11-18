@@ -15,8 +15,12 @@ Legacy-кэши artifacts/kit-tokens.json и artifacts/tg-secrets.json держ�
   revoke   отзыв: пир удалён, токен -> 401, профиль убран из раздачи
   rotate   перевыпуск токена (--token) или MTProto-секрета (--tg)
   export   архивы clientN.zip + CLIENTS.md
+  sync     привести VPS к реестру: WG-пиры, токены, USERS MTProto (3.1)
+  stats    учёт: awg dump + отчёты -> last_seen, трафик, версия кита (3.1)
 
 Меняющие команды по умолчанию работают как --dry-run; применение: --apply.
+Исключение: stats пишет только локальный реестр и по умолчанию применяется
+(предпросмотр: stats --dry-run).
 Секреты в выводе маскируются; полностью - только show --reveal.
 
 Только stdlib. SSH/scp берутся из PATH (ключ уже настроен).
@@ -49,8 +53,16 @@ WG_CONF = "/opt/amnezia/wg0.conf"
 TOKENS_REMOTE = "/opt/kit-tokens.json"
 ADD_SCRIPT = "/opt/add_wg_client_nopsk.sh"
 PEER_CMD = "docker exec amnezia-wg awg show wg0"
+INBOX = "/opt/kit-inbox"
+DORMANT_DAYS = 30
 
 PORTS = [2443, 2053, 10443]
+MT_DIRS = {2443: "/opt/mtproto/config.py",
+           2053: "/opt/mtproto-2053/config.py",
+           10443: "/opt/mtproto-10443/config.py"}
+MT_SERVICES = {2443: "mtprotoproxy",
+               2053: "mtprotoproxy-2053",
+               10443: "mtprotoproxy-10443"}
 TLS_DOMAIN = "www.microsoft.com"
 WG_SERVER = "46.226.165.226"
 WG_PORT = 51821
@@ -321,6 +333,120 @@ def upload_tokens(reg: dict) -> None:
     scp_up(TOKENS, TOKENS_REMOTE)
 
 
+# ---------------------------------------------------------------- VPS: состояние
+
+def parse_wg_conf(text: str) -> list[dict]:
+    """Пиры из wg0.conf: pubkey + слот из AllowedIPs 10.8.2.N/32."""
+    peers = []
+    for chunk in (text or "").split("[Peer]")[1:]:
+        pub = re.search(r"^\s*PublicKey\s*=\s*(\S+)\s*$", chunk, re.M)
+        ips = re.search(r"^\s*AllowedIPs\s*=\s*([^\n#]+)", chunk, re.M)
+        if not pub:
+            continue
+        slot = None
+        if ips:
+            m = re.search(r"10\.8\.2\.(\d+)/32", ips.group(1))
+            if m:
+                slot = int(m.group(1))
+        peers.append({"pub": pub.group(1), "slot": slot})
+    return peers
+
+
+def parse_dump(text: str) -> dict[str, dict]:
+    """awg show wg0 dump: pubkey -> endpoint/handshake/rx/tx/слот."""
+    peers = {}
+    for line in (text or "").splitlines()[1:]:
+        f = line.split("\t")
+        if len(f) < 8:
+            continue
+        try:
+            handshake, rx, tx = int(f[4]), int(f[5]), int(f[6])
+        except ValueError:
+            continue
+        m = re.search(r"10\.8\.2\.(\d+)/32", f[3])
+        peers[f[0]] = {
+            "pub": f[0],
+            "endpoint": "" if f[2] in ("(none)", "") else f[2],
+            "handshake": handshake,
+            "rx": rx,
+            "tx": tx,
+            "slot": int(m.group(1)) if m else None,
+        }
+    return peers
+
+
+def read_remote_text(path: str) -> str:
+    res = ssh("cat %s 2>/dev/null || true" % path)
+    return (res.stdout or "") if res.returncode == 0 else ""
+
+
+def read_remote_json(path: str) -> dict:
+    try:
+        data = json.loads(read_remote_text(path) or "{}")
+        return data if isinstance(data, dict) else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def remote_reports(limit: int = 90) -> dict[str, dict]:
+    """Новейший отчёт на клиента: {client_id: {version, at, file}}."""
+    cmd = ('cd %s 2>/dev/null || exit 0; for f in $(ls -1t 2>/dev/null | head -%d); do '
+           "printf '== %%s\\n' \"$f\"; "
+           "grep -o '\"version\"[[:space:]]*:[[:space:]]*\"[^\"]*\"' \"$f\" | head -1; done"
+           % (INBOX, limit))
+    res = ssh(cmd)
+    out: dict[str, dict] = {}
+    current = None
+    for line in (res.stdout or "").splitlines():
+        line = line.strip()
+        if line.startswith("== "):
+            current = line[3:].strip()
+            continue
+        if not current:
+            continue
+        m = re.search(r'"version"\s*:\s*"([^"]*)"', line)
+        if not m:
+            continue
+        fname = current
+        current = None
+        fm = re.fullmatch(r"(client\d+)-(\d{8})-(\d{6})\.json", fname)
+        if not fm:
+            continue
+        try:
+            at = datetime.strptime(fm.group(2) + fm.group(3), "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc)
+        except ValueError:
+            at = None
+        cid = fm.group(1)
+        prev = out.get(cid)
+        if prev is None or (at and prev.get("at") and at > prev["at"]):
+            out[cid] = {"version": m.group(1), "at": at, "file": fname}
+    return out
+
+
+def mt_users(reg: dict, remote_text: str) -> list[tuple[str, str]]:
+    """USERS: чужие записи с VPS (владелец) + активные клиенты реестра."""
+    active = sorted((c["id"], c.get("tg_secret") or "") for c in reg["clients"]
+                    if c.get("status") != "revoked" and c.get("tg_secret"))
+    names = {k for k, _ in active}
+    foreign: list[tuple[str, str]] = []
+    for key, val in re.findall(r'"([^"]+)"\s*:\s*"([0-9a-f]{32})"', remote_text or ""):
+        if key in names or re.fullmatch(r"client\d+", key):
+            continue
+        if (key, val) not in foreign:
+            foreign.append((key, val))
+    return foreign + active
+
+
+def mt_config(port: int, users: list[tuple[str, str]]) -> str:
+    body = ",\n".join('    "%s": "%s"' % (k, v) for k, v in users)
+    return ("PORT = %d\n"
+            "USERS = {\n%s\n}\n"
+            "PREFER_IPV6 = False\n"
+            "USE_MIDDLE_PROXY = True\n"
+            "VERBOSE = False\n"
+            'TLS_DOMAIN = "%s"\n' % (port, body, TLS_DOMAIN))
+
+
 # ---------------------------------------------------------------- пакеты
 
 def zip_client(client_id: str) -> Path:
@@ -457,7 +583,10 @@ def cmd_list(args) -> int:
         print("(реестр ещё не создан - данные из источников; "
               "python tools\\clients.py import --apply)")
     items = [c for c in reg["clients"] if args.all or c.get("status") != "revoked"]
-    items.sort(key=lambda c: c["slot"])
+    if args.by_seen:
+        items.sort(key=lambda c: (bool(c.get("last_seen")), c.get("last_seen") or ""))
+    else:
+        items.sort(key=lambda c: c["slot"])
     print("слот  id        имя                статус   кит    last_seen             МБ   WG IP")
     for c in items:
         print("%-5s %-9s %-18s %-8s %-6s %-21s %-4s %s" % (
@@ -795,8 +924,192 @@ def cmd_export(args) -> int:
     return 0
 
 
-# ---------------------------------------------------------------- CLI
+# ---------------------------------------------------------------- 3.1 sync/stats
 
+def cmd_sync(args) -> int:
+    reg, _ = load(require_file=True)
+    active = [c for c in reg["clients"] if c.get("status") != "revoked"]
+    by_pub = {}
+    for c in active:
+        pub = (c.get("wg") or {}).get("public_key") or ""
+        if pub:
+            by_pub[pub] = c
+    no_pub = [c for c in active if not ((c.get("wg") or {}).get("public_key"))]
+    apply = args.apply and not args.dry_run
+    print("%s: сверка VPS с реестром (%d активных)"
+          % ("ПРИМЕНЯЮ" if apply else "ПЛАН (dry-run)", len(active)))
+    if no_pub:
+        print("  ! без public key: %s (пересоздайте через add/import)"
+              % ", ".join(c["id"] for c in no_pub))
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    tmp = DATA / "tmp" / ("wg0-sync-%s.conf" % stamp)
+    scp_down(WG_CONF, tmp)
+    conf_text = tmp.read_text(encoding="utf-8")
+    conf_peers = parse_wg_conf(conf_text)
+    conf_pubs = {p["pub"] for p in conf_peers}
+    live = parse_dump(ssh(PEER_CMD + " dump").stdout)
+
+    missing_conf = [c for c in active if (c.get("wg") or {}).get("public_key")
+                    and c["wg"]["public_key"] not in conf_pubs]
+    need_live = [c for c in active if (c.get("wg") or {}).get("public_key")
+                 and c["wg"]["public_key"] not in live]
+    orphans = {}
+    for p in conf_peers + list(live.values()):
+        if p.get("slot") and p["slot"] != 1 and p["pub"] not in by_pub:
+            orphans[p["pub"]] = p
+
+    print("  WG: пиров в %s = %d, live = %d, в реестре = %d"
+          % (WG_CONF, len(conf_peers), len(live), len(by_pub)))
+    for c in missing_conf:
+        print("    + в конфиг: %s (10.8.2.%d)" % (c["id"], c["slot"]))
+    for c in need_live:
+        print("    + live:     %s (10.8.2.%d)" % (c["id"], c["slot"]))
+    for p in orphans.values():
+        print("    - лишний:   слот %s (%s)%s"
+              % (p.get("slot"), mask(p["pub"], 6),
+                 "" if args.prune else " [для удаления: --prune]"))
+    if not (missing_conf or need_live or orphans):
+        print("    синхронно")
+
+    if apply and missing_conf:
+        ssh("cp -p %s %s.bak-%s" % (WG_CONF, WG_CONF, stamp), check=True)
+        add_text = "".join(
+            "\n[Peer]\n# %s (sync %s)\nPublicKey = %s\nAllowedIPs = 10.8.2.%d/32\n"
+            % (c["id"], stamp, c["wg"]["public_key"], c["slot"]) for c in missing_conf)
+        tmp.write_text(conf_text.rstrip("\n") + "\n" + add_text,
+                       encoding="utf-8", newline="")
+        scp_up(tmp, WG_CONF)
+        print("  VPS: дописано в %s: %d (бэкап .bak-%s)"
+              % (WG_CONF, len(missing_conf), stamp))
+
+    if apply:
+        for c in need_live:
+            res = ssh("docker exec amnezia-wg awg set wg0 peer %s allowed-ips 10.8.2.%d/32"
+                      % (c["wg"]["public_key"], c["slot"]))
+            if res.returncode != 0:
+                print("  ! live %s: %s" % (c["id"], (res.stderr or "").strip()))
+        if args.prune:
+            for p in orphans.values():
+                remove_peer(p.get("slot") or 0, p["pub"], dry=False)
+    tmp.unlink(missing_ok=True)
+
+    local_tokens, _ = artifact_maps(reg)
+    remote_tokens = read_remote_json(TOKENS_REMOTE)
+    tok_diff = set(remote_tokens.items()) != set(local_tokens.items())
+    print("  токены: локально %d, VPS %d%s"
+          % (len(local_tokens), len(remote_tokens),
+             "  -> обновить" if tok_diff else "  синхронно"))
+    if apply and tok_diff:
+        write_artifacts(reg)
+        upload_tokens(reg)
+        print("  VPS: %s обновлён (бэкап рядом), отозванные токены дают 401" % TOKENS_REMOTE)
+
+    remote_main = read_remote_text(MT_DIRS[PORTS[0]])
+    if not remote_main.strip():
+        print("  ! MTProto: не прочитал %s - раздел пропущен" % MT_DIRS[PORTS[0]])
+    else:
+        users = mt_users(reg, remote_main)
+        changed = [port for port in PORTS
+                   if read_remote_text(MT_DIRS[port]).strip() != mt_config(port, users).strip()]
+        if not changed:
+            print("  MTProto: конфиги совпадают (%d пользователей)" % len(users))
+        else:
+            print("  MTProto: обновить порты %s (%d пользователей)"
+                  % (", ".join(map(str, changed)), len(users)))
+            if apply:
+                for port in changed:
+                    local = ROOT / "artifacts" / ("mtproto_config_%d.py" % port)
+                    local.write_text(mt_config(port, users), encoding="utf-8", newline="\n")
+                    ssh("cp -p %s %s.bak-%s" % (MT_DIRS[port], MT_DIRS[port], stamp))
+                    scp_up(local, MT_DIRS[port])
+                services = " ".join(MT_SERVICES[p] for p in changed)
+                res = ssh("systemctl restart %s; sleep 2; systemctl is-active %s"
+                          % (services, services))
+                print("  MTProto: %s -> %s"
+                      % (services, (res.stdout or "").strip().replace("\n", " / ")))
+
+    peers = peer_count()
+    print("\nитог: пиров на VPS = %s" % peers)
+    if apply and peers is not None:
+        owner = 1 if any(p.get("slot") == 1 for p in conf_peers) else 0
+        expected = len(by_pub) + owner
+        if expected and peers != expected:
+            print("  ! ожидалось %d (реестр %d + владелец %d); лишние: sync --prune"
+                  % (expected, len(by_pub), owner))
+    if not apply:
+        print("[dry-run] VPS не изменён; применение: --apply")
+    return 0
+
+
+def cmd_stats(args) -> int:
+    reg, _ = load(require_file=True)
+    active = [c for c in reg["clients"] if c.get("status") != "revoked"]
+    if not active:
+        print("в реестре нет активных клиентов")
+        return 1
+    dump = parse_dump(ssh(PEER_CMD + " dump").stdout)
+    reports = remote_reports()
+    now = datetime.now(timezone.utc)
+    rows = []
+    for c in active:
+        wg = c.get("wg") or {}
+        info = dump.get(wg.get("public_key") or "")
+        rep = reports.get(c["id"]) or {}
+        seen = None
+        if info and info.get("handshake"):
+            seen = datetime.fromtimestamp(info["handshake"], timezone.utc)
+        if rep.get("at") and (seen is None or rep["at"] > seen):
+            seen = rep["at"]
+        acc = c.get("traffic_acc") or 0
+        cur = c.get("traffic_bytes")
+        if info:
+            total = info["rx"] + info["tx"]
+            acc += total if (cur is None or total < cur) else total - cur
+            cur = total
+        new = {
+            "last_seen": seen.strftime("%Y-%m-%dT%H:%M:%SZ") if seen else c.get("last_seen"),
+            "traffic_mb": round(acc / 1048576.0, 1) if cur is not None else (c.get("traffic_mb") or 0),
+            "traffic_bytes": cur,
+            "traffic_acc": acc,
+        }
+        if rep.get("version"):
+            new["kit_version"] = rep["version"]
+        c["_new"] = new
+        days = (now - seen).days if seen else None
+        state = "никогда" if seen is None else ("спящий" if days > DORMANT_DAYS else "активен")
+        rows.append((c, seen, days, state, info))
+
+    rows.sort(key=lambda r: (r[1] is None, r[1] or now))
+    print("слот  id        last_seen             дней  МБ     кит    состояние")
+    for c, seen, days, state, info in rows:
+        new = c["_new"]
+        print("%-5s %-9s %-21s %-5s %-6s %-6s %s" % (
+            c["slot"], c["id"],
+            seen.strftime("%Y-%m-%d %H:%M") if seen else "-",
+            "-" if days is None else days,
+            new["traffic_mb"], new.get("kit_version") or c.get("kit_version") or "-",
+            state))
+    live_n = sum(1 for r in rows if r[4])
+    print("\nlive-пиров: %d из %d | отчётов в %s: %d"
+          % (live_n, len(rows), INBOX, len(reports)))
+    if args.dry_run:
+        print("[dry-run] реестр не изменён; применение: без --dry-run")
+        return 0
+
+    changed = 0
+    for c, seen, days, state, info in rows:
+        new = c.pop("_new")
+        if any(c.get(k) != v for k, v in new.items()):
+            changed += 1
+        c.update(new)
+    save(reg)
+    path = write_clients_md(reg)
+    print("реестр обновлён: %d клиентов, изменений %d | %s" % (len(rows), changed, path.name))
+    return 0
+
+
+# ---------------------------------------------------------------- CLI
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="clients.py",
@@ -813,6 +1126,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = base("list", "таблица клиентов")
     sp.add_argument("--all", action="store_true", help="включая отозванных")
+    sp.add_argument("--by-seen", action="store_true", help="сортировка: давно не выходил первым")
 
     sp = base("add", "новый клиент на свободном слоте")
     sp.add_argument("--slot", type=int, required=True)
@@ -841,6 +1155,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = base("export", "архивы clientN.zip + CLIENTS.md")
     sp.add_argument("--slot", type=int)
+
+    sp = base("sync", "привести VPS к реестру: WG-пиры, токены, USERS MTProto")
+    sp.add_argument("--prune", action="store_true",
+                    help="удалить на VPS пиры, которых нет в реестре")
+
+    base("stats", "учёт: awg dump + отчёты -> last_seen, трафик, версия кита")
     return ap
 
 
@@ -854,6 +1174,8 @@ def main(argv: list[str]) -> int:
         "revoke": cmd_revoke,
         "rotate": cmd_rotate,
         "export": cmd_export,
+        "sync": cmd_sync,
+        "stats": cmd_stats,
     }
     return handlers[args.cmd](args)
 

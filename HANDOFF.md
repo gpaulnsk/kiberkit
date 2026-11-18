@@ -1,8 +1,8 @@
 # HANDOFF — КИБЕРПОРТАЛ // X
 
 Дата: 18.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`,
-hub `kiberportal/main`). Версия кита: **3.0.0** (реестр клиентов и CLI; сайт
-пока отдаёт 2.8.1 — кит не менялся).
+hub `kiberportal/main`). Версия кита: **3.1.0** (реестр клиентов, `sync` и
+учёт; сайт пока отдаёт 2.8.1 — кит не менялся).
 
 Это первое, что читать в новой сессии. Журнал — `PROGRESS.md`, план автоматизации —
 `docs\AUTOMATION-PLAN.md`, инструкция клиента — `docs\CLIENT-GUIDE-RU.md`.
@@ -27,7 +27,7 @@ hub `kiberportal/main`). Версия кита: **3.0.0** (реестр клие
 | Файл | Роль |
 |---|---|
 | `rules\base.yaml` | единственный источник правил (372) |
-| `tools\clients.py` | реестр клиентов: `import/list/add/show/revoke/rotate/export` |
+| `tools\clients.py` | реестр клиентов: `import/list/add/show/revoke/rotate/export/sync/stats` |
 | `data\clients.json` | реестр доступа (gitignore): ключи WG, токен, MTProto-секрет |
 | `tools\build_profiles.py` | staging-сборка `build\profiles` (`--write`, `--verify`) |
 | `tools\promote_profiles.ps1` | бэкап → проверка → пересборка раздачи; автооткат |
@@ -46,6 +46,8 @@ hub `kiberportal/main`). Версия кита: **3.0.0** (реестр клие
 ```
 python tools\verify_kit.py            -> RESULT: PASS (20/20, 372 правила)
 python tools\build_profiles.py --verify -> 20 built, 0 problem(s)
+python tools\clients.py stats --dry-run -> 20 клиентов, live 20/20, отчёты учтены
+python tools\clients.py sync          -> WG/токены/MTProto синхронно, пиров 21
 https://kiberkit.duckdns.org/latest.json -> version 2.8.1
 /latest/kiberkit-2.8.1.zip            -> 200, 70.8 МБ
 /logo.png                             -> 200
@@ -66,18 +68,16 @@ powershell -File tools\publish_release.ps1    # выложить новую ве
 Правка правил: только `rules\base.yaml` (в начало списка). Версия: `VERSION` +
 `CHANGELOG.md`, затем тег `kiberkit-X.Y.Z` и пуш в hub.
 
-## 5. Следующий этап: 3.1 — sync и stats
+## 5. Следующий этап: 3.2 — персональные ссылки на профиль
 
-Этап **3.0 закрыт** (тег `kiberkit-3.0.0`): `tools\clients.py` + `data\clients.json`,
-приёмка на слоте 23 (`add` → пиры 22, API 200; `revoke` → пиры 21, токен 401).
-Полный план — `docs\AUTOMATION-PLAN.md`. Дальше:
+Этапы **3.0** (реестр, тег `kiberkit-3.0.0`) и **3.1** (`sync`/`stats`,
+тег `kiberkit-3.1.0`) закрыты. Полный план — `docs\AUTOMATION-PLAN.md`. Дальше:
 
-1. **3.1** `sync` (WG-пиры, токены, MTProto USERS) + `stats`
-   (`awg show wg0 dump` + отчёты → last_seen, traffic_mb, версия кита).
-2. **3.2** персональные ссылки `/p/<token>/clientN.zip` (профили больше не
-   отправлять руками).
-3. **3.3** `/admin` под basic-auth.
-4. **3.4** `issue` — одна команда выдаёт клиента и готовое сообщение.
+1. **3.2** Caddy отдаёт `/p/<token>/clientN.zip` из приватного каталога
+   (`/var/www/kit-private/`), ссылку печатает `clients.py show`, `revoke`
+   удаляет файл → 404.
+2. **3.3** `/admin` под basic-auth.
+3. **3.4** `issue` — одна команда выдаёт клиента и готовое сообщение.
 
 Порядок строгий, каждый этап с тегом и приёмкой.
 
