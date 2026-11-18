@@ -90,17 +90,13 @@ def draw_whale(s: int) -> Image.Image:
                         u ** 3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t ** 3 * p3[1]))
         return pts
 
-    l_base = (0.256, 0.428)
-    r_base = (0.624, 0.428)
-    l_top = (0.262, 0.318)
-    r_top = (0.628, 0.318)
-    part = (0.440, 0.372)
-    dome = bez3(l_top, (0.278, 0.142), (0.602, 0.142), r_top, 30)
-    bottom_r = bez(r_base, (0.556, 0.362), part, 14)
-    bottom_l = bez(part, (0.324, 0.362), l_base, 14)
-    hair = [(x * s, y * s) for x, y in
-            (dome + [(r_base[0], r_base[1])] + bottom_r + bottom_l
-             + [(l_base[0], l_base[1]), (l_top[0], l_top[1])])]
+    l_tip = (0.256, 0.348)
+    r_tip = (0.624, 0.348)
+    part = (0.440, 0.360)
+    dome = bez3(l_tip, (0.272, 0.142), (0.608, 0.142), r_tip, 30)
+    bottom_r = bez(r_tip, (0.560, 0.350), part, 14)
+    bottom_l = bez(part, (0.320, 0.350), l_tip, 14)
+    hair = [(x * s, y * s) for x, y in (dome + bottom_r + bottom_l)]
     d.polygon(hair, fill=CREST)
     d.line(hair + [hair[0]], fill=CREST_DARK, width=max(2, int(s * 0.006)),
            joint="curve")
