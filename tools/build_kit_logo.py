@@ -49,25 +49,6 @@ def draw_whale(s: int) -> Image.Image:
     ow = max(3, int(s * 0.013))
     cx, cy = s * 0.44, s * 0.55
 
-    # ---- crest (behind the head): spiky fountain plume
-    ccx, ccy = s * 0.410, s * 0.405
-    spikes = [(-0.092, 0.020, -0.074, -0.100),
-              (-0.054, 0.006, -0.032, -0.128),
-              (-0.014, -0.006, 0.000, -0.142),
-              (0.026, -0.002, 0.024, -0.130),
-              (0.064, 0.008, 0.056, -0.106),
-              (0.096, 0.020, 0.086, -0.070)]
-    for x1, y1, x2, y2 in spikes:
-        mx = (x1 + x2) / 2
-        my = (y1 + y2) / 2
-        d.polygon([(ccx + x1 * s, ccy + y1 * s),
-                   (ccx + mx * s + s * 0.013, ccy + my * s),
-                   (ccx + x2 * s, ccy + y2 * s),
-                   (ccx + mx * s - s * 0.013, ccy + my * s)],
-                  fill=CREST, outline=CREST_DARK)
-    d.arc((ccx - s * 0.105, ccy - s * 0.050, ccx + s * 0.105, ccy + s * 0.050),
-          start=190, end=350, fill=CREST_DARK, width=max(2, int(s * 0.009)))
-
     # ---- tail: two rounded lobes on the right
     def lobe(cx_, cy_, rx_, ry_, a_from, a_to, step=-5.0):
         pts = []
@@ -90,6 +71,64 @@ def draw_whale(s: int) -> Image.Image:
     # ---- body: wide oval
     d.ellipse((s * 0.145, s * 0.375, s * 0.735, s * 0.830),
               fill=BODY, outline=OUTLINE, width=ow)
+
+    # ---- hair: curtain bangs, middle part, two curtains framing the face
+    def bez(p0, p1, p2, n=26):
+        pts = []
+        for i in range(n + 1):
+            t = i / n
+            pts.append(((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
+                        (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]))
+        return pts
+
+    def bez3(p0, p1, p2, p3, n=30):
+        pts = []
+        for i in range(n + 1):
+            t = i / n
+            u = 1 - t
+            pts.append((u ** 3 * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t ** 3 * p3[0],
+                        u ** 3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t ** 3 * p3[1]))
+        return pts
+
+    l_tip = (0.256, 0.428)
+    r_tip = (0.624, 0.428)
+    part = (0.440, 0.360)
+    dome = bez3(l_tip, (0.272, 0.142), (0.608, 0.142), r_tip, 30)
+    bottom_r = bez(r_tip, (0.560, 0.350), part, 14)
+    bottom_l = bez(part, (0.320, 0.350), l_tip, 14)
+    hair = [(x * s, y * s) for x, y in (dome + bottom_r + bottom_l)]
+    d.polygon(hair, fill=CREST)
+    d.line(hair + [hair[0]], fill=CREST_DARK, width=max(2, int(s * 0.006)),
+           joint="curve")
+
+    def dome_at(t):
+        return dome[int((len(dome) - 1) * t)]
+
+    def bottom_at(t):
+        if t < 0.5:
+            u = 1 - t / 0.5
+            return bottom_l[int((len(bottom_l) - 1) * u)]
+        u = (t - 0.5) / 0.5
+        return bottom_r[int((len(bottom_r) - 1) * u)]
+
+    for t in (0.20, 0.36, 0.64, 0.80):
+        a = dome_at(t)
+        b = bottom_at(t)
+        d.line((a[0] * s, a[1] * s, b[0] * s, b[1] * s),
+               fill=CREST_DARK, width=max(1, int(s * 0.0045)))
+
+    # parting: light gap between the two curtains
+    split = [(0.440, 0.366), (0.434, 0.292), (0.426, 0.212),
+             (0.446, 0.212), (0.448, 0.292), (0.452, 0.366)]
+    d.polygon([(x * s, y * s) for x, y in split], fill=TILE)
+    d.line([(split[0][0] * s, split[0][1] * s), (split[1][0] * s, split[1][1] * s),
+            (split[2][0] * s, split[2][1] * s)], fill=CREST_DARK,
+           width=max(1, int(s * 0.0045)))
+    d.line([(split[5][0] * s, split[5][1] * s), (split[4][0] * s, split[4][1] * s),
+            (split[3][0] * s, split[3][1] * s)], fill=CREST_DARK,
+           width=max(1, int(s * 0.0045)))
+    d.line((part[0] * s, part[1] * s, part[0] * s, 0.238 * s),
+           fill=CREST_DARK, width=max(1, int(s * 0.0045)))
 
     # ---- pectoral fin stroke
     d.arc((s * 0.520, s * 0.660, s * 0.640, s * 0.760), start=300, end=95,
@@ -144,7 +183,11 @@ def draw_logo(size: int = 1024) -> Image.Image:
 
     whale = draw_whale(s)
     whale = whale.rotate(TILT, resample=Image.BICUBIC, center=(s * 0.44, s * 0.55))
-    img.alpha_composite(whale)
+    scale = 1.09
+    big = whale.resize((int(s * scale), int(s * scale)), Image.LANCZOS)
+    canvas = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    canvas.paste(big, ((s - big.size[0]) // 2, (s - big.size[1]) // 2), big)
+    img.alpha_composite(canvas)
     return img
 
 
