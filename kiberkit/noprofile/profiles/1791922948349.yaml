@@ -1,0 +1,658 @@
+mixed-port: 7890
+allow-lan: true
+mode: rule
+log-level: warning
+ipv6: false
+unified-delay: true
+tcp-concurrent: true
+dns:
+  enable: true
+  listen: 127.0.0.1:1053
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  prefer-h3: false
+  use-hosts: true
+  default-nameserver:
+  - 77.88.8.8
+  - 223.5.5.5
+  proxy-server-nameserver:
+  - https://1.1.1.1/dns-query
+  - 77.88.8.8
+  nameserver:
+  - https://cloudflare-dns.com/dns-query
+  - https://dns.google/dns-query
+  - https://cloudflare-dns.com/dns-query
+  - https://dns.google/dns-query
+proxies:
+- name: КИБЕРПОРТАЛ
+  server: 162.159.198.2
+  port: 443
+  sni: 4pda.to
+  network: h2
+  type: masque
+  private-key: MHcCAQEEIMVlVQDTrG+8SkPkQaU824xj+HrBwTaBvFeZDQNJ4cT8oAoGCCqGSM49AwEHoUQDQgAE7me1/gwgbJ8QWIaXkOwNvudiwCIHQcC0asYgabwxoMX/CJdxK9iRooBK4ybxko/tqVyHTI1VoC7K8/DPdcT+yw==
+  public-key: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIaU7MToJm9NKp8YfGxR6r+/h4mcG7SxI8tsW8OR1A5tv/zCzVbCRRh2t87/kxnP6lAy0lkr7qYwu+ox+k3dr6w==
+  ip: 172.16.0.2
+  ipv6: 2606:4700:110:8f04:f24b:97ba:a6d:809c
+  mtu: 1280
+  udp: true
+  remote-dns-resolve: true
+  dns:
+  - 111.88.96.50
+  - 111.88.96.51
+  - 2a00:ab00:1233:26::50
+  - 2a00:ab00:1233:26::51
+- name: КИБЕРПОРТАЛ 2
+  server: 162.159.198.2
+  port: 500
+  sni: gosuslugi.ru
+  network: h2
+  type: masque
+  private-key: MHcCAQEEIMVlVQDTrG+8SkPkQaU824xj+HrBwTaBvFeZDQNJ4cT8oAoGCCqGSM49AwEHoUQDQgAE7me1/gwgbJ8QWIaXkOwNvudiwCIHQcC0asYgabwxoMX/CJdxK9iRooBK4ybxko/tqVyHTI1VoC7K8/DPdcT+yw==
+  public-key: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIaU7MToJm9NKp8YfGxR6r+/h4mcG7SxI8tsW8OR1A5tv/zCzVbCRRh2t87/kxnP6lAy0lkr7qYwu+ox+k3dr6w==
+  ip: 172.16.0.2
+  ipv6: 2606:4700:110:8f04:f24b:97ba:a6d:809c
+  mtu: 1280
+  udp: true
+  remote-dns-resolve: true
+  dns:
+  - 111.88.96.50
+  - 111.88.96.51
+  - 2a00:ab00:1233:26::50
+  - 2a00:ab00:1233:26::51
+- name: КИБЕРПОРТАЛ 3
+  server: 162.159.198.2
+  port: 1701
+  sni: ozon.ru
+  network: h2
+  type: masque
+  private-key: MHcCAQEEIMVlVQDTrG+8SkPkQaU824xj+HrBwTaBvFeZDQNJ4cT8oAoGCCqGSM49AwEHoUQDQgAE7me1/gwgbJ8QWIaXkOwNvudiwCIHQcC0asYgabwxoMX/CJdxK9iRooBK4ybxko/tqVyHTI1VoC7K8/DPdcT+yw==
+  public-key: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIaU7MToJm9NKp8YfGxR6r+/h4mcG7SxI8tsW8OR1A5tv/zCzVbCRRh2t87/kxnP6lAy0lkr7qYwu+ox+k3dr6w==
+  ip: 172.16.0.2
+  ipv6: 2606:4700:110:8f04:f24b:97ba:a6d:809c
+  mtu: 1280
+  udp: true
+  remote-dns-resolve: true
+  dns:
+  - 111.88.96.50
+  - 111.88.96.51
+  - 2a00:ab00:1233:26::50
+  - 2a00:ab00:1233:26::51
+- name: КИБЕРПОРТАЛ 4
+  server: 162.159.198.2
+  port: 4500
+  sni: mail.ru
+  network: h2
+  type: masque
+  private-key: MHcCAQEEIMVlVQDTrG+8SkPkQaU824xj+HrBwTaBvFeZDQNJ4cT8oAoGCCqGSM49AwEHoUQDQgAE7me1/gwgbJ8QWIaXkOwNvudiwCIHQcC0asYgabwxoMX/CJdxK9iRooBK4ybxko/tqVyHTI1VoC7K8/DPdcT+yw==
+  public-key: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIaU7MToJm9NKp8YfGxR6r+/h4mcG7SxI8tsW8OR1A5tv/zCzVbCRRh2t87/kxnP6lAy0lkr7qYwu+ox+k3dr6w==
+  ip: 172.16.0.2
+  ipv6: 2606:4700:110:8f04:f24b:97ba:a6d:809c
+  mtu: 1280
+  udp: true
+  remote-dns-resolve: true
+  dns:
+  - 111.88.96.50
+  - 111.88.96.51
+  - 2a00:ab00:1233:26::50
+  - 2a00:ab00:1233:26::51
+- name: КИБЕРПОРТАЛ 5
+  server: 162.159.198.2
+  port: 4443
+  sni: lenta.ru
+  network: h2
+  type: masque
+  private-key: MHcCAQEEIMVlVQDTrG+8SkPkQaU824xj+HrBwTaBvFeZDQNJ4cT8oAoGCCqGSM49AwEHoUQDQgAE7me1/gwgbJ8QWIaXkOwNvudiwCIHQcC0asYgabwxoMX/CJdxK9iRooBK4ybxko/tqVyHTI1VoC7K8/DPdcT+yw==
+  public-key: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIaU7MToJm9NKp8YfGxR6r+/h4mcG7SxI8tsW8OR1A5tv/zCzVbCRRh2t87/kxnP6lAy0lkr7qYwu+ox+k3dr6w==
+  ip: 172.16.0.2
+  ipv6: 2606:4700:110:8f04:f24b:97ba:a6d:809c
+  mtu: 1280
+  udp: true
+  remote-dns-resolve: true
+  dns:
+  - 111.88.96.50
+  - 111.88.96.51
+  - 2a00:ab00:1233:26::50
+  - 2a00:ab00:1233:26::51
+- name: КИБЕРПОРТАЛ 6
+  server: 162.159.198.2
+  port: 8443
+  sni: rutube.ru
+  network: h2
+  type: masque
+  private-key: MHcCAQEEIMVlVQDTrG+8SkPkQaU824xj+HrBwTaBvFeZDQNJ4cT8oAoGCCqGSM49AwEHoUQDQgAE7me1/gwgbJ8QWIaXkOwNvudiwCIHQcC0asYgabwxoMX/CJdxK9iRooBK4ybxko/tqVyHTI1VoC7K8/DPdcT+yw==
+  public-key: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIaU7MToJm9NKp8YfGxR6r+/h4mcG7SxI8tsW8OR1A5tv/zCzVbCRRh2t87/kxnP6lAy0lkr7qYwu+ox+k3dr6w==
+  ip: 172.16.0.2
+  ipv6: 2606:4700:110:8f04:f24b:97ba:a6d:809c
+  mtu: 1280
+  udp: true
+  remote-dns-resolve: true
+  dns:
+  - 111.88.96.50
+  - 111.88.96.51
+  - 2a00:ab00:1233:26::50
+  - 2a00:ab00:1233:26::51
+proxy-groups:
+- name: WARP
+  type: fallback
+  icon: https://svgsilh.com
+  proxies:
+  - КИБЕРПОРТАЛ
+  - КИБЕРПОРТАЛ 2
+  - КИБЕРПОРТАЛ 3
+  - КИБЕРПОРТАЛ 4
+  - КИБЕРПОРТАЛ 5
+  - КИБЕРПОРТАЛ 6
+  url: http://www.gstatic.com/generate_204
+  interval: 30
+  timeout: 5000
+  max-failed-times: 2
+  lazy: false
+rule-providers:
+  telegram:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/telegram.yaml
+    path: ./ruleset/telegram.yaml
+    interval: 86400
+  discord:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/discord.yaml
+    path: ./ruleset/discord.yaml
+    interval: 86400
+  discord-ip:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/discord-cidr.yaml
+    path: ./ruleset/discord-cidr.yaml
+    interval: 86400
+  youtube:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/youtube.yaml
+    path: ./ruleset/youtube.yaml
+    interval: 86400
+  ai:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/ai.yaml
+    path: ./ruleset/ai_list.yaml
+    interval: 86400
+  meta:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/meta.yaml
+    path: ./ruleset/meta.yaml
+    interval: 86400
+  twitter:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/twitter.yaml
+    path: ./ruleset/twitter.yaml
+    interval: 86400
+  netflix:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/netflix.yaml
+    path: ./ruleset/netflix.yaml
+    interval: 86400
+  tiktok:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/tiktok.yaml
+    path: ./ruleset/tiktok.yaml
+    interval: 86400
+  torrent:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/torrent.yaml
+    path: ./ruleset/torrent.yaml
+    interval: 86400
+  games:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/games.yaml
+    path: ./ruleset/games.yaml
+    interval: 86400
+  HODCA:
+    type: http
+    behavior: domain
+    format: text
+    url: https://raw.githubusercontent.com/itdoginfo/allow-domains/refs/heads/main/Categories/hodca.lst
+    path: ./ruleset/hodca.lst
+    interval: 86400
+  category-ru:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/category-ru.mrs
+    path: ./ruleset/category-ru.mrs
+    interval: 86400
+  whitelist:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/whitelist.mrs
+    path: ./ruleset/whitelist.mrs
+    interval: 86400
+  category-geoblock-ru:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/category-geoblock-ru.mrs
+    path: ./ruleset/category-geoblock-ru.mrs
+    interval: 86400
+  private-domains:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/private.mrs
+    path: ./ruleset/geosite-private.mrs
+    interval: 86400
+  private-ips:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geoip/release/mihomo/private.mrs
+    path: ./ruleset/geoip-private.mrs
+    interval: 2592000
+  direct-ips:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geoip/release/mihomo/direct.mrs
+    path: ./ruleset/direct-ips.mrs
+    interval: 86400
+  ru-apps:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/ruleset/ru-apps.yaml
+    path: ./ruleset/ru-apps.yaml
+    interval: 86400
+rules:
+- DOMAIN-SUFFIX,opencode.ai,WARP
+- DOMAIN-SUFFIX,models.dev,WARP
+- DOMAIN-SUFFIX,dzen.ru,DIRECT
+- DOMAIN-SUFFIX,zen.yandex.ru,DIRECT
+- DOMAIN-SUFFIX,dzeninfra.ru,DIRECT
+- DOMAIN-SUFFIX,yandex.net,DIRECT
+- DOMAIN-SUFFIX,yastatic.net,DIRECT
+- DOMAIN-SUFFIX,rutracker.org,WARP
+- DOMAIN-SUFFIX,myttk.ru,DIRECT
+- DOMAIN-SUFFIX,webcam.myttk.ru,DIRECT
+- DOMAIN-SUFFIX,egegesh.ru,DIRECT
+- DOMAIN-SUFFIX,www.egegesh.ru,DIRECT
+- DOMAIN-SUFFIX,browser-intake-datadoghq.com,WARP
+- DOMAIN-SUFFIX,ip.sb,WARP
+- DOMAIN-SUFFIX,nordaccount.com,WARP
+- DOMAIN-SUFFIX,notion-media.com,WARP
+- DOMAIN-SUFFIX,youtube.com.ua,WARP
+- DOMAIN-SUFFIX,xn----7sb7akeedqd.xn--p1ai,WARP
+- DOMAIN-SUFFIX,copilot-telemetry.githubusercontent.com,DIRECT
+- DOMAIN-SUFFIX,oculus.com,DIRECT
+- DOMAIN-SUFFIX,sbermegamarket.ru,DIRECT
+- DOMAIN-SUFFIX,youtube.com.au,DIRECT
+- DOMAIN-SUFFIX,youtube.com.br,DIRECT
+- DOMAIN-SUFFIX,youtube.com.ec,DIRECT
+- DOMAIN-SUFFIX,youtube.hu,DIRECT
+- DOMAIN-SUFFIX,youtube.ie,DIRECT
+- DOMAIN-SUFFIX,youtube.in,DIRECT
+- DOMAIN-SUFFIX,youtube.no,DIRECT
+- DOMAIN-SUFFIX,youtube.ph,DIRECT
+- DOMAIN-SUFFIX,youtube.qa,DIRECT
+- DOMAIN-SUFFIX,youtube.ro,DIRECT
+- DOMAIN-SUFFIX,youtube.tv,DIRECT
+- DOMAIN-SUFFIX,canva.com,WARP
+- DOMAIN-SUFFIX,youtube.jo,WARP
+- DOMAIN-SUFFIX,youtube.pr,WARP
+- DOMAIN-SUFFIX,youtube.pt,WARP
+- DOMAIN-SUFFIX,youtube.rs,WARP
+- DOMAIN-SUFFIX,youtube.sk,WARP
+- DOMAIN-SUFFIX,rebel666.fun,WARP
+- DOMAIN-SUFFIX,rebel666.ru,WARP
+- DOMAIN-SUFFIX,www.rebel666.fun,WARP
+- DOMAIN-SUFFIX,1337x.to,WARP
+- DOMAIN-SUFFIX,2gis.ua,WARP
+- DOMAIN-SUFFIX,alberta.ca,WARP
+- DOMAIN-SUFFIX,amd.com,WARP
+- DOMAIN-SUFFIX,ansys.com,WARP
+- DOMAIN-SUFFIX,battle.net,WARP
+- DOMAIN-SUFFIX,bfa.ru,WARP
+- DOMAIN-SUFFIX,booktracker.org,WARP
+- DOMAIN-SUFFIX,bosch.com,WARP
+- DOMAIN-SUFFIX,bosch.de,WARP
+- DOMAIN-SUFFIX,cdromance.org,WARP
+- DOMAIN-SUFFIX,census.gov,WARP
+- DOMAIN-SUFFIX,chess.com,WARP
+- DOMAIN-SUFFIX,chukotka.ru,DIRECT
+- DOMAIN-SUFFIX,clamav.net,WARP
+- DOMAIN-SUFFIX,clevelandclinic.org,WARP
+- DOMAIN-SUFFIX,clickup.com,WARP
+- DOMAIN-SUFFIX,cloudflare-ech.com,WARP
+- DOMAIN-SUFFIX,codeium.com,WARP
+- DOMAIN-SUFFIX,contest.com,WARP
+- DOMAIN-SUFFIX,daemon-tools.cc,WARP
+- DOMAIN-SUFFIX,dell.com,WARP
+- DOMAIN-SUFFIX,designify.com,WARP
+- DOMAIN-SUFFIX,dickssportinggoods.com,WARP
+- DOMAIN-SUFFIX,diffblue.com,WARP
+- DOMAIN-SUFFIX,dis.gd,WARP
+- DOMAIN-SUFFIX,discord.center,WARP
+- DOMAIN-SUFFIX,discord.co,WARP
+- DOMAIN-SUFFIX,discord.design,WARP
+- DOMAIN-SUFFIX,discord.dev,WARP
+- DOMAIN-SUFFIX,discord.gg,WARP
+- DOMAIN-SUFFIX,discord.gift,WARP
+- DOMAIN-SUFFIX,discord.gifts,WARP
+- DOMAIN-SUFFIX,discord.me,WARP
+- DOMAIN-SUFFIX,discord.new,WARP
+- DOMAIN-SUFFIX,discord.st,WARP
+- DOMAIN-SUFFIX,discordapp.page.link,WARP
+- DOMAIN-SUFFIX,discordbee.com,WARP
+- DOMAIN-SUFFIX,discordcdn.com,WARP
+- DOMAIN-SUFFIX,discordhub.com,WARP
+- DOMAIN-SUFFIX,discordinvites.net,WARP
+- DOMAIN-SUFFIX,discordlist.me,WARP
+- DOMAIN-SUFFIX,discordlist.space,WARP
+- DOMAIN-SUFFIX,discordmerch.com,WARP
+- DOMAIN-SUFFIX,discords.com,WARP
+- DOMAIN-SUFFIX,discordsays.com,WARP
+- DOMAIN-SUFFIX,discordtop.com,WARP
+- DOMAIN-SUFFIX,disctech.com,WARP
+- DOMAIN-SUFFIX,disforge.com,WARP
+- DOMAIN-SUFFIX,dnb.com,WARP
+- DOMAIN-SUFFIX,domclick.ru,WARP
+- DOMAIN-SUFFIX,duolingo.com,WARP
+- DOMAIN-SUFFIX,e-hentai.org,WARP
+- DOMAIN-SUFFIX,ebs.ru,WARP
+- DOMAIN-SUFFIX,ecosia.org,WARP
+- DOMAIN-SUFFIX,edadeal.ru,WARP
+- DOMAIN-SUFFIX,ekburg.ru,WARP
+- DOMAIN-SUFFIX,elastic.co,WARP
+- DOMAIN-SUFFIX,elevenlabs.io,WARP
+- DOMAIN-SUFFIX,elevenreader.io,WARP
+- DOMAIN-SUFFIX,elgiganten.se,WARP
+- DOMAIN-SUFFIX,engagor.com,WARP
+- DOMAIN-SUFFIX,epicgames.com,WARP
+- DOMAIN-SUFFIX,etsy.com,WARP
+- DOMAIN-SUFFIX,extremetech.com,WARP
+- DOMAIN-SUFFIX,f1.com,WARP
+- DOMAIN-SUFFIX,facebook.com,WARP
+- DOMAIN-SUFFIX,facebook.fr,WARP
+- DOMAIN-SUFFIX,familysearch.org,WARP
+- DOMAIN-SUFFIX,fastspring.com,WARP
+- DOMAIN-SUFFIX,fb.com,WARP
+- DOMAIN-SUFFIX,fb.me,WARP
+- DOMAIN-SUFFIX,fbcdn.net,WARP
+- DOMAIN-SUFFIX,fbsbx.com,WARP
+- DOMAIN-SUFFIX,filebin.net,WARP
+- DOMAIN-SUFFIX,filmitorrent.net,WARP
+- DOMAIN-SUFFIX,findadiscord.com,WARP
+- DOMAIN-SUFFIX,fix-price.com,WARP
+- DOMAIN-SUFFIX,flir.com,WARP
+- DOMAIN-SUFFIX,fncstatic.com,WARP
+- DOMAIN-SUFFIX,fortiguard.com,WARP
+- DOMAIN-SUFFIX,foxnews.com,WARP
+- DOMAIN-SUFFIX,freeimages.com,WARP
+- DOMAIN-SUFFIX,freemyip.com,WARP
+- DOMAIN-SUFFIX,gameloft.com,WARP
+- DOMAIN-SUFFIX,gateway.bingviz.microsoftapp.net,WARP
+- DOMAIN-SUFFIX,generativeai.google,WARP
+- DOMAIN-SUFFIX,getoutline.com,WARP
+- DOMAIN-SUFFIX,gofundme.com,WARP
+- DOMAIN-SUFFIX,grammarly.com,WARP
+- DOMAIN-SUFFIX,graph.facebook.com,WARP
+- DOMAIN-SUFFIX,grok.x.com,WARP
+- DOMAIN-SUFFIX,hellonotion.com,WARP
+- DOMAIN-SUFFIX,hpe.com,WARP
+- DOMAIN-SUFFIX,htmhell.dev,WARP
+- DOMAIN-SUFFIX,hume.ai,WARP
+- DOMAIN-SUFFIX,ig.me,WARP
+- DOMAIN-SUFFIX,iherb.com,WARP
+- DOMAIN-SUFFIX,imgsmail.ru,WARP
+- DOMAIN-SUFFIX,instagram.com,WARP
+- DOMAIN-SUFFIX,internalfb.com,WARP
+- DOMAIN-SUFFIX,irk.ru,WARP
+- DOMAIN-SUFFIX,jetbrains.ai,WARP
+- DOMAIN-SUFFIX,jivochat.com,WARP
+- DOMAIN-SUFFIX,kaleido.ai,WARP
+- DOMAIN-SUFFIX,kiloapps.io,WARP
+- DOMAIN-SUFFIX,kinescope.io,WARP
+- DOMAIN-SUFFIX,kinogo.la,WARP
+- DOMAIN-SUFFIX,kinozal.me,WARP
+- DOMAIN-SUFFIX,kirov.ru,WARP
+- DOMAIN-SUFFIX,kmail-lists.com,WARP
+- DOMAIN-SUFFIX,korona.com,WARP
+- DOMAIN-SUFFIX,kowalski7cc.xyz,WARP
+- DOMAIN-SUFFIX,krd.ru,DIRECT
+- DOMAIN-SUFFIX,kroger.com,WARP
+- DOMAIN-SUFFIX,kursk.ru,WARP
+- DOMAIN-SUFFIX,lambdalabs.com,WARP
+- DOMAIN-SUFFIX,lava.ru,WARP
+- DOMAIN-SUFFIX,ldoceonline.com,WARP
+- DOMAIN-SUFFIX,legra.ph,WARP
+- DOMAIN-SUFFIX,leica-geosystems.com,WARP
+- DOMAIN-SUFFIX,lenta.ru,WARP
+- DOMAIN-SUFFIX,letyshops.com,WARP
+- DOMAIN-SUFFIX,lightburnsoftware.com,WARP
+- DOMAIN-SUFFIX,macpaw.com,WARP
+- DOMAIN-SUFFIX,megogo.net,WARP
+- DOMAIN-SUFFIX,messenger.com,WARP
+- DOMAIN-SUFFIX,mos.ru,WARP
+- DOMAIN-SUFFIX,musica.ly,WARP
+- DOMAIN-SUFFIX,myrotvorets.center,WARP
+- DOMAIN-SUFFIX,netmonet.co,DIRECT
+- DOMAIN-SUFFIX,nnmclub.to,WARP
+- DOMAIN-SUFFIX,nordvpn.com,WARP
+- DOMAIN-SUFFIX,notebooklm.google,DIRECT
+- DOMAIN-SUFFIX,notebooklm.google.com,DIRECT
+- DOMAIN-SUFFIX,notionup.com,WARP
+- DOMAIN-SUFFIX,pandasecurity.com,WARP
+- DOMAIN-SUFFIX,pexels.com,WARP
+- DOMAIN-SUFFIX,philscomputerlab.com,WARP
+- DOMAIN-SUFFIX,pixabay.com,WARP
+- DOMAIN-SUFFIX,pm.me,WARP
+- DOMAIN-SUFFIX,proton.me,WARP
+- DOMAIN-SUFFIX,protonmail.ch,WARP
+- DOMAIN-SUFFIX,protonmail.com,WARP
+- DOMAIN-SUFFIX,protonstatus.com,WARP
+- DOMAIN-SUFFIX,protonvpn.com,WARP
+- DOMAIN-SUFFIX,qualcomm.com,WARP
+- DOMAIN-SUFFIX,remove.bg,WARP
+- DOMAIN-SUFFIX,rutor.info,WARP
+- DOMAIN-SUFFIX,rutor.is,WARP
+- DOMAIN-SUFFIX,rutor.org,WARP
+- DOMAIN-SUFFIX,rutracker.net,WARP
+- DOMAIN-SUFFIX,sketchup.com,WARP
+- DOMAIN-SUFFIX,spotify.com,WARP
+- DOMAIN-SUFFIX,st.com,WARP
+- DOMAIN-SUFFIX,stalker2.com,WARP
+- DOMAIN-SUFFIX,steganos.com,WARP
+- DOMAIN-SUFFIX,stel.com,WARP
+- DOMAIN-SUFFIX,sysdig.com,WARP
+- DOMAIN-SUFFIX,telegramdownload.com,WARP
+- DOMAIN-SUFFIX,telemetr.io,WARP
+- DOMAIN-SUFFIX,tempmail.plus,WARP
+- DOMAIN-SUFFIX,terraform.io,WARP
+- DOMAIN-SUFFIX,teslasoft.org,WARP
+- DOMAIN-SUFFIX,thepiratebay.org,WARP
+- DOMAIN-SUFFIX,thomas-krenn.com,WARP
+- DOMAIN-SUFFIX,ti.com,WARP
+- DOMAIN-SUFFIX,tommy.com,WARP
+- DOMAIN-SUFFIX,tutanota.com,WARP
+- DOMAIN-SUFFIX,twitter.com,WARP
+- DOMAIN-SUFFIX,tx.me,WARP
+- DOMAIN-SUFFIX,typekit.com,WARP
+- DOMAIN-SUFFIX,typing.com,WARP
+- DOMAIN-SUFFIX,uaudio.com,WARP
+- DOMAIN-SUFFIX,ubi.com,WARP
+- DOMAIN-SUFFIX,ubnt.com,WARP
+- DOMAIN-SUFFIX,unscreen.com,WARP
+- DOMAIN-SUFFIX,userapi.com,WARP
+- DOMAIN-SUFFIX,uxfeedback.ru,WARP
+- DOMAIN-SUFFIX,vagrantcloud.com,WARP
+- DOMAIN-SUFFIX,victoria-group.ru,WARP
+- DOMAIN-SUFFIX,viperatech.com,WARP
+- DOMAIN-SUFFIX,vk.cc,WARP
+- DOMAIN-SUFFIX,vkvideo.ru,WARP
+- DOMAIN-SUFFIX,weborama.nl,WARP
+- DOMAIN-SUFFIX,whatsappbrand.com,WARP
+- DOMAIN-SUFFIX,wpengine.com,WARP
+- DOMAIN-SUFFIX,yandex-team.ru,WARP
+- DOMAIN-SUFFIX,yithemes.com,WARP
+- DOMAIN-SUFFIX,youtu.be,WARP
+- DOMAIN-SUFFIX,youtube.ae,WARP
+- DOMAIN-SUFFIX,youtube.am,WARP
+- DOMAIN-SUFFIX,youtube.at,WARP
+- DOMAIN-SUFFIX,youtube.az,WARP
+- DOMAIN-SUFFIX,youtube.ba,WARP
+- DOMAIN-SUFFIX,youtube.be,WARP
+- DOMAIN-SUFFIX,youtube.bg,WARP
+- DOMAIN-SUFFIX,youtube.bh,DIRECT
+- DOMAIN-SUFFIX,youtube.bo,WARP
+- DOMAIN-SUFFIX,youtube.by,DIRECT
+- DOMAIN-SUFFIX,youtube.ca,WARP
+- DOMAIN-SUFFIX,youtube.cat,DIRECT
+- DOMAIN-SUFFIX,youtube.ch,WARP
+- DOMAIN-SUFFIX,youtube.cl,WARP
+- DOMAIN-SUFFIX,youtube.co,WARP
+- DOMAIN-SUFFIX,youtube.co.ae,WARP
+- DOMAIN-SUFFIX,youtube.co.at,WARP
+- DOMAIN-SUFFIX,youtube.co.cr,WARP
+- DOMAIN-SUFFIX,youtube.co.hu,WARP
+- DOMAIN-SUFFIX,youtube.co.id,WARP
+- DOMAIN-SUFFIX,youtube.co.il,WARP
+- DOMAIN-SUFFIX,youtube.co.in,WARP
+- DOMAIN-SUFFIX,youtube.co.jp,WARP
+- DOMAIN-SUFFIX,youtube.co.ke,WARP
+- DOMAIN-SUFFIX,youtube.co.ma,WARP
+- DOMAIN-SUFFIX,youtube.co.nz,WARP
+- DOMAIN-SUFFIX,youtube.co.th,WARP
+- DOMAIN-SUFFIX,youtube.co.tz,WARP
+- DOMAIN-SUFFIX,youtube.co.uk,WARP
+- DOMAIN-SUFFIX,youtube.co.zw,WARP
+- DOMAIN-SUFFIX,youtube.com,WARP
+- DOMAIN-SUFFIX,youtube.com.az,WARP
+- DOMAIN-SUFFIX,youtube.com.bd,WARP
+- DOMAIN-SUFFIX,youtube.com.bh,WARP
+- DOMAIN-SUFFIX,youtube.com.bo,DIRECT
+- DOMAIN-SUFFIX,youtube.com.by,DIRECT
+- DOMAIN-SUFFIX,youtube.com.co,WARP
+- DOMAIN-SUFFIX,youtube.com.do,DIRECT
+- DOMAIN-SUFFIX,youtube.com.ee,WARP
+- DOMAIN-SUFFIX,youtube.com.es,WARP
+- DOMAIN-SUFFIX,youtube.com.gh,WARP
+- DOMAIN-SUFFIX,youtube.com.gt,DIRECT
+- DOMAIN-SUFFIX,youtube.com.hr,WARP
+- DOMAIN-SUFFIX,youtube.com.jm,WARP
+- DOMAIN-SUFFIX,youtube.com.kw,WARP
+- DOMAIN-SUFFIX,youtube.com.ly,WARP
+- DOMAIN-SUFFIX,youtube.com.ng,WARP
+- DOMAIN-SUFFIX,youtube.com.ni,WARP
+- DOMAIN-SUFFIX,youtube.com.om,WARP
+- DOMAIN-SUFFIX,youtube.com.pa,WARP
+- DOMAIN-SUFFIX,youtube.com.pe,WARP
+- DOMAIN-SUFFIX,youtube.com.ph,WARP
+- DOMAIN-SUFFIX,youtube.com.pk,WARP
+- DOMAIN-SUFFIX,youtube.com.ro,WARP
+- DOMAIN-SUFFIX,youtube.com.sa,WARP
+- DOMAIN-SUFFIX,youtube.com.sg,WARP
+- DOMAIN-SUFFIX,youtube.com.sv,WARP
+- DOMAIN-SUFFIX,youtube.com.tn,WARP
+- DOMAIN-SUFFIX,youtube.com.tr,WARP
+- DOMAIN-SUFFIX,youtube.com.tw,WARP
+- DOMAIN-SUFFIX,youtube.dk,WARP
+- DOMAIN-SUFFIX,youtube.ee,WARP
+- DOMAIN-SUFFIX,youtube.es,WARP
+- DOMAIN-SUFFIX,youtube.fi,WARP
+- DOMAIN-SUFFIX,youtube.fr,WARP
+- DOMAIN-SUFFIX,youtube.ge,WARP
+- DOMAIN-SUFFIX,youtube.hk,WARP
+- DOMAIN-SUFFIX,youtube.iq,WARP
+- DOMAIN-SUFFIX,youtube.is,DIRECT
+- DOMAIN-SUFFIX,youtube.it,WARP
+- DOMAIN-SUFFIX,youtube.jp,DIRECT
+- DOMAIN-SUFFIX,youtube.kr,WARP
+- DOMAIN-SUFFIX,youtube.lk,WARP
+- DOMAIN-SUFFIX,youtube.lu,WARP
+- DOMAIN-SUFFIX,youtube.lv,WARP
+- DOMAIN-SUFFIX,youtube.ly,WARP
+- DOMAIN-SUFFIX,youtube.ma,WARP
+- DOMAIN-SUFFIX,youtube.md,DIRECT
+- DOMAIN-SUFFIX,youtube.me,WARP
+- DOMAIN-SUFFIX,youtube.pa,WARP
+- DOMAIN-SUFFIX,youtube.pe,DIRECT
+- DOMAIN-SUFFIX,youtube.pk,WARP
+- DOMAIN-SUFFIX,youtube.pl,DIRECT
+- DOMAIN-SUFFIX,youtube.ru,WARP
+- DOMAIN-SUFFIX,youtube.sa,WARP
+- DOMAIN-SUFFIX,youtube.se,WARP
+- DOMAIN-SUFFIX,youtube.sn,DIRECT
+- DOMAIN-SUFFIX,youtube.ug,WARP
+- DOMAIN-SUFFIX,youtubegaming.com,WARP
+- DOMAIN-SUFFIX,youtubego.com,WARP
+- DOMAIN-SUFFIX,chatgpt.com,WARP
+- DOMAIN-SUFFIX,openai.com,WARP
+- DOMAIN-SUFFIX,claude.ai,WARP
+- DOMAIN-SUFFIX,claude.com,WARP
+- DOMAIN-SUFFIX,claudeusercontent.com,WARP
+- DOMAIN-SUFFIX,anthropic.com,WARP
+- DOMAIN-SUFFIX,deepl.com,WARP
+- DOMAIN-SUFFIX,perplexity.ai,WARP
+- DOMAIN-SUFFIX,gemini.google.com,WARP
+- RULE-SET,private-ips,DIRECT,no-resolve
+- RULE-SET,private-domains,DIRECT
+- RULE-SET,category-ru,DIRECT
+- RULE-SET,whitelist,DIRECT
+- RULE-SET,direct-ips,DIRECT,no-resolve
+- RULE-SET,category-geoblock-ru,DIRECT
+- DOMAIN-SUFFIX,1tv.ru,DIRECT
+- DOMAIN-SUFFIX,ivi.ru,DIRECT
+- DOMAIN-SUFFIX,mysku-st.net,DIRECT
+- DOMAIN-SUFFIX,mysku-st.ru,DIRECT
+- DOMAIN-SUFFIX,mysku.club,DIRECT
+- DOMAIN-SUFFIX,mysku.ru,DIRECT
+- DOMAIN-SUFFIX,aliexpress.ru,DIRECT
+- DOMAIN-SUFFIX,alicdn.com,DIRECT
+- DOMAIN-SUFFIX,aliexpress.com,WARP
+- RULE-SET,telegram,WARP
+- DOMAIN-SUFFIX,adserver.twitch.tv,REJECT
+- DOMAIN-SUFFIX,ads.twitch.tv,REJECT
+- DOMAIN-KEYWORD,twitch-ads,REJECT
+- DOMAIN-SUFFIX,usher.ttvnw.net,WARP
+- DOMAIN-SUFFIX,gql.twitch.tv,WARP
+- DOMAIN-SUFFIX,twitch.tv,DIRECT
+- DOMAIN-SUFFIX,ttvnw.net,DIRECT
+- DOMAIN-SUFFIX,jtvnw.net,DIRECT
+- RULE-SET,youtube,WARP
+- RULE-SET,discord,WARP
+- RULE-SET,ai,WARP
+- DOMAIN-SUFFIX,tavily.com,WARP
+- DOMAIN-SUFFIX,turbobit.net,WARP
+- RULE-SET,meta,WARP
+- RULE-SET,twitter,WARP
+- RULE-SET,tiktok,WARP
+- RULE-SET,netflix,WARP
+- RULE-SET,torrent,WARP
+- RULE-SET,games,WARP
+- RULE-SET,HODCA,WARP
+- DOMAIN-SUFFIX,googleapis.com,DIRECT
+- DOMAIN-SUFFIX,gstatic.com,DIRECT
+- DOMAIN-SUFFIX,google.com,DIRECT
+- DOMAIN-KEYWORD,chrome,DIRECT
+- AND,((NETWORK,udp),(RULE-SET,discord-ip)),WARP
+- MATCH,WARP

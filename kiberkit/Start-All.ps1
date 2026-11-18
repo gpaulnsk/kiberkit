@@ -2,7 +2,7 @@
 #
 # Order:
 #   1. elevation (relaunch with UAC);
-#   2. exactly one client profile in configs\;
+#   2. client profile in configs\; none = WARP-only mode with a warning;
 #   3. update check against the site (update-kit.ps1 when newer);
 #   4. autostart: ask the user once with a dialog (Yes/No), remember the choice;
 #   5. start the kit and wait for 127.0.0.1:7890;
@@ -55,28 +55,62 @@ if (-not $admin -and -not $DryRun) {
     exit 0
 }
 
-# 2. exactly one client profile
-$configs = Get-ChildItem (Join-Path $KitDir 'configs') -Directory -ErrorAction SilentlyContinue
-if ($configs.Count -ne 1) {
+# 2. client profile: one folder, or none (WARP-only mode)
+$configs = @(Get-ChildItem (Join-Path $KitDir 'configs') -Directory -ErrorAction SilentlyContinue)
+$degraded = $false
+if ($configs.Count -gt 1) {
     Say ("ERROR: configs\ must contain exactly one client folder (found {0})" -f $configs.Count)
     Log ("ERROR configs count={0}" -f $configs.Count)
     if (-not $Quiet) { Start-Sleep -Seconds 20 }
     exit 1
 }
-$client = $configs[0].Name
-Say ("client: {0}" -f $client)
+if ($configs.Count -eq 1) {
+    $client = $configs[0].Name
+    Say ("client: {0}" -f $client)
+}
+else {
+    $client = ''
+    $degraded = $true
+    if (-not (Test-Path (Join-Path $KitDir 'noprofile\profiles'))) {
+        Say 'ERROR: no client profile and noprofile\ is missing - kit is incomplete'
+        Log 'ERROR noprofile missing'
+        if (-not $Quiet) { Start-Sleep -Seconds 20 }
+        exit 1
+    }
+    Say 'WARNING: no client profile in configs\ - WARP-only mode (no VPS)'
+    Log 'WARNING no client profile: WARP-only mode'
+}
+
+function Show-NoProfileWarning {
+    $file = Join-Path $KitDir 'noprofile-warning.txt'
+    if (Test-Path $file) { $text = (Get-Content $file -Encoding UTF8) -join "`r`n" }
+    else { $text = 'No client profile found. The kit will run WARP-only: VPS lists may be limited. Continue?' }
+    Add-Type -AssemblyName System.Windows.Forms | Out-Null
+    $r = [System.Windows.Forms.MessageBox]::Show($text, 'Kiberkit: no profile', 'OKCancel', 'Warning')
+    return ($r -eq [System.Windows.Forms.DialogResult]::OK)
+}
+if ($degraded -and -not $Quiet -and -not $DryRun) {
+    if (-not (Show-NoProfileWarning)) {
+        Say 'cancelled by user (no profile)'
+        Log 'cancelled: no profile warning'
+        exit 1
+    }
+}
 
 # 3. update check
 $localVersion = ''
 if (Test-Path (Join-Path $KitDir 'VERSION')) { $localVersion = (Get-Content (Join-Path $KitDir 'VERSION') -TotalCount 1).Trim() }
 Say ("version: {0}" -f $localVersion)
-if (-not $NoUpdate) {
+if (-not $NoUpdate -and -not $DryRun) {
     try {
         $resp = Invoke-WebRequest -Uri ($Server.TrimEnd('/') + '/latest.json') -UseBasicParsing -TimeoutSec 15
         $json = $resp.Content.TrimStart([char]0xFEFF, [char]0x20, [char]0x0A, [char]0x0D)
         $manifest = $json | ConvertFrom-Json
         Say ("site: {0} ({1} rules)" -f $manifest.version, $manifest.rules)
-        if ($manifest.version -and $manifest.version -ne $localVersion) {
+        $newer = $false
+        if (-not $localVersion) { $newer = $true }
+        else { try { $newer = ([version]$manifest.version -gt [version]$localVersion) } catch { $newer = $false } }
+        if ($manifest.version -and $newer) {
             Say ("updating to {0}..." -f $manifest.version)
             $updater = Join-Path $KitDir 'update-kit.ps1'
             if (Test-Path $updater) {
@@ -184,6 +218,12 @@ if (-not $NoAutostart -and -not $DryRun) {
 }
 elseif ($DryRun) { Say 'autostart: dry run, nothing changed' }
 
+if ($DryRun) {
+    Say ("dry run: would start with {0}" -f $(if ($degraded) { 'noprofile (WARP only)' } else { $client }))
+    Say 'dry run: kit not started, nothing changed'
+    exit 0
+}
+
 # 5. start the kit
 $up = [bool](Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue)
 if (-not $up) {
@@ -199,9 +239,15 @@ if (-not $up) {
 $route = (Find-NetRoute -RemoteIPAddress 46.226.165.226 -ErrorAction SilentlyContinue | Select-Object -First 1).InterfaceAlias
 Say ("port 7890: {0}" -f $up)
 Say ("route: {0}" -f $route)
-Log ("start client={0} version={1} port7890={2} route={3}" -f $client, $localVersion, $up, $route)
+Log ("start client={0} version={1} port7890={2} route={3} degraded={4}" -f $client, $localVersion, $up, $route, $degraded)
 
 if ($up) {
+    if ($degraded) {
+        Say ("READY (NO PROFILE): kit {0}, WARP only" -f $localVersion)
+        Say 'VPS lists (ChatGPT/Gemini) go via WARP and may be limited.'
+        if (-not $Quiet) { Start-Sleep -Seconds 15 }
+        exit 0
+    }
     Say ("READY: kit {0}, client {1}" -f $localVersion, $client)
     if (-not $Quiet) { Start-Sleep -Seconds 3 }
     exit 0

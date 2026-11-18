@@ -3,7 +3,7 @@
 # Produces one archive per build:
 #   kiberkit-client-distr\kiberkit-distr\kiberkit-<date>.zip
 #     = KiberportalX + Start/Install-Autostart/update/Uninstall + README
-#       + empty configs\ with README-configs.txt
+#       + noprofile\ (WARP-only fallback) + empty configs\ with README-configs.txt
 #   kiberkit-client-distr\kiberkit-distr\CHECKSUMS.txt
 #
 # Client profiles are separate: kiberkit-client-distr\client-profiles\clientN.zip
@@ -28,7 +28,10 @@ $base = Join-Path $stage 'kiberkit'
 New-Item -ItemType Directory -Path $base -Force | Out-Null
 
 Copy-Item (Join-Path $kit 'KiberportalX') -Destination $base -Recurse
-foreach ($f in 'Start.bat', 'Install-Autostart.bat', 'update.bat', 'Uninstall.bat', 'uninstall.ps1', 'README.md', 'analyzer.ps1', 'update-kit.ps1', 'tg-proxy.ps1', 'Start-All.ps1', 'Start.cmd', 'autostart-ask.txt') {
+$np = Join-Path $kit 'noprofile'
+if (-not (Test-Path (Join-Path $np 'profiles'))) { throw "noprofile not built: run python tools\build_noprofile.py" }
+Copy-Item $np -Destination $base -Recurse
+foreach ($f in 'Start.bat', 'Install-Autostart.bat', 'update.bat', 'Uninstall.bat', 'uninstall.ps1', 'README.md', 'analyzer.ps1', 'update-kit.ps1', 'tg-proxy.ps1', 'Start-All.ps1', 'Start.cmd', 'autostart-ask.txt', 'noprofile-warning.txt') {
     $src = Join-Path $kit $f
     if (Test-Path $src) { Copy-Item $src -Destination $base }
 }
@@ -37,9 +40,14 @@ if (Test-Path $ver) { Copy-Item $ver -Destination $base }
 $cfgDir = Join-Path $base 'configs'
 New-Item -ItemType Directory -Path $cfgDir -Force | Out-Null
 @'
-Extract your own profile archive (clientN.zip) into this folder - it contains clientN\.
+This folder is empty in the site kit.
+
+If you were given a personal profile archive (clientN.zip), extract it here.
 Exactly ONE folder must stay in configs\ - your own profile.
-Then run Start.bat from the kit root.
+
+Without a profile the kit still starts in WARP-only mode: VPS lists
+(ChatGPT, Gemini and others) go via WARP and may be limited.
+Put your clientN folder here and run Start.cmd again for the full mode.
 '@ | Set-Content -Path (Join-Path $cfgDir 'README-configs.txt') -Encoding utf8
 
 Get-ChildItem $OutDir -Filter 'kiberkit-*.zip' -ErrorAction SilentlyContinue | Remove-Item -Force

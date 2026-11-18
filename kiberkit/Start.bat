@@ -3,7 +3,8 @@ setlocal
 rem ============================================================
 rem  KiberPortal Kit launcher
 rem  Picks the config automatically: the ONLY folder left
-rem  in "configs" (needs exactly one config folder there).
+rem  in "configs". If there is none, starts with noprofile\
+rem  (WARP only; VPS lists are NOT routed through VPS).
 rem  Then copies the chosen config into %APPDATA%
 rem  and starts the app from this folder.
 rem  Safe to run repeatedly; overwrites config with kit version.
@@ -31,7 +32,7 @@ set "LAST="
 for /d %%D in ("%KITDIR%configs\*") do call :consider "%%D"
 if %CNT% GTR 1 goto :many
 if %CNT% EQU 1 set "CONF=%LAST%"
-if not defined CONF goto :none
+if not defined CONF goto :noprofile
 goto :found
 
 :consider
@@ -71,6 +72,13 @@ echo   (details: start.log - this window closes in 30 s)
 call :wait30
 exit /b 1
 
+:noprofile
+if not exist "%KITDIR%noprofile\profiles\*.yaml" goto :none
+set "CONF=%KITDIR%noprofile"
+set "NOPROFILE=1"
+call :log WARNING: no client profile in configs\ - starting WARP-only (no VPS).
+goto :found
+
 :found
 if /i "%1"=="--check" (
   call :log CHECK: would use config %CONF%
@@ -85,6 +93,10 @@ if /i "%1"=="--check" (
 
 call :log Config: %CONF%
 echo [1/3] Config: %CONF%
+if defined NOPROFILE (
+  echo       WARNING: no client profile - VPS is OFF, WARP only.
+  echo       ChatGPT/Gemini and other VPS lists go via WARP.
+)
 echo       If Windows asks UAC - press Yes.
 set "APP1=%APPDATA%\KiberportalX"
 set "APP2=%APPDATA%\kiberportal\KiberportalX"

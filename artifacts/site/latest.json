@@ -1,15 +1,15 @@
 {
     "schema":  1,
-    "version":  "2.8.1",
+    "version":  "3.2.0",
     "rules":  372,
     "rules_sha256":  "BFDFA23B5BF7B2F8E666737D21132A5D6D76D12F375ED343D6053C6CEF30AE74",
-    "published_at":  "2026-11-17T22:01:07.6967024Z",
+    "published_at":  "2026-11-18T15:28:33.3979092Z",
     "guide":  "https://kiberkit.duckdns.org/guide.md",
     "kit":  {
-                "url":  "https://kiberkit.duckdns.org/latest/kiberkit-2.8.1.zip",
-                "file":  "kiberkit-2.8.1.zip",
-                "sha256":  "9EB472BBDE81F5678DC5DA393228F76F530E045CA0D857A9053B716D20918B41",
-                "size":  70856497
+                "url":  "https://kiberkit.duckdns.org/latest/kiberkit-3.2.0.zip",
+                "file":  "kiberkit-3.2.0.zip",
+                "sha256":  "D8FFDC6839C1159B71D0BE95CCBD6CAC84D1CFE142572DEA6B3F707F74AD9615",
+                "size":  71108279
             },
     "profiles":  {
                      "client10":  {

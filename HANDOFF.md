@@ -1,8 +1,8 @@
 # HANDOFF — КИБЕРПОРТАЛ // X
 
 Дата: 18.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`,
-hub `kiberportal/main`). Версия кита: **3.1.0** (реестр клиентов, `sync` и
-учёт; сайт пока отдаёт 2.8.1 — кит не менялся).
+hub `kiberportal/main`). Версия кита: **3.2.0** (режим без профиля; сайт
+отдаёт 3.2.0 — кит менялся).
 
 Это первое, что читать в новой сессии. Журнал — `PROGRESS.md`, план автоматизации —
 `docs\AUTOMATION-PLAN.md`, инструкция клиента — `docs\CLIENT-GUIDE-RU.md`.
@@ -11,8 +11,8 @@ hub `kiberportal/main`). Версия кита: **3.1.0** (реестр клие
 
 | Компонент | Состояние |
 |---|---|
-| Кит 2.8.1 | 20 профилей, **372 правила**, только WireGuard (Xray удалён) |
-| Сайт раздачи | `https://kiberkit.duckdns.org` (DuckDNS → 46.226.165.226, Caddy 2.6.2, Let's Encrypt) |
+| Кит 3.2.0 | 20 профилей, **372 правила**, только WireGuard; без профиля — WARP-only (`noprofile\`) |
+| Сайт раздачи | `https://kiberkit.duckdns.org` — версия **3.2.0** (DuckDNS → 46.226.165.226, Caddy 2.6.2) |
 | Раскладка сайта | `/` (страница с логотипом), `/latest/` (текущий архив), `/archive/` (3 прошлые), `/latest.json`, `/guide.md` |
 | Обновление | `kiberkit\update-kit.ps1` (sha256, бэкап, `-Rollback`), архив 2.8.1 = 70.8 МБ |
 | Запуск | `kiberkit\Start.cmd` → `Start-All.ps1`: UAC → проверка версии → **диалог автозапуска кнопками** → старт → `READY` |
@@ -28,6 +28,7 @@ hub `kiberportal/main`). Версия кита: **3.1.0** (реестр клие
 |---|---|
 | `rules\base.yaml` | единственный источник правил (372) |
 | `tools\clients.py` | реестр клиентов: `import/list/add/show/revoke/rotate/export/sync/stats` |
+| `tools\build_noprofile.py` | деградированный профиль `kiberkit\noprofile` (без VPS, правила → WARP) |
 | `data\clients.json` | реестр доступа (gitignore): ключи WG, токен, MTProto-секрет |
 | `tools\build_profiles.py` | staging-сборка `build\profiles` (`--write`, `--verify`) |
 | `tools\promote_profiles.ps1` | бэкап → проверка → пересборка раздачи; автооткат |
@@ -48,8 +49,9 @@ python tools\verify_kit.py            -> RESULT: PASS (20/20, 372 правила
 python tools\build_profiles.py --verify -> 20 built, 0 problem(s)
 python tools\clients.py stats --dry-run -> 20 клиентов, live 20/20, отчёты учтены
 python tools\clients.py sync          -> WG/токены/MTProto синхронно, пиров 21
-https://kiberkit.duckdns.org/latest.json -> version 2.8.1
-/latest/kiberkit-2.8.1.zip            -> 200, 70.8 МБ
+https://kiberkit.duckdns.org/latest.json -> version 3.2.0
+/latest/kiberkit-3.2.0.zip            -> 200, 67.8 МБ, sha256 совпал
+кит без профиля: Start.bat --check -> noprofile\ (WARP only)
 /logo.png                             -> 200
 api: неизвестный токен -> 401, отчёт с токеном -> 200 (файл в /opt/kit-inbox)
 Telegram: 3 службы active, у клиента 11–13 соединений через 2053
@@ -68,16 +70,16 @@ powershell -File tools\publish_release.ps1    # выложить новую ве
 Правка правил: только `rules\base.yaml` (в начало списка). Версия: `VERSION` +
 `CHANGELOG.md`, затем тег `kiberkit-X.Y.Z` и пуш в hub.
 
-## 5. Следующий этап: 3.2 — персональные ссылки на профиль
+## 5. Следующий этап: раздача профилей через сайт (версия 3.3.0)
 
-Этапы **3.0** (реестр, тег `kiberkit-3.0.0`) и **3.1** (`sync`/`stats`,
-тег `kiberkit-3.1.0`) закрыты. Полный план — `docs\AUTOMATION-PLAN.md`. Дальше:
+Закрыты: 3.0 (реестр), 3.1 (`sync`/`stats`), **3.2.0** (кит без профиля).
+Нумерация: 3.2.0 — уже выпущенный клиентский релиз; этап плана «3.2 —
+персональные ссылки» выйдет как **3.3.0**, затем 3.4.0 (`/admin`) и
+3.5.0 (`issue`).
 
-1. **3.2** Caddy отдаёт `/p/<token>/clientN.zip` из приватного каталога
-   (`/var/www/kit-private/`), ссылку печатает `clients.py show`, `revoke`
-   удаляет файл → 404.
-2. **3.3** `/admin` под basic-auth.
-3. **3.4** `issue` — одна команда выдаёт клиента и готовое сообщение.
+Варианты выдачи профилей — `docs\AUTOMATION-PLAN.md`, раздел «Раздача
+профилей: варианты». Рекомендация: персональная ссылка
+`/p/<token>/clientN.zip` с TTL и журналом + одноразовый код для диктовки.
 
 Порядок строгий, каждый этап с тегом и приёмкой.
 
