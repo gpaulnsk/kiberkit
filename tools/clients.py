@@ -19,6 +19,7 @@ Legacy-кэши artifacts/kit-tokens.json и artifacts/tg-secrets.json держ�
   unshare  погасить ссылку и код
   sync     привести VPS к реестру: WG-пиры, токены, USERS MTProto (3.1)
   stats    учёт: awg dump + отчёты -> last_seen, трафик, версия кита (3.1)
+  monitor  активность профилей по данным серверного WG-монитора
 
 Меняющие команды по умолчанию работают как --dry-run; применение: --apply.
 Исключение: stats пишет только локальный реестр и по умолчанию применяется
@@ -71,6 +72,7 @@ PRIVATE_ROOT = "/var/www/kit-private"
 DELIVERY_REMOTE = "/opt/kit-delivery.json"
 DELIVERY_STATE = "/opt/kit-delivery-state.json"
 DELIVERY_LOCAL = ROOT / "artifacts" / "kit-delivery.json"
+WG_STATE = "/opt/kit-wg-state.json"
 SITE = "https://kiberkit.duckdns.org"
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 TLS_DOMAIN = "www.microsoft.com"
@@ -1075,7 +1077,24 @@ def cmd_stats(args) -> int:
     if not active:
         print("в реестре нет активных клиентов")
         return 1
-    dump = parse_dump(ssh(PEER_CMD + " dump").stdout)
+    mono = read_remote_json(WG_STATE)
+    fresh = bool(mono.get("peers")) and (
+        int(time.time()) - int(mono.get("updated_ts") or 0) < 900)
+    if fresh:
+        dump = {}
+        for slot, p in (mono.get("peers") or {}).items():
+            dump[p.get("pub") or ""] = {
+                "pub": p.get("pub") or "",
+                "handshake": int(p.get("last_handshake") or 0),
+                "rx": int(p.get("rx") or 0),
+                "tx": int(p.get("tx") or 0),
+                "slot": int(slot),
+                "endpoint": p.get("endpoint") or "",
+            }
+        print("источник WG: монитор VPS (%s)" % (mono.get("updated_at") or "?"))
+    else:
+        dump = parse_dump(ssh(PEER_CMD + " dump").stdout)
+        print("источник WG: live dump (монитор старше 15 мин или не установлен)")
     reports = remote_reports()
     dstate = read_remote_json(DELIVERY_STATE)
     d_tokens = dstate.get("tokens") or {}
@@ -1151,6 +1170,37 @@ def cmd_stats(args) -> int:
     save(reg)
     path = write_clients_md(reg)
     print("реестр обновлён: %d клиентов, изменений %d | %s" % (len(rows), changed, path.name))
+    return 0
+
+
+def cmd_monitor(args) -> int:
+    reg, _ = load()
+    names = {str(c["slot"]): c["id"] for c in reg["clients"]
+             if c.get("status") != "revoked"}
+    mono = read_remote_json(WG_STATE)
+    peers = mono.get("peers") or {}
+    if not peers:
+        print("монитор не установлен: нет %s (tools\\vps\\deploy_monitor.sh)" % WG_STATE)
+        return 1
+    now = int(time.time())
+    age = (now - int(mono.get("updated_ts") or 0)) // 60
+    print("WG-монитор: %s (%s мин назад), пиров %d"
+          % (mono.get("updated_at") or "?", age, len(peers)))
+    rows = []
+    for slot, p in peers.items():
+        if int(slot) == 1:
+            continue
+        hs = int(p.get("last_handshake") or 0)
+        rows.append((int(slot), hs, p))
+    rows.sort(key=lambda r: (r[1] == 0, -r[1]))
+    print("слот  id        последнее соединение   дней  МБ")
+    for slot, hs, p in rows:
+        seen = datetime.fromtimestamp(hs, timezone.utc) if hs else None
+        days = (now - hs) // 86400 if hs else None
+        print("%-5s %-9s %-21s %-5s %-6s" % (
+            slot, names.get(str(slot), "-"),
+            seen.strftime("%Y-%m-%d %H:%M") if seen else "никогда",
+            "-" if days is None else days, p.get("traffic_mb") or 0))
     return 0
 
 
@@ -1355,6 +1405,7 @@ def build_parser() -> argparse.ArgumentParser:
                     help="удалить на VPS пиры, которых нет в реестре")
 
     base("stats", "учёт: awg dump + отчёты -> last_seen, трафик, версия кита")
+    base("monitor", "активность профилей по серверному WG-монитору")
     return ap
 
 
@@ -1372,6 +1423,7 @@ def main(argv: list[str]) -> int:
         "unshare": cmd_unshare,
         "sync": cmd_sync,
         "stats": cmd_stats,
+        "monitor": cmd_monitor,
     }
     return handlers[args.cmd](args)
 

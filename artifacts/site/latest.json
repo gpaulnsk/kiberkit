@@ -1,15 +1,15 @@
 {
     "schema":  1,
-    "version":  "3.2.0",
+    "version":  "3.4.0",
     "rules":  372,
     "rules_sha256":  "BFDFA23B5BF7B2F8E666737D21132A5D6D76D12F375ED343D6053C6CEF30AE74",
-    "published_at":  "2026-11-18T15:28:33.3979092Z",
+    "published_at":  "2026-11-18T16:24:12.1915303Z",
     "guide":  "https://kiberkit.duckdns.org/guide.md",
     "kit":  {
-                "url":  "https://kiberkit.duckdns.org/latest/kiberkit-3.2.0.zip",
-                "file":  "kiberkit-3.2.0.zip",
-                "sha256":  "D8FFDC6839C1159B71D0BE95CCBD6CAC84D1CFE142572DEA6B3F707F74AD9615",
-                "size":  71108279
+                "url":  "https://kiberkit.duckdns.org/latest/kiberkit-3.4.0.zip",
+                "file":  "kiberkit-3.4.0.zip",
+                "sha256":  "1112B76C26F43CBBD70CA98234EBE1184A14C9B2D1934131F7CD35A5429C3573",
+                "size":  71109643
             },
     "profiles":  {
                      "client10":  {
@@ -73,8 +73,8 @@
                                       "delivery":  "private"
                                   },
                      "client22":  {
-                                      "sha256":  "C36C2A40889662AAF6533CFD272859E11D236106CB25EBC94C1E4FAC79A25672",
-                                      "size":  252638,
+                                      "sha256":  "C992E1D242BEE5AEAEA07B84E4262D6B1551F17321683DBB7D6CD0302AE0263C",
+                                      "size":  251190,
                                       "delivery":  "private"
                                   },
                      "client3":  {

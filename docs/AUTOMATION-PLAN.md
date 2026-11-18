@@ -79,6 +79,11 @@
   `kit_version`.
 - Порог «спящий»: нет handshake > 30 дней → `status: dormant` в отчёте.
 
+Реализовано 18.11 (тег `kiberkit-3.4.0`): серверный `kit-wg-monitor.timer`
+каждые 5 минут пишет `/opt/kit-wg-state.json` (last handshake, first seen,
+трафик); `clients.py monitor` показывает активность, `stats` берёт данные
+монитора вместо live dump.
+
 Приёмка: после `stats` у активного клиента появились `last_seen` и трафик;
 `list` сортирует по «давно не выходил».
 
