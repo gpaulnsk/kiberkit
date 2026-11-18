@@ -1,8 +1,8 @@
 # HANDOFF — КИБЕРПОРТАЛ // X
 
 Дата: 18.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`,
-hub `kiberportal/main`). Версия кита: **3.4.0** (профиль из zip + монитор
-активности; сайт отдаёт 3.4.0).
+hub `kiberportal/main`). Версия кита: **3.5.0** (локальная админка; сайт
+отдаёт 3.4.0 — клиентский кит не менялся).
 
 Это первое, что читать в новой сессии. Журнал — `PROGRESS.md`, план автоматизации —
 `docs\AUTOMATION-PLAN.md`, инструкция клиента — `docs\CLIENT-GUIDE-RU.md`.
@@ -14,6 +14,7 @@ hub `kiberportal/main`). Версия кита: **3.4.0** (профиль из z
 | Кит 3.4.0 | 20 профилей, **372 правила**; без профиля — WARP-only; профиль читается из папки или zip |
 | Сайт раздачи | `https://kiberkit.duckdns.org` — версия **3.4.0** (DuckDNS → 46.226.165.226, Caddy 2.6.2) |
 | Монитор WG | `kit-wg-monitor.timer` каждые 5 мин → `/opt/kit-wg-state.json`; `clients.py monitor` |
+| Админка | `tools\admin.cmd` → `http://127.0.0.1:8098/` (Basic auth), таблица активности + действия |
 | Выдача профилей | `/p/<token>/clientN.zip` (срок + лимит скачиваний) и `/get` (одноразовый код); файлы в `/var/www/kit-private`, проверка в kit-api |
 | Раскладка сайта | `/` (страница с логотипом), `/latest/` (текущий архив), `/archive/` (3 прошлые), `/latest.json`, `/guide.md` |
 | Обновление | `kiberkit\update-kit.ps1` (sha256, бэкап, `-Rollback`), архив 2.8.1 = 70.8 МБ |
@@ -33,6 +34,7 @@ hub `kiberportal/main`). Версия кита: **3.4.0** (профиль из z
 | `tools\build_noprofile.py` | деградированный профиль `kiberkit\noprofile` (без VPS, правила → WARP) |
 | `kiberkit\unpack-profile.ps1` | распаковка `configs\clientN.zip` при запуске (архив → `_used\`) |
 | `tools\vps\wg_monitor.py`, `deploy_monitor.sh` | серверный снимок активности WG каждые 5 мин |
+| `tools\admin_server.py`, `admin.cmd` | локальная админка: таблица, отзыв, токен, ссылка, zip |
 | `tools\vps\report_api.py` | kit-api: отчёты, `/api/auth` (ссылки), `/api/claim` (коды) |
 | `tools\vps\Caddyfile`, `get.html`, `deploy_delivery.sh` | маршруты `/p/*`, `/get` и установка на VPS |
 | `data\clients.json` | реестр доступа (gitignore): ключи WG, токен, MTProto-секрет |
@@ -56,6 +58,7 @@ python tools\build_profiles.py --verify -> 20 built, 0 problem(s)
 python tools\clients.py stats --dry-run -> источник: монитор VPS, 20 клиентов
 python tools\clients.py monitor       -> 21 пир, client3 сегодня, «никогда» внизу
 zip-профиль: configs\client22.zip -> распакован, выбран client22 (_used)
+админка: http://127.0.0.1:8098/ -> 200, zip совпал, POST без CSRF -> 403
 python tools\clients.py sync          -> WG/токены/MTProto синхронно, пиров 21
 https://kiberkit.duckdns.org/latest.json -> version 3.2.0
 /latest/kiberkit-3.2.0.zip            -> 200, 67.8 МБ, sha256 совпал
@@ -80,14 +83,15 @@ powershell -File tools\publish_release.ps1    # выложить новую ве
 Правка правил: только `rules\base.yaml` (в начало списка). Версия: `VERSION` +
 `CHANGELOG.md`, затем тег `kiberkit-X.Y.Z` и пуш в hub.
 
-## 5. Следующий этап: /admin (версия 3.5.0)
+## 5. Следующий этап: `issue` одной командой (версия 3.6.0)
 
 Закрыты: 3.0 (реестр), 3.1 (`sync`/`stats`), 3.2.0 (кит без профиля),
-3.3.0 (ссылки и коды), **3.4.0** (профиль из zip + монитор активности).
+3.3.0 (ссылки и коды), 3.4.0 (zip + монитор), **3.5.0** (админка).
 
-Дальше по плану: **3.5.0** — `/admin` под basic-auth (таблица клиентов без
-ключей, отзыв, перевыпуск токена, скачивание профиля), затем **3.6.0** —
-`issue` одной командой. Полный план — `docs\AUTOMATION-PLAN.md`.
+Дальше: **3.6.0** — `clients.py issue --slot N --name ... --contact ...`:
+создаёт клиента, собирает профиль, выдаёт ссылку/код и готовый текст
+сообщения; плюс при необходимости `/admin` наружу через Caddy.
+Полный план — `docs\AUTOMATION-PLAN.md`.
 
 Порядок строгий, каждый этап с тегом и приёмкой.
 
