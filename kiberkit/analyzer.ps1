@@ -132,6 +132,10 @@ Write-Host ("report: {0}" -f $path)
 $bad = @($results | Where-Object { $_.verdict -in @('needs-direct', 'needs-vps', 'dead') })
 Write-Host ("problems: {0} of {1}" -f $bad.Count, $results.Count)
 
+if ($Send -and -not $Token) {
+    Write-Host 'send skipped: no token (no profile in configs) - report kept locally'
+}
+
 if ($Send -and $Server -and $Token) {
     try {
         $body = Get-Content $path -Raw

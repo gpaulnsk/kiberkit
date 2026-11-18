@@ -234,7 +234,14 @@ if ($DryRun) {
 $up = [bool](Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue)
 if (-not $up) {
     Say 'starting kit...'
-    Start-Process -FilePath (Join-Path $KitDir 'Start.bat') -WorkingDirectory $KitDir
+    $startArgs = @()
+    if ($Quiet) { $startArgs += '--quiet' }
+    if ($startArgs.Count -gt 0) {
+        Start-Process -FilePath (Join-Path $KitDir 'Start.bat') -WorkingDirectory $KitDir -ArgumentList $startArgs
+    }
+    else {
+        Start-Process -FilePath (Join-Path $KitDir 'Start.bat') -WorkingDirectory $KitDir
+    }
     for ($i = 0; $i -lt 45; $i++) {
         if (Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue) { $up = $true; break }
         Start-Sleep -Seconds 2

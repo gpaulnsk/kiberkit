@@ -24,12 +24,14 @@ set "CONF="
 
 call :log ==== Start.bat %date% %time% args=[%1]
 
-if /i not "%1"=="--check" call :guard_running
-if defined SKIPRUN goto :skipdone
+if /i "%1"=="--quiet" set "QUIET=1"
 
 rem --- profile archive in configs\? unpack it before counting ---
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%unpack-profile.ps1" -KitDir "%KITDIR:~0,-1%"
 if errorlevel 2 call :log WARNING: several profile archives in configs\ - leave one.
+
+if /i not "%1"=="--check" call :guard_running
+if defined SKIPRUN goto :skipdone
 
 set /a CNT=0
 set "LAST="
@@ -54,6 +56,14 @@ goto :eof
 
 :skipdone
 call :log DONE: launcher finished (app was already running, no changes made).
+if not defined QUIET (
+  echo.
+  echo   [SKIP] Kiberkit is already running - nothing to do.
+  echo   If you added or changed a profile: exit via the tray icon
+  echo   ^(right click - Exit^), then run Start again.
+  echo.
+  call :wait15
+)
 endlocal
 goto :eof
 
@@ -142,4 +152,8 @@ goto :eof
 rem bounded wait instead of "pause": autostart must not hang forever
 :wait30
 ping 127.0.0.1 -n 31 >nul 2>&1
+goto :eof
+
+:wait15
+ping 127.0.0.1 -n 16 >nul 2>&1
 goto :eof

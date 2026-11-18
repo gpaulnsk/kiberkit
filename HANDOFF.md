@@ -1,8 +1,8 @@
 # HANDOFF — КИБЕРПОРТАЛ // X
 
 Дата: 18.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`,
-hub `kiberportal/main`). Версия кита: **3.6.0** (выдача под ключ; сайт
-отдаёт 3.4.0 — клиентский кит не менялся).
+hub `kiberportal/main`). Версия кита: **3.7.0** (фиксы полевого теста,
+`Diagnostics.cmd`; сайт отдаёт 3.7.0).
 
 Это первое, что читать в новой сессии. Журнал — `PROGRESS.md`, план автоматизации —
 `docs\AUTOMATION-PLAN.md`, инструкция клиента — `docs\CLIENT-GUIDE-RU.md`.
@@ -11,8 +11,8 @@ hub `kiberportal/main`). Версия кита: **3.6.0** (выдача под �
 
 | Компонент | Состояние |
 |---|---|
-| Кит 3.4.0 | 20 профилей, **372 правила**; без профиля — WARP-only; профиль читается из папки или zip |
-| Сайт раздачи | `https://kiberkit.duckdns.org` — версия **3.4.0** (DuckDNS → 46.226.165.226, Caddy 2.6.2) |
+| Кит 3.7.0 | 20 профилей, **372 правила**; без профиля — WARP-only; профиль из папки или zip |
+| Сайт раздачи | `https://kiberkit.duckdns.org` — версия **3.7.0** (DuckDNS → 46.226.165.226, Caddy 2.6.2) |
 | Монитор WG | `kit-wg-monitor.timer` каждые 5 мин → `/opt/kit-wg-state.json`; `clients.py monitor` |
 | Админка | `tools\admin.cmd` → `http://127.0.0.1:8098/` (Basic auth), таблица активности + действия |
 | Выдача под ключ | `clients.py issue --slot N --name ... --apply` → клиент + профиль + ссылка/код + сообщение |
@@ -34,6 +34,7 @@ hub `kiberportal/main`). Версия кита: **3.6.0** (выдача под �
 | `tools\clients.py` | реестр клиентов: `import/list/add/show/revoke/rotate/export/sync/stats` |
 | `tools\build_noprofile.py` | деградированный профиль `kiberkit\noprofile` (без VPS, правила → WARP) |
 | `kiberkit\unpack-profile.ps1` | распаковка `configs\clientN.zip` при запуске (архив → `_used\`) |
+| `kiberkit\Diagnostics.cmd` | одна кнопка: `analyzer.ps1 -Send` (отчёт владельцу) |
 | `tools\vps\wg_monitor.py`, `deploy_monitor.sh` | серверный снимок активности WG каждые 5 мин |
 | `tools\admin_server.py`, `admin.cmd` | локальная админка: таблица, отзыв, токен, ссылка, zip |
 | `tools\vps\report_api.py` | kit-api: отчёты, `/api/auth` (ссылки), `/api/claim` (коды) |
@@ -61,6 +62,7 @@ python tools\clients.py monitor       -> 21 пир, client3 сегодня, «н
 zip-профиль: configs\client22.zip -> распакован, выбран client22 (_used)
 админка: http://127.0.0.1:8098/ -> 200, zip совпал, POST без CSRF -> 403
 issue слот 23: exit 0, 3 TG-ссылки, пиры 22 -> 21 после revoke, токен 401
+Start.bat при запущенном приложении: [SKIP] + инструкция выйти через трей
 python tools\clients.py sync          -> WG/токены/MTProto синхронно, пиров 21
 https://kiberkit.duckdns.org/latest.json -> version 3.2.0
 /latest/kiberkit-3.2.0.zip            -> 200, 67.8 МБ, sha256 совпал
@@ -85,17 +87,20 @@ powershell -File tools\publish_release.ps1    # выложить новую ве
 Правка правил: только `rules\base.yaml` (в начало списка). Версия: `VERSION` +
 `CHANGELOG.md`, затем тег `kiberkit-X.Y.Z` и пуш в hub.
 
-## 5. Следующий шаг: по запросу
+## 5. Следующий шаг: перепроверка полевого теста (20.11)
 
-Закрыты: 3.0 (реестр), 3.1 (`sync`/`stats`), 3.2.0 (кит без профиля),
-3.3.0 (ссылки и коды), 3.4.0 (zip + монитор), 3.5.0 (админка),
-**3.6.0** (`issue` под ключ).
+Закрыты 3.0–3.7.0. Полевой тест 19.11: профиль 04 **не подключался**
+(handshake 0), причина «нулевой реакции» — приложение уже работало, guard
+молчал; исправлено в 3.7.0. Подробно — `docs\FIELD-TEST-2026-11-19.md`.
 
-План автоматизации выполнен. Дальше — по запросу:
-- админка наружу (Caddy basic auth + HTTPS) или доступ по SSH-туннелю;
-- учёт MTProto (кто и когда подключался к Telegram-прокси);
-- автопродление/напоминания по истекающим ссылкам;
-- подпись exe для SmartScreen (нужен бюджет).
+План на завтра:
+1. Полностью выйти из приложения (трей → «Выход»), запустить `Start.cmd`.
+2. Через 60–90 с: `python tools\clients.py monitor` — у слота 4 должен
+   появиться handshake; `Diagnostics.cmd` — отчёт в `/opt/kit-inbox`.
+3. Если handshake 0 — смотреть `start.log`, `%APPDATA%\KiberportalX\profiles`,
+   и что запуск был именно через `Start.cmd`.
+
+Дальше по запросу: админка наружу, учёт MTProto, продление ссылок, подпись exe.
 
 Порядок строгий, каждый этап с тегом и приёмкой.
 
