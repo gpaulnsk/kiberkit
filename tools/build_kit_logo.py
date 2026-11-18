@@ -72,15 +72,7 @@ def draw_whale(s: int) -> Image.Image:
     d.ellipse((s * 0.145, s * 0.375, s * 0.735, s * 0.830),
               fill=BODY, outline=OUTLINE, width=ow)
 
-    # ---- hair: curtain bangs, middle part, two curtains framing the face
-    def bez(p0, p1, p2, n=26):
-        pts = []
-        for i in range(n + 1):
-            t = i / n
-            pts.append(((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
-                        (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]))
-        return pts
-
+    # ---- hair: fountain of hair - outer locks high and wide, middle lock slim
     def bez3(p0, p1, p2, p3, n=30):
         pts = []
         for i in range(n + 1):
@@ -90,45 +82,38 @@ def draw_whale(s: int) -> Image.Image:
                         u ** 3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t ** 3 * p3[1]))
         return pts
 
-    l_tip = (0.256, 0.428)
-    r_tip = (0.624, 0.428)
-    part = (0.440, 0.360)
-    dome = bez3(l_tip, (0.272, 0.142), (0.608, 0.142), r_tip, 30)
-    bottom_r = bez(r_tip, (0.560, 0.350), part, 14)
-    bottom_l = bez(part, (0.320, 0.350), l_tip, 14)
-    hair = [(x * s, y * s) for x, y in (dome + bottom_r + bottom_l)]
-    d.polygon(hair, fill=CREST)
-    d.line(hair + [hair[0]], fill=CREST_DARK, width=max(2, int(s * 0.006)),
-           joint="curve")
+    def lock(bx, by, tx, ty, wb, wt, bow):
+        dx, dy = tx - bx, ty - by
+        ln = math.hypot(dx, dy)
+        ux, uy = dx / ln, dy / ln
+        px, py = -uy, ux
+        b1 = (bx + px * wb / 2, by + py * wb / 2)
+        b2 = (bx - px * wb / 2, by - py * wb / 2)
+        t1 = (tx + px * wt / 2, ty + py * wt / 2)
+        t2 = (tx - px * wt / 2, ty - py * wt / 2)
+        side_a = bez3(b1, (b1[0] + ux * ln * 0.34 + px * bow, b1[1] + uy * ln * 0.34 + py * bow),
+                      (t1[0] + ux * ln * 0.20, t1[1] + uy * ln * 0.20), t1, 24)
+        side_b = bez3(t2, (t2[0] - ux * ln * 0.20, t2[1] - uy * ln * 0.20),
+                      (b2[0] - ux * ln * 0.34 + px * bow * 0.6, b2[1] - uy * ln * 0.34 + py * bow * 0.6),
+                      b2, 24)
+        return side_a + list(reversed(side_b))
 
-    def dome_at(t):
-        return dome[int((len(dome) - 1) * t)]
+    d.ellipse((s * 0.330, s * 0.358, s * 0.552, s * 0.436), fill=CREST)
 
-    def bottom_at(t):
-        if t < 0.5:
-            u = 1 - t / 0.5
-            return bottom_l[int((len(bottom_l) - 1) * u)]
-        u = (t - 0.5) / 0.5
-        return bottom_r[int((len(bottom_r) - 1) * u)]
-
-    for t in (0.20, 0.36, 0.64, 0.80):
-        a = dome_at(t)
-        b = bottom_at(t)
-        d.line((a[0] * s, a[1] * s, b[0] * s, b[1] * s),
-               fill=CREST_DARK, width=max(1, int(s * 0.0045)))
-
-    # parting: light gap between the two curtains
-    split = [(0.440, 0.366), (0.434, 0.292), (0.426, 0.212),
-             (0.446, 0.212), (0.448, 0.292), (0.452, 0.366)]
-    d.polygon([(x * s, y * s) for x, y in split], fill=TILE)
-    d.line([(split[0][0] * s, split[0][1] * s), (split[1][0] * s, split[1][1] * s),
-            (split[2][0] * s, split[2][1] * s)], fill=CREST_DARK,
-           width=max(1, int(s * 0.0045)))
-    d.line([(split[5][0] * s, split[5][1] * s), (split[4][0] * s, split[4][1] * s),
-            (split[3][0] * s, split[3][1] * s)], fill=CREST_DARK,
-           width=max(1, int(s * 0.0045)))
-    d.line((part[0] * s, part[1] * s, part[0] * s, 0.238 * s),
-           fill=CREST_DARK, width=max(1, int(s * 0.0045)))
+    locks = [
+        (0.345, 0.400, 0.215, 0.130, 0.075, 0.030, 0.030),
+        (0.390, 0.386, 0.292, 0.162, 0.068, 0.026, 0.026),
+        (0.440, 0.378, 0.415, 0.200, 0.050, 0.018, 0.016),
+        (0.494, 0.386, 0.552, 0.156, 0.066, 0.026, 0.026),
+        (0.538, 0.400, 0.628, 0.126, 0.073, 0.030, 0.030),
+    ]
+    for bx, by, tx, ty, wb, wt, bow in locks:
+        pts = [(x * s, y * s) for x, y in lock(bx, by, tx, ty, wb, wt, bow)]
+        d.polygon(pts, fill=CREST)
+        d.line(pts + [pts[0]], fill=CREST_DARK, width=max(2, int(s * 0.0055)),
+               joint="curve")
+        d.line((bx * s, by * s, tx * s, ty * s), fill=CREST_DARK,
+               width=max(1, int(s * 0.004)))
 
     # ---- pectoral fin stroke
     d.arc((s * 0.520, s * 0.660, s * 0.640, s * 0.760), start=300, end=95,
