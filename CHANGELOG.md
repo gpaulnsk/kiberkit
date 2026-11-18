@@ -4,6 +4,20 @@
 Тег = принятое состояние. Details — `PROGRESS.md`, `docs\TG-PROXY.md`,
 `docs\PORTABLE-FIELD-PLAN.md`.
 
+## 3.6.0 — 18.11.2026 (выдача под ключ)
+
+- `clients.py issue --slot N --name ... --contact ... --apply`: создаёт
+  клиента (пир, профиль, токен, MTProto-секрет), собирает zip, выдаёт ссылку
+  и код, публикует `USERS` (sync) и пишет готовое сообщение в
+  `artifacts\issue\clientN-<stamp>.txt`, печатает его в консоль.
+- Сообщение содержит: ссылку, код, срок и лимит скачиваний, ссылку на кит,
+  шаги установки (zip в `\configs`), три TG-ссылки, способ проверки.
+- `--skip-sync` — не трогать MTProto (TG-ссылки неактивны до `sync`);
+  `--dry-run` по умолчанию, `--ttl`, `--downloads`, `--force`.
+- Проверено на слоте 23: exit 0, в сообщении 3 TG-ссылки и `Start.cmd`,
+  пиры 21 → 22 → 21 после `revoke`, отозванный токен → 401,
+  `verify_kit` PASS.
+
 ## 3.5.0 — 18.11.2026 (локальная админка)
 
 - `tools\admin_server.py` + `tools\admin.cmd`: страница `http://127.0.0.1:8098/`

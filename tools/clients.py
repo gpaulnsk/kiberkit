@@ -17,6 +17,7 @@ Legacy-кэши artifacts/kit-tokens.json и artifacts/tg-secrets.json держ�
   export   архивы clientN.zip + CLIENTS.md
   share    выдать профиль: персональная ссылка + одноразовый код (3.3)
   unshare  погасить ссылку и код
+  issue    выдача под ключ: клиент + профиль + ссылка/код + сообщение (3.6)
   sync     привести VPS к реестру: WG-пиры, токены, USERS MTProto (3.1)
   stats    учёт: awg dump + отчёты -> last_seen, трафик, версия кита (3.1)
   monitor  активность профилей по данным серверного WG-монитора
@@ -705,7 +706,10 @@ def cmd_add(args) -> int:
     print("  токен:   новый 32 симв., TG-секрет: новый 32 hex")
     print("  VPS:     %s + backup, %s (scp)" % (WG_CONF, TOKENS_REMOTE))
     print("  реестр:  %s, artifacts\\kit-tokens.json, artifacts\\tg-secrets.json" % REG)
-    print("  сборка:  build_profiles.py --write -> tools\\promote_profiles.ps1")
+    if args.skip_promote:
+        print("  раздача:  не пересобирается (--skip-promote)")
+    else:
+        print("  сборка:  build_profiles.py --write -> tools\\promote_profiles.ps1")
     if not apply:
         print("\n[dry-run] ничего не изменено; применение: --apply")
         return 0
@@ -1343,11 +1347,106 @@ def cmd_unshare(args) -> int:
     return 0
 
 
+def issue_message(c: dict, link: str, code: str) -> str:
+    name = c.get("name") or ""
+    d = c.get("delivery") or {}
+    expires = (d.get("expires_at") or "")[:10]
+    secret = c.get("tg_secret") or ""
+    tg = []
+    if secret:
+        ee = "ee" + secret + TLS_DOMAIN.encode("ascii").hex()
+        for port in PORTS:
+            tg.append("   port %d: tg://proxy?server=%s&port=%d&secret=%s"
+                      % (port, WG_SERVER, port, ee))
+    lines = [
+        ("Привет, %s!" % name) if name else "Здравствуйте!",
+        "",
+        "Доступ к киберкиту готов.",
+        "",
+        "1) Профиль (ваш личный ключ доступа):",
+        "   " + link,
+        "   Если ссылка не открывается, введите код %s на странице" % code,
+        "   https://kiberkit.duckdns.org/get (код одноразовый, 24 часа).",
+        "   Ссылка действует до %s, скачиваний: %s." % (expires, d.get("max_downloads") or 3),
+        "",
+        "2) Кит (программа, без установки):",
+        "   https://kiberkit.duckdns.org/  -> «Скачать киберкит»",
+        "",
+        "3) Установка (5 минут):",
+        "   - распакуйте кит в папку без пробелов, например C:\\Kiberkit;",
+        "   - положите clientN.zip прямо в папку \\configs (распаковывать не нужно);",
+        "   - запустите Start.cmd, в UAC нажмите «Да»;",
+        "   - дождитесь строки READY и проверьте 2ip.io (IP будет не ваш).",
+    ]
+    if tg:
+        lines += [
+            "",
+            "4) Telegram без VPN (если пользуетесь):",
+        ] + tg + [
+            "   Включите «Автопереключение прокси» в настройках Telegram.",
+        ]
+    lines += [
+        "",
+        "Если что-то не работает — напишите мне и приложите start.log из папки кита.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def cmd_issue(args) -> int:
+    reg, _ = load(require_file=True)
+    problem = free_slot_valid(reg, args.slot)
+    if problem and not args.force:
+        print("отказ: %s" % problem)
+        return 1
+    apply = args.apply and not args.dry_run
+    print("%s: выдача под ключ (слот %d, %s)"
+          % ("ПРИМЕНЯЮ" if apply else "ПЛАН (dry-run)", args.slot, args.name))
+    add_args = argparse.Namespace(
+        slot=args.slot, name=args.name, contact=args.contact, template=None,
+        force=args.force, skip_promote=True, apply=args.apply, dry_run=args.dry_run)
+    rc = cmd_add(add_args)
+    if rc != 0:
+        return rc
+    if not apply:
+        print("\n  далее: share --slot %d --ttl %s --downloads %d (ссылка + код)"
+              % (args.slot, args.ttl, args.downloads))
+        print("  сообщение будет записано в artifacts\\issue\\")
+        print("\n[dry-run] ничего не изменено; применение: --apply")
+        return 0
+    share_args = argparse.Namespace(
+        list=False, slot=args.slot, ttl=args.ttl, downloads=args.downloads,
+        reveal=False, apply=args.apply, dry_run=args.dry_run)
+    rc = cmd_share(share_args)
+    if rc != 0:
+        return rc
+    if not args.skip_sync:
+        print("\n  MTProto: публикую USERS (sync)...")
+        cmd_sync(argparse.Namespace(apply=True, dry_run=False, prune=False))
+    reg, _ = load(require_file=True)
+    c = find(reg, args.slot, active_only=True)
+    if not c:
+        print("  ! клиент не найден после add")
+        return 1
+    d = c.get("delivery") or {}
+    text = issue_message(c, delivery_link(c["id"], d.get("token") or ""), d.get("code") or "")
+    out_dir = ROOT / "artifacts" / "issue"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    path = out_dir / ("%s-%s.txt" % (c["id"], stamp))
+    path.write_text(text, encoding="utf-8", newline="\n")
+    print("\n--- сообщение клиенту ---\n")
+    print(text)
+    print("сохранено: %s" % path)
+    if args.skip_sync:
+        print("! --skip-sync: USERS MTProto не публиковались, TG-ссылки неактивны до sync")
+    return 0
+
+
 # ---------------------------------------------------------------- CLI
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="clients.py",
-        description="реестр клиентов кита: list/add/show/revoke/rotate/export/share/unshare/sync/stats")
+        description="реестр клиентов кита: list/add/show/revoke/rotate/export/share/unshare/issue/sync/stats/monitor")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def base(name: str, help_text: str) -> argparse.ArgumentParser:
@@ -1400,6 +1499,16 @@ def build_parser() -> argparse.ArgumentParser:
     sp = base("unshare", "погасить ссылку и код профиля")
     sp.add_argument("--slot", type=int, required=True)
 
+    sp = base("issue", "выдача под ключ: клиент + профиль + ссылка/код + сообщение")
+    sp.add_argument("--slot", type=int, required=True)
+    sp.add_argument("--name", required=True)
+    sp.add_argument("--contact", default="")
+    sp.add_argument("--ttl", default="7d")
+    sp.add_argument("--downloads", type=int, default=3)
+    sp.add_argument("--force", action="store_true")
+    sp.add_argument("--skip-sync", action="store_true",
+                    help="не публиковать USERS MTProto (Telegram-ссылки пока не заработают)")
+
     sp = base("sync", "привести VPS к реестру: WG-пиры, токены, USERS MTProto")
     sp.add_argument("--prune", action="store_true",
                     help="удалить на VPS пиры, которых нет в реестре")
@@ -1421,6 +1530,7 @@ def main(argv: list[str]) -> int:
         "export": cmd_export,
         "share": cmd_share,
         "unshare": cmd_unshare,
+        "issue": cmd_issue,
         "sync": cmd_sync,
         "stats": cmd_stats,
         "monitor": cmd_monitor,
