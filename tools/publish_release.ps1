@@ -100,13 +100,17 @@ if (Test-Path (Join-Path $stage 'guide.md')) {
 }
 & scp -q $manifestPath "root@${Vps}:$RemoteDir/latest.json" | Out-Null
 
-# logo (site header + favicon)
+# logo (site header + favicon) and the one-time code page
 foreach ($asset in 'kit-logo.png', 'kit-logo-64.png') {
     $p = Join-Path $Root ("assets\" + $asset)
     if (Test-Path $p) {
         $name = if ($asset -eq 'kit-logo.png') { 'logo.png' } else { 'logo-64.png' }
         & scp -q $p "root@${Vps}:$RemoteDir/$name" | Out-Null
     }
+}
+$getPage = Join-Path $Root 'tools\vps\get.html'
+if (Test-Path $getPage) {
+    & scp -q $getPage "root@${Vps}:$RemoteDir/get.html" | Out-Null
 }
 
 # tidy the site: latest/, archive/ (max 3), prune internal storage

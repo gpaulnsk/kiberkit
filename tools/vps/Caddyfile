@@ -1,10 +1,27 @@
 kiberkit.duckdns.org {
 	root * /var/www/kit
 	encode gzip
-	file_server
 	header {
 		X-Content-Type-Options nosniff
 		Strict-Transport-Security "max-age=31536000"
 	}
+
+	# personal profile links: checked by kit-api (expiry, download limit)
+	handle_path /p/* {
+		forward_auth 127.0.0.1:8099 {
+			uri /api/auth{uri}
+		}
+		root * /var/www/kit-private
+		file_server
+		header Content-Disposition "attachment"
+	}
+
+	# one-time code page
+	handle /get {
+		rewrite * /get.html
+		file_server
+	}
+
 	reverse_proxy /api/* 127.0.0.1:8099
+	file_server
 }

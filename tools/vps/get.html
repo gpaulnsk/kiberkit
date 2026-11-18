@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Получение профиля — КИБЕРПОРТАЛ // X</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         background: #0d0b14; color: #e9e4f5;
+         font: 16px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .card { width: min(460px, calc(100% - 32px)); background: #171226; border: 1px solid #2c2344;
+          border-radius: 18px; padding: 28px; box-shadow: 0 20px 60px #0008; }
+  h1 { margin: 0 0 6px; font-size: 22px; }
+  p { margin: 0 0 18px; color: #b6accd; }
+  input { width: 100%; box-sizing: border-box; padding: 14px 16px; font-size: 22px;
+          letter-spacing: 3px; text-align: center; text-transform: uppercase;
+          background: #0f0b1b; color: #fff; border: 1px solid #3a2f57; border-radius: 12px; }
+  input:focus { outline: none; border-color: #8b5cf6; box-shadow: 0 0 0 3px #8b5cf633; }
+  button { width: 100%; margin-top: 14px; padding: 14px 16px; font-size: 16px; font-weight: 600;
+           color: #fff; background: #7c3aed; border: 0; border-radius: 12px; cursor: pointer; }
+  button:hover { background: #8b5cf6; }
+  button:disabled { background: #4b3a6b; cursor: default; }
+  .msg { margin-top: 14px; min-height: 22px; font-size: 14px; color: #f0a4a4; }
+  .ok { color: #7ee0a8; }
+  .link { display: block; margin-top: 12px; padding: 12px; text-align: center; color: #fff;
+          background: #2b1d4d; border: 1px solid #6d4bd0; border-radius: 12px;
+          text-decoration: none; font-weight: 600; }
+  .note { margin-top: 18px; font-size: 13px; color: #8d83a6; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Получение профиля</h1>
+  <p>Введите код из сообщения владельца кита. Код одноразовый и действует 24 часа.</p>
+  <form id="form">
+    <input id="code" name="code" autocomplete="off" autocapitalize="characters"
+           spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" aria-label="Код">
+    <button id="send" type="submit">Получить профиль</button>
+  </form>
+  <div class="msg" id="msg"></div>
+  <a class="link" id="link" href="#" hidden>Скачать профиль</a>
+  <div class="note">Если кода нет — напишите владельцу кита. Профиль также можно
+    получить обычным zip-файлом.</div>
+</div>
+<script>
+const form = document.getElementById('form');
+const input = document.getElementById('code');
+const msg = document.getElementById('msg');
+const link = document.getElementById('link');
+const send = document.getElementById('send');
+
+input.addEventListener('input', () => {
+  const v = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  input.value = v.length > 4 ? v.slice(0, 4) + '-' + v.slice(4) : v;
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const code = input.value.replace(/[^A-Z0-9]/g, '');
+  msg.className = 'msg';
+  if (code.length !== 8) { msg.textContent = 'Код состоит из 8 символов.'; return; }
+  send.disabled = true;
+  msg.textContent = 'Проверяем…';
+  try {
+    const r = await fetch('/api/claim', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({code})
+    });
+    if (r.status === 429) { msg.textContent = 'Слишком много попыток. Подождите час и повторите.'; return; }
+    if (!r.ok) { msg.textContent = 'Код не найден или истёк. Проверьте и попробуйте снова.'; return; }
+    const data = await r.json();
+    msg.className = 'msg ok';
+    msg.textContent = 'Готово. Ссылка действует ограниченное число скачиваний.';
+    link.href = data.url;
+    link.hidden = false;
+    link.click();
+  } catch (err) {
+    msg.textContent = 'Сервер недоступен. Повторите через минуту.';
+  } finally {
+    send.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

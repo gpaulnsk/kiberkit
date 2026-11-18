@@ -53,6 +53,7 @@ tools/.clients_state.json
 data/
 artifacts/kit-tokens.json
 artifacts/tg-secrets.json
+artifacts/kit-delivery.json
 artifacts/mtproto_config*.py
 artifacts/inbox/
 

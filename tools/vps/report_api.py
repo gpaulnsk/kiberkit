@@ -1,63 +1,150 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""report_api.py - minimal intake for kit analyzer reports.
+"""report_api.py - analyzer reports + private profile delivery (stage 3.3).
 
-POST /api/report  with header X-Kit-Token: <token>
-  - token must exist in /opt/kit-tokens.json (client -> token)
-  - body <= 200 KB, valid JSON with schema=1
-  - rate limit: 5 reports per hour per client
-  - writes /opt/kit-inbox/<client>-<timestamp>.json
-GET  /health -> ok
+POST /api/report   X-Kit-Token: <token>  -> /opt/kit-inbox/<client>-<stamp>.json
+GET  /api/auth/<token>/<file>            -> Caddy forward_auth: expiry + limit
+POST /api/claim    {"code": "K7M4P2QX"}  -> {"url": "/p/<token>/<file>"}
+GET  /health                             -> ok
+
+Files:
+  /opt/kit-tokens.json          client -> report token (uploaded by clients.py)
+  /opt/kit-delivery.json        tokens/codes for profile delivery (clients.py)
+  /opt/kit-delivery-state.json  downloads and used codes (written here)
+  /var/www/kit-private/<token>/<client>.zip  (served by Caddy after auth)
 
 Runs on 127.0.0.1:8099 behind Caddy. Stdlib only.
 """
 
 from __future__ import annotations
 
+import hmac
 import json
 import os
+import re
+import threading
 import time
 from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TOKENS_FILE = "/opt/kit-tokens.json"
+DELIVERY_FILE = "/opt/kit-delivery.json"
+STATE_FILE = "/opt/kit-delivery-state.json"
 INBOX = "/opt/kit-inbox"
 MAX_BODY = 200 * 1024
+MAX_CLAIM_BODY = 4 * 1024
 RATE_LIMIT = 5
 RATE_WINDOW = 3600
+CODE_RATE = 5
+CODE_GLOBAL = 200
 PORT = 8099
 
+CODE_RE = re.compile(r"^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$")
+AUTH_RE = re.compile(r"^/api/auth/([A-Za-z0-9_-]{20,64})/([A-Za-z0-9._-]{1,64})$")
+
 os.makedirs(INBOX, exist_ok=True)
+_lock = threading.Lock()
 _hits: dict[str, deque] = defaultdict(deque)
+_global: deque = deque()
+
+
+def load_json(path: str, default):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except Exception:
+        return default
+
+
+def save_json(path: str, data) -> None:
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
 
 
 def load_tokens() -> dict[str, str]:
-    try:
-        with open(TOKENS_FILE, encoding="utf-8") as fh:
-            data = json.load(fh)
-        return {str(k): str(v) for k, v in data.items()}
-    except Exception:
-        return {}
+    data = load_json(TOKENS_FILE, {})
+    return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
+
+
+def normalize_code(raw) -> str:
+    return re.sub(r"[^A-Z0-9]", "", str(raw or "").upper())
+
+
+def client_ip(handler) -> str:
+    fwd = handler.headers.get("X-Forwarded-For") or ""
+    return (fwd.split(",")[0].strip() or handler.client_address[0]) if fwd else handler.client_address[0]
+
+
+def allow_claim(ip: str) -> bool:
+    now = time.time()
+    with _lock:
+        q = _hits[ip]
+        while q and q[0] < now - RATE_WINDOW:
+            q.popleft()
+        if len(q) >= CODE_RATE:
+            return False
+        q.append(now)
+        while _global and _global[0] < now - RATE_WINDOW:
+            _global.popleft()
+        if len(_global) >= CODE_GLOBAL:
+            return False
+        _global.append(now)
+    return True
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "kit-api/1"
+    server_version = "kit-api/2"
 
     def _json(self, code: int, payload: dict) -> None:
         body = json.dumps(payload).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
 
+    # ------------------------------------------------------------ GET
     def do_GET(self) -> None:  # noqa: N802
         if self.path == "/health":
             self._json(200, {"ok": True})
             return
+        match = AUTH_RE.match(self.path)
+        if match:
+            self._auth(match.group(1), match.group(2))
+            return
         self._json(404, {"error": "not found"})
 
+    def _auth(self, token: str, filename: str) -> None:
+        delivery = load_json(DELIVERY_FILE, {})
+        entry = (delivery.get("tokens") or {}).get(token)
+        if not isinstance(entry, dict) or entry.get("file") != filename:
+            self._json(404, {"error": "unknown link"})
+            return
+        if int(entry.get("expires") or 0) < time.time():
+            self._json(410, {"error": "link expired"})
+            return
+        limit = int(entry.get("max") or 0)
+        with _lock:
+            state = load_json(STATE_FILE, {})
+            tokens_state = state.setdefault("tokens", {})
+            item = tokens_state.setdefault(token, {"downloads": 0})
+            if limit and int(item.get("downloads") or 0) >= limit:
+                self._json(410, {"error": "download limit reached"})
+                return
+            item["downloads"] = int(item.get("downloads") or 0) + 1
+            item["last"] = int(time.time())
+            save_json(STATE_FILE, state)
+        self._json(200, {"ok": True, "client": entry.get("client")})
+
+    # ------------------------------------------------------------ POST
     def do_POST(self) -> None:  # noqa: N802
+        if self.path == "/api/claim":
+            self._claim()
+            return
         if self.path != "/api/report":
             self._json(404, {"error": "not found"})
             return
@@ -69,39 +156,95 @@ class Handler(BaseHTTPRequestHandler):
             self._json(401, {"error": "unknown token"})
             return
 
-        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = 0
         if length <= 0 or length > MAX_BODY:
-            self._json(413, {"error": "body size"})
+            self._json(413, {"error": "bad size"})
+            return
+        raw = self.rfile.read(length)
+        try:
+            payload = json.loads(raw.decode("utf-8"))
+        except Exception:
+            self._json(400, {"error": "bad json"})
+            return
+        if not isinstance(payload, dict) or payload.get("schema") != 1:
+            self._json(400, {"error": "bad schema"})
             return
 
         now = time.time()
-        q = _hits[client]
-        while q and now - q[0] > RATE_WINDOW:
-            q.popleft()
-        if len(q) >= RATE_LIMIT:
-            self._json(429, {"error": "rate limit"})
-            return
+        with _lock:
+            q = _hits["report:" + client]
+            while q and q[0] < now - RATE_WINDOW:
+                q.popleft()
+            if len(q) >= RATE_LIMIT:
+                self._json(429, {"error": "too many reports"})
+                return
+            q.append(now)
 
-        raw = self.rfile.read(length)
+        stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime(now))
+        name = "%s-%s.json" % (client, stamp)
+        with open(os.path.join(INBOX, name), "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, ensure_ascii=False, indent=1)
+        self._json(200, {"ok": True, "saved": name, "client": client})
+
+    def _claim(self) -> None:
+        ip = client_ip(self)
+        if not allow_claim(ip):
+            self._json(429, {"error": "too many attempts"})
+            return
         try:
-            data = json.loads(raw.decode("utf-8"))
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = 0
+        if length <= 0 or length > MAX_CLAIM_BODY:
+            self._json(400, {"error": "bad size"})
+            return
+        try:
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
         except Exception:
-            self._json(400, {"error": "invalid json"})
-            return
-        if data.get("schema") != 1:
-            self._json(400, {"error": "unsupported schema"})
+            payload = {}
+        code = normalize_code(payload.get("code") if isinstance(payload, dict) else "")
+        if not CODE_RE.match(code):
+            time.sleep(0.3)
+            self._json(404, {"error": "code not found"})
             return
 
-        stamp = time.strftime("%Y%m%d-%H%M%S")
-        path = os.path.join(INBOX, "%s-%s.json" % (client, stamp))
-        with open(path, "w", encoding="utf-8") as fh:
-            json.dump(data, fh, ensure_ascii=False, indent=1)
-        q.append(now)
-        self._json(200, {"ok": True, "saved": os.path.basename(path)})
+        delivery = load_json(DELIVERY_FILE, {})
+        codes = delivery.get("codes") or {}
+        entry = None
+        for candidate, value in codes.items():
+            if hmac.compare_digest(candidate, code):
+                entry = value
+                break
+        if not isinstance(entry, dict):
+            time.sleep(0.3)
+            self._json(404, {"error": "code not found"})
+            return
+        token = str(entry.get("token") or "")
+        tokens = delivery.get("tokens") or {}
+        item = tokens.get(token)
+        if not isinstance(item, dict) or int(entry.get("expires") or 0) < time.time():
+            self._json(404, {"error": "code not found"})
+            return
 
-    def log_message(self, fmt: str, *args) -> None:  # silence stdout noise
-        return
+        with _lock:
+            state = load_json(STATE_FILE, {})
+            used = state.setdefault("used_codes", {})
+            if code in used:
+                self._json(404, {"error": "code not found"})
+                return
+            used[code] = int(time.time())
+            save_json(STATE_FILE, state)
+
+        self._json(200, {"url": "/p/%s/%s" % (token, item.get("file"))})
+
+
+def main() -> None:
+    server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    server.serve_forever()
 
 
 if __name__ == "__main__":
-    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    main()

@@ -15,6 +15,8 @@ Legacy-кэши artifacts/kit-tokens.json и artifacts/tg-secrets.json держ�
   revoke   отзыв: пир удалён, токен -> 401, профиль убран из раздачи
   rotate   перевыпуск токена (--token) или MTProto-секрета (--tg)
   export   архивы clientN.zip + CLIENTS.md
+  share    выдать профиль: персональная ссылка + одноразовый код (3.3)
+  unshare  погасить ссылку и код
   sync     привести VPS к реестру: WG-пиры, токены, USERS MTProto (3.1)
   stats    учёт: awg dump + отчёты -> last_seen, трафик, версия кита (3.1)
 
@@ -35,6 +37,7 @@ import secrets as rnd
 import shutil
 import subprocess
 import sys
+import time
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -63,6 +66,13 @@ MT_DIRS = {2443: "/opt/mtproto/config.py",
 MT_SERVICES = {2443: "mtprotoproxy",
                2053: "mtprotoproxy-2053",
                10443: "mtprotoproxy-10443"}
+
+PRIVATE_ROOT = "/var/www/kit-private"
+DELIVERY_REMOTE = "/opt/kit-delivery.json"
+DELIVERY_STATE = "/opt/kit-delivery-state.json"
+DELIVERY_LOCAL = ROOT / "artifacts" / "kit-delivery.json"
+SITE = "https://kiberkit.duckdns.org"
+CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 TLS_DOMAIN = "www.microsoft.com"
 WG_SERVER = "46.226.165.226"
 WG_PORT = 51821
@@ -628,6 +638,17 @@ def cmd_show(args) -> int:
     print("  выдан      %s | кит %s | last_seen %s | трафик %s МБ"
           % (c.get("issued_at") or "-", c.get("kit_version") or "-",
              c.get("last_seen") or "-", c.get("traffic_mb") or 0))
+    d = c.get("delivery") or {}
+    if d.get("token"):
+        print("  выдача     %s | скачано %s/%s%s"
+              % (delivery_link(c["id"], d["token"]) if args.reveal else "ссылка " + mask(d["token"], 6),
+                 d.get("downloads") or 0, d.get("max_downloads") or 0,
+                 " | код использован" if d.get("code_used_at") else ""))
+        print("  до         %s | код %s"
+              % (d.get("expires_at") or "-",
+                 d.get("code") if args.reveal else mask(d.get("code"), 2)))
+    else:
+        print("  выдача     нет (share --slot %d --apply)" % c["slot"])
     print("  профиль    %s" % (prof if prof else "нет папки в kiberkit\\configs"))
     print("  архив      %s" % (archive if archive.is_file() else "не собран (export)"))
     return 0
@@ -801,9 +822,15 @@ def cmd_revoke(args) -> int:
     c["revoked_at"] = now_iso()
     c["token"] = old_token
     c["tg_secret"] = c.get("tg_secret") or ""
+    d = c.get("delivery") or {}
+    if d.get("token") and not args.keep_files:
+        ssh("rm -rf %s/%s" % (PRIVATE_ROOT, d["token"]))
+        c.pop("delivery", None)
+        print("  выдача профиля: ссылка и код погашены")
     save(reg)
     write_artifacts(reg)
     upload_tokens(reg)
+    publish_delivery(reg)
 
     folder = CONFIGS / client_id
     if folder.is_dir() and not args.keep_files:
@@ -1050,12 +1077,25 @@ def cmd_stats(args) -> int:
         return 1
     dump = parse_dump(ssh(PEER_CMD + " dump").stdout)
     reports = remote_reports()
+    dstate = read_remote_json(DELIVERY_STATE)
+    d_tokens = dstate.get("tokens") or {}
+    d_used = dstate.get("used_codes") or {}
     now = datetime.now(timezone.utc)
     rows = []
     for c in active:
         wg = c.get("wg") or {}
         info = dump.get(wg.get("public_key") or "")
         rep = reports.get(c["id"]) or {}
+        d = c.get("delivery") or {}
+        if d.get("token"):
+            st = d_tokens.get(d["token"]) or {}
+            d["downloads"] = int(st.get("downloads") or 0)
+            if st.get("last"):
+                d["last_download_at"] = datetime.fromtimestamp(
+                    int(st["last"]), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            if d.get("code") and d.get("code") in d_used:
+                d["code_used_at"] = datetime.fromtimestamp(
+                    int(d_used[d["code"]]), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         seen = None
         if info and info.get("handshake"):
             seen = datetime.fromtimestamp(info["handshake"], timezone.utc)
@@ -1093,6 +1133,11 @@ def cmd_stats(args) -> int:
     live_n = sum(1 for r in rows if r[4])
     print("\nlive-пиров: %d из %d | отчётов в %s: %d"
           % (live_n, len(rows), INBOX, len(reports)))
+    shared = [r[0] for r in rows if (r[0].get("delivery") or {}).get("token")]
+    if shared:
+        print("выдачи профилей: %d, скачиваний %d"
+              % (len(shared), sum(int((c.get("delivery") or {}).get("downloads") or 0)
+                                  for c in shared)))
     if args.dry_run:
         print("[dry-run] реестр не изменён; применение: без --dry-run")
         return 0
@@ -1109,11 +1154,150 @@ def cmd_stats(args) -> int:
     return 0
 
 
+# ---------------------------------------------------------------- выдача профиля
+
+def parse_ttl(value: str) -> int:
+    m = re.fullmatch(r"(\d+)\s*([dhm])", (value or "").strip().lower())
+    if not m:
+        raise SystemExit("--ttl: ожидается формат 7d, 24h или 30m")
+    return int(m.group(1)) * {"d": 86400, "h": 3600, "m": 60}[m.group(2)]
+
+
+def make_code() -> str:
+    return "".join(rnd.choice(CODE_ALPHABET) for _ in range(8))
+
+
+def delivery_link(client_id: str, token: str) -> str:
+    return "%s/p/%s/%s.zip" % (SITE, token, client_id)
+
+
+def delivery_payload(reg: dict) -> dict:
+    tokens, codes = {}, {}
+    for c in reg["clients"]:
+        d = c.get("delivery") or {}
+        if c.get("status") == "revoked" or not d.get("token"):
+            continue
+        expires = int(d.get("expires_ts") or 0)
+        tokens[d["token"]] = {"client": c["id"], "file": "%s.zip" % c["id"],
+                              "expires": expires, "max": int(d.get("max_downloads") or 0)}
+        if d.get("code") and not d.get("code_used_at"):
+            codes[d["code"]] = {"token": d["token"], "expires": expires}
+    return {"schema": 1, "updated_at": now_iso(), "tokens": tokens, "codes": codes}
+
+
+def publish_delivery(reg: dict) -> None:
+    write_json(DELIVERY_LOCAL, delivery_payload(reg))
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    ssh("cp -p %s %s.bak-%s 2>/dev/null || true"
+        % (DELIVERY_REMOTE, DELIVERY_REMOTE, stamp))
+    scp_up(DELIVERY_LOCAL, DELIVERY_REMOTE)
+    ssh("chmod 600 %s" % DELIVERY_REMOTE)
+
+
+def cmd_share(args) -> int:
+    reg, _ = load(require_file=True)
+    if args.list:
+        rows = [c for c in reg["clients"] if (c.get("delivery") or {}).get("token")]
+        if not rows:
+            print("выданных ссылок нет")
+            return 0
+        print("слот  id        до                    скачано  код       статус")
+        for c in sorted(rows, key=lambda x: x["slot"]):
+            d = c["delivery"]
+            left = int(d.get("expires_ts") or 0) - int(time.time())
+            state = "истекла" if left <= 0 else (
+                "код использован" if d.get("code_used_at") else "активна")
+            print("%-5s %-9s %-21s %-8s %-9s %s" % (
+                c["slot"], c["id"], d.get("expires_at") or "-",
+                "%s/%s" % (d.get("downloads") or 0, d.get("max_downloads") or 0),
+                d.get("code") if args.reveal else mask(d.get("code"), 2), state))
+        return 0
+
+    if not args.slot:
+        print("укажите --slot N или --list")
+        return 1
+    c = find(reg, args.slot, active_only=True)
+    if not c:
+        print("слот %d: активного клиента нет" % args.slot)
+        return 1
+    apply = args.apply and not args.dry_run
+    ttl = parse_ttl(args.ttl)
+    expires_ts = int(time.time()) + ttl
+    expires_at = datetime.fromtimestamp(expires_ts, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    print("%s: выдача профиля %s (слот %d)"
+          % ("ПРИМЕНЯЮ" if apply else "ПЛАН (dry-run)", c["id"], args.slot))
+    print("  ссылка: %s/p/<token>/%s.zip (token 32 симв.)" % (SITE, c["id"]))
+    print("  код:    8 символов, одноразовый, до %s" % expires_at)
+    print("  лимит:  %d скачиваний" % args.downloads)
+    print("  VPS:    %s/<token>/, %s" % (PRIVATE_ROOT, DELIVERY_REMOTE))
+    if not apply:
+        print("\n[dry-run] ничего не изменено; применение: --apply")
+        return 0
+
+    folder = CONFIGS / c["id"]
+    prof = profile_of(c["id"])
+    if not folder.is_dir() or prof is None:
+        print("отказ: нет папки профиля %s" % folder)
+        return 1
+    zip_path = DIST / ("%s.zip" % c["id"])
+    if not zip_path.is_file() or prof.stat().st_mtime > zip_path.stat().st_mtime:
+        zip_path = zip_client(c["id"])
+        print("  архив пересобран: %s" % zip_path.name)
+
+    token = rnd.token_urlsafe(24)
+    code = make_code()
+    remote_dir = "%s/%s" % (PRIVATE_ROOT, token)
+    ssh("mkdir -p %s && chown caddy:caddy %s && chmod 750 %s"
+        % (remote_dir, remote_dir, remote_dir), check=True)
+    scp_up(zip_path, remote_dir + "/")
+    ssh("chown caddy:caddy %s/%s.zip && chmod 640 %s/%s.zip"
+        % (remote_dir, c["id"], remote_dir, c["id"]), check=True)
+
+    c["delivery"] = {
+        "token": token,
+        "code": code,
+        "created_at": now_iso(),
+        "expires_at": expires_at,
+        "expires_ts": expires_ts,
+        "max_downloads": args.downloads,
+        "downloads": 0,
+        "last_download_at": None,
+        "code_used_at": None,
+    }
+    save(reg)
+    publish_delivery(reg)
+    print("\nготово:\n  ссылка: %s\n  код:    %s" % (delivery_link(c["id"], token), code))
+    print("  отозвать: unshare --slot %d --apply" % args.slot)
+    return 0
+
+
+def cmd_unshare(args) -> int:
+    reg, _ = load(require_file=True)
+    c = find(reg, args.slot)
+    if not c or not (c.get("delivery") or {}).get("token"):
+        print("слот %d: выданной ссылки нет" % args.slot)
+        return 0
+    d = c["delivery"]
+    apply = args.apply and not args.dry_run
+    print("%s: погасить выдачу %s (слот %d)"
+          % ("ПРИМЕНЯЮ" if apply else "ПЛАН (dry-run)", c["id"], args.slot))
+    print("  VPS: rm -rf %s/%s; ссылка и код -> 404" % (PRIVATE_ROOT, d["token"]))
+    if not apply:
+        print("\n[dry-run] ничего не изменено; применение: --apply")
+        return 0
+    ssh("rm -rf %s/%s" % (PRIVATE_ROOT, d["token"]))
+    c.pop("delivery", None)
+    save(reg)
+    publish_delivery(reg)
+    print("  выдача погашена")
+    return 0
+
+
 # ---------------------------------------------------------------- CLI
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="clients.py",
-        description="реестр клиентов кита: list/add/show/revoke/rotate/export")
+        description="реестр клиентов кита: list/add/show/revoke/rotate/export/share/unshare/sync/stats")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def base(name: str, help_text: str) -> argparse.ArgumentParser:
@@ -1156,6 +1340,16 @@ def build_parser() -> argparse.ArgumentParser:
     sp = base("export", "архивы clientN.zip + CLIENTS.md")
     sp.add_argument("--slot", type=int)
 
+    sp = base("share", "выдать профиль: персональная ссылка + одноразовый код")
+    sp.add_argument("--slot", type=int)
+    sp.add_argument("--ttl", default="7d", help="срок: 7d, 24h, 30m")
+    sp.add_argument("--downloads", type=int, default=3, help="лимит скачиваний")
+    sp.add_argument("--list", action="store_true", help="список выданных ссылок")
+    sp.add_argument("--reveal", action="store_true", help="коды в --list без маски")
+
+    sp = base("unshare", "погасить ссылку и код профиля")
+    sp.add_argument("--slot", type=int, required=True)
+
     sp = base("sync", "привести VPS к реестру: WG-пиры, токены, USERS MTProto")
     sp.add_argument("--prune", action="store_true",
                     help="удалить на VPS пиры, которых нет в реестре")
@@ -1174,6 +1368,8 @@ def main(argv: list[str]) -> int:
         "revoke": cmd_revoke,
         "rotate": cmd_rotate,
         "export": cmd_export,
+        "share": cmd_share,
+        "unshare": cmd_unshare,
         "sync": cmd_sync,
         "stats": cmd_stats,
     }
