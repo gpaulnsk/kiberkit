@@ -61,6 +61,7 @@ if not defined QUIET (
   echo   [SKIP] Kiberkit is already running - nothing to do.
   echo   If you added or changed a profile: exit via the tray icon
   echo   ^(right click - Exit^), then run Start again.
+  echo   Tray "Restart" only restarts the app - it does not copy a new profile.
   echo.
   call :wait15
 )

@@ -1,8 +1,7 @@
 # HANDOFF — КИБЕРПОРТАЛ // X
 
 Дата: 18.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`,
-hub `kiberportal/main`). Версия кита: **3.7.0** (фиксы полевого теста,
-`Diagnostics.cmd`; сайт отдаёт 3.7.0).
+hub `kiberportal/main`). Версия кита: **3.8.0** (аудит трея; сайт отдаёт 3.8.0).
 
 Это первое, что читать в новой сессии. Журнал — `PROGRESS.md`, план автоматизации —
 `docs\AUTOMATION-PLAN.md`, инструкция клиента — `docs\CLIENT-GUIDE-RU.md`.
@@ -11,8 +10,8 @@ hub `kiberportal/main`). Версия кита: **3.7.0** (фиксы полев
 
 | Компонент | Состояние |
 |---|---|
-| Кит 3.7.0 | 20 профилей, **372 правила**; без профиля — WARP-only; профиль из папки или zip |
-| Сайт раздачи | `https://kiberkit.duckdns.org` — версия **3.7.0** (DuckDNS → 46.226.165.226, Caddy 2.6.2) |
+| Кит 3.8.0 | 20 профилей, **372 правила**; без профиля — WARP-only; профиль из папки или zip |
+| Сайт раздачи | `https://kiberkit.duckdns.org` — версия **3.8.0** (DuckDNS → 46.226.165.226, Caddy 2.6.2) |
 | Монитор WG | `kit-wg-monitor.timer` каждые 5 мин → `/opt/kit-wg-state.json`; `clients.py monitor` |
 | Админка | `tools\admin.cmd` → `http://127.0.0.1:8098/` (Basic auth), таблица активности + действия |
 | Выдача под ключ | `clients.py issue --slot N --name ... --apply` → клиент + профиль + ссылка/код + сообщение |
@@ -37,6 +36,7 @@ hub `kiberportal/main`). Версия кита: **3.7.0** (фиксы полев
 | `kiberkit\Diagnostics.cmd` | одна кнопка: `analyzer.ps1 -Send` (отчёт владельцу) |
 | `tools\vps\wg_monitor.py`, `deploy_monitor.sh` | серверный снимок активности WG каждые 5 мин |
 | `tools\admin_server.py`, `admin.cmd` | локальная админка: таблица, отзыв, токен, ссылка, zip |
+| `docs\TRAY-MENU.md` | аудит меню трея: что нажимать, что не трогать, откат |
 | `tools\vps\report_api.py` | kit-api: отчёты, `/api/auth` (ссылки), `/api/claim` (коды) |
 | `tools\vps\Caddyfile`, `get.html`, `deploy_delivery.sh` | маршруты `/p/*`, `/get` и установка на VPS |
 | `data\clients.json` | реестр доступа (gitignore): ключи WG, токен, MTProto-секрет |
@@ -99,6 +99,11 @@ powershell -File tools\publish_release.ps1    # выложить новую ве
    появиться handshake; `Diagnostics.cmd` — отчёт в `/opt/kit-inbox`.
 3. Если handshake 0 — смотреть `start.log`, `%APPDATA%\KiberportalX\profiles`,
    и что запуск был именно через `Start.cmd`.
+
+Трей: пункты зашиты в приложение (Bett Box), настройки безопасные
+(`trayEnhancement`/speed выключены, `mode=rule`, `tun=off`).
+«Restart App» не применяет новый профиль — только `Exit` + `Start.cmd`.
+Разбор — `docs\TRAY-MENU.md`.
 
 Дальше по запросу: админка наружу, учёт MTProto, продление ссылок, подпись exe.
 
