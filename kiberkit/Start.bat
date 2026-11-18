@@ -27,6 +27,10 @@ call :log ==== Start.bat %date% %time% args=[%1]
 if /i not "%1"=="--check" call :guard_running
 if defined SKIPRUN goto :skipdone
 
+rem --- profile archive in configs\? unpack it before counting ---
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%unpack-profile.ps1" -KitDir "%KITDIR:~0,-1%"
+if errorlevel 2 call :log WARNING: several profile archives in configs\ - leave one.
+
 set /a CNT=0
 set "LAST="
 for /d %%D in ("%KITDIR%configs\*") do call :consider "%%D"

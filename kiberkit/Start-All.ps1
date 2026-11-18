@@ -56,7 +56,13 @@ if (-not $admin -and -not $DryRun) {
 }
 
 # 2. client profile: one folder, or none (WARP-only mode)
-$configs = @(Get-ChildItem (Join-Path $KitDir 'configs') -Directory -ErrorAction SilentlyContinue)
+$unpacker = Join-Path $KitDir 'unpack-profile.ps1'
+if (Test-Path $unpacker) {
+    $unpacked = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $unpacker -KitDir $KitDir
+    if ($unpacked) { $unpacked | ForEach-Object { Say $_; Log ("unpack: " + $_) } }
+}
+$configs = @(Get-ChildItem (Join-Path $KitDir 'configs') -Directory -ErrorAction SilentlyContinue |
+    Where-Object { Test-Path (Join-Path $_.FullName 'profiles') })
 $degraded = $false
 if ($configs.Count -gt 1) {
     Say ("ERROR: configs\ must contain exactly one client folder (found {0})" -f $configs.Count)
