@@ -94,8 +94,8 @@ def draw_whale(s: int) -> Image.Image:
     r_tip = (0.624, 0.348)
     part = (0.440, 0.360)
     dome = bez3(l_tip, (0.272, 0.142), (0.608, 0.142), r_tip, 30)
-    bottom_r = bez(r_tip, (0.560, 0.350), part, 14)
-    bottom_l = bez(part, (0.320, 0.350), l_tip, 14)
+    bottom_r = bez(r_tip, (0.556, 0.446), part, 16)
+    bottom_l = bez(part, (0.324, 0.446), l_tip, 16)
     hair = [(x * s, y * s) for x, y in (dome + bottom_r + bottom_l)]
     d.polygon(hair, fill=CREST)
     d.line(hair + [hair[0]], fill=CREST_DARK, width=max(2, int(s * 0.006)),
