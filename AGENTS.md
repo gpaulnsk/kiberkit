@@ -192,6 +192,40 @@
 - Правила/ключи хранятся на VPS в `/opt/amnezia/`; локальные копии в этой папке — для справки,
   при изменениях синхронизируй обе стороны.
 
+## Правка маршрутов и перезапуск кита (20.11.2026)
+
+Машина владельца работает с **установленным** KiberportalX из
+`C:\Program Files\KiberportalX`, её профиль — слот 1 (`10.8.2.1`) в
+`%APPDATA%\KiberportalX\profiles\*.yaml`. Папка `kiberkit\configs`
+(слоты 3–22) к этой машине не применяется.
+
+Порядок правки маршрута:
+
+1. Правило — только в `rules\base.yaml` (в начало, после AI-правил).
+2. `python tools\build_profiles.py --write` → `tools\promote_profiles.ps1`
+   (должно быть `PROMOTE OK`).
+3. Живой профиль: `python tools\add_live_rule.py DOMAIN-SUFFIX,<домен>,DIRECT`
+   (патчит yaml и `config.yaml` в `%APPDATA%`, UTF-8 без BOM).
+4. Применение: `Nails-apply.bat` (UAC) или Exit + `Start.cmd`; ядро профиль
+   на лету не перечитывает.
+5. Проверка: `curl -x http://127.0.0.1:7890` (код, размер, время) и
+   `--noproxy "*"` для сравнения.
+
+Грабли (инцидент 20.11):
+
+- **Не запускать KiberportalX из elevated-скрипта.** `Start-Process $App` из
+  админского PowerShell поднимает GUI без ядра: порт 7890 закрыт, YouTube и AI
+  отваливаются. Только `Start-Process explorer.exe "<exe>"` или `Start.cmd`.
+- **После рестарта кита OpenCode теряет прокси.** Обязательно перезапускать его
+  через `OpenCode-Kiberkit.bat` (ставит `HTTPS_PROXY=127.0.0.1:7890`).
+  Apply-скрипты должны делать это сами в конце.
+- Живой yaml — UTF-8 без BOM. Не править `Get-Content`/`Set-Content` без
+  `-Encoding UTF8` (PS 5.1 испортит кириллицу в именах групп).
+- `git show <tag>:file > file` в PowerShell пишет UTF-16 — восстанавливать
+  файлы только через `git checkout <tag> -- path`.
+- Если через прокси страница рвётся на части, а напрямую открывается целиком —
+  это WARP-маршрут, правило должно идти в `DIRECT`.
+
 <!-- harness -->
 Проект ведётся по харнессу.
 Порядок работы: C:/Users/Paul2/.config/opencode/docs/ai/harness/orchestrator.md.

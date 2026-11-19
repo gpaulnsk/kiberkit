@@ -286,6 +286,7 @@ rule-providers:
 rules:
 - DOMAIN-SUFFIX,opencode.ai,WARP
 - DOMAIN-SUFFIX,models.dev,WARP
+- DOMAIN-SUFFIX,nails-mag.ru,DIRECT
 - DOMAIN-SUFFIX,dzen.ru,DIRECT
 - DOMAIN-SUFFIX,zen.yandex.ru,DIRECT
 - DOMAIN-SUFFIX,dzeninfra.ru,DIRECT

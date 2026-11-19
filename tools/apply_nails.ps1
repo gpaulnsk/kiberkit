@@ -9,12 +9,14 @@
 param(
     [string]$App = 'C:\Program Files\KiberportalX\KiberportalX.exe',
     [string]$HelperSvc = 'KiberportalXHelperService',
-    [string]$Log = 'C:\Temp\kiberportal-switch\nails.txt'
+    [string]$Log = 'C:\Temp\kiberportal-switch\nails.txt',
+    [switch]$NoOpenCode
 )
 
 $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $PSScriptRoot
 $proxy = 'http://127.0.0.1:7890'
+$launcher = Join-Path $root 'OpenCode-Kiberkit.bat'
 $url = 'https://nails-mag.ru/volosy/vidy-muzhskih-strizhek/'
 
 New-Item -ItemType Directory -Path (Split-Path $Log) -Force | Out-Null
@@ -45,6 +47,10 @@ if ($up) {
         if ("$out".StartsWith('200 ') -and [int]("$out".Split(' ')[1]) -gt 100000) { break }
         Start-Sleep -Seconds 5
     }
+}
+if (-not $NoOpenCode -and (Test-Path $launcher)) {
+    Start-Process -FilePath explorer.exe -ArgumentList "`"$launcher`""
+    L 'opencode relaunched via kit launcher'
 }
 L 'DONE'
 Start-Sleep -Seconds 3

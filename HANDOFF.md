@@ -1,7 +1,8 @@
 # HANDOFF — КИБЕРПОРТАЛ // X
 
 Дата: 18.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`,
-hub `kiberportal/main`). Версия кита: **3.8.0** (аудит трея; сайт отдаёт 3.8.0).
+hub `kiberportal/main`). Версия кита: **3.8.1** (nails-mag → DIRECT; сайт
+отдаёт 3.8.1, 373 правила).
 
 Это первое, что читать в новой сессии. Журнал — `PROGRESS.md`, план автоматизации —
 `docs\AUTOMATION-PLAN.md`, инструкция клиента — `docs\CLIENT-GUIDE-RU.md`.
@@ -10,8 +11,8 @@ hub `kiberportal/main`). Версия кита: **3.8.0** (аудит трея; 
 
 | Компонент | Состояние |
 |---|---|
-| Кит 3.8.0 | 20 профилей, **372 правила**; без профиля — WARP-only; профиль из папки или zip |
-| Сайт раздачи | `https://kiberkit.duckdns.org` — версия **3.8.0** (DuckDNS → 46.226.165.226, Caddy 2.6.2) |
+| Кит 3.8.1 | 20 профилей, **373 правила**; без профиля — WARP-only; профиль из папки или zip |
+| Сайт раздачи | `https://kiberkit.duckdns.org` — версия **3.8.1** (DuckDNS → 46.226.165.226, Caddy 2.6.2) |
 | Монитор WG | `kit-wg-monitor.timer` каждые 5 мин → `/opt/kit-wg-state.json`; `clients.py monitor` |
 | Админка | `tools\admin.cmd` → `http://127.0.0.1:8098/` (Basic auth), таблица активности + действия |
 | Выдача под ключ | `clients.py issue --slot N --name ... --apply` → клиент + профиль + ссылка/код + сообщение |
@@ -124,6 +125,12 @@ powershell -File tools\publish_release.ps1    # выложить новую ве
 - Xray не используется: порты на ISP закрыты, узлы удалены из профилей.
 - Telegram: без fake-TLS ТСПУ рвёт поток (было 1041 `FIN_WAIT1`); без
   `PREFER_IPV6=False` не работает медиа; без middle-proxy низкая скорость.
+- **Не запускать KiberportalX из elevated-скрипта**: GUI поднимается без ядра,
+  порт 7890 закрыт, YouTube/AI отваливаются. Только через `explorer.exe`/`Start.cmd`.
+- **После рестарта кита OpenCode теряет прокси** — перезапускать через
+  `OpenCode-Kiberkit.bat`; apply-скрипты делают это сами.
+- Живой профиль владельца — слот 1 в `%APPDATA%\KiberportalX\profiles`;
+  правило добавлять `tools\add_live_rule.py`, а не только в `rules\base.yaml`.
 - Сайт: профили **не публикуются** (в них ключи); на сайте только кит и правила.
 
 ## 7. Незакрытые хвосты

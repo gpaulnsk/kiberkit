@@ -4,6 +4,21 @@
 Тег = принятое состояние. Details — `PROGRESS.md`, `docs\TG-PROXY.md`,
 `docs\PORTABLE-FIELD-PLAN.md`.
 
+## 3.8.1 — 20.11.2026 (nails-mag.ru → DIRECT)
+
+- `rules\base.yaml`: `DOMAIN-SUFFIX,nails-mag.ru,DIRECT` (373 правила). Сайт
+  через WARP обрывался на 15 КБ из 108 КБ, напрямую — 0.5 с.
+- Живой профиль владельца (слот 1) обновлён отдельно: `tools\add_live_rule.py`
+  вставляет правило в `%APPDATA%\KiberportalX\profiles\*.yaml` и `config.yaml`.
+- `tools\apply_nails.ps1` + `Nails-apply.bat`: остановка GUI, рестарт службы,
+  запуск GUI **через explorer (без прав)**, проверка страницы; в конце
+  перезапускает OpenCode через `OpenCode-Kiberkit.bat` (прокси 7890).
+- Урок: запуск приложения из-под elevated-скрипта оставляет GUI без ядра
+  (порт 7890 закрыт) — YouTube и AI отваливаются. Лечится запуском через
+  explorer; в скрипте закреплено.
+- Проверено: nails-mag 200/108 225 Б за 0.37 с, YouTube 200 за 0.9 с,
+  chatgpt.com 200 через VPS.
+
 ## 3.8.0 — 19.11.2026 (аудит меню трея)
 
 - Меню трея рисует само приложение (сборка Bett Box), его пункты зашиты в
