@@ -4,6 +4,16 @@
 Тег = принятое состояние. Details — `PROGRESS.md`, `docs\TG-PROXY.md`,
 `docs\PORTABLE-FIELD-PLAN.md`.
 
+## 3.8.2 — 20.11.2026 (fil.su → DIRECT)
+
+- `rules\base.yaml`: `DOMAIN-SUFFIX,fil.su,DIRECT` (374 правила) — файлообменник
+  с динамическими поддоменами `<hash>.fil.su`; через WARP сессия/скачивание
+  рвутся. Живой профиль слота 1 пропатчен `add_live_rule.py`.
+- Диагностика USDownloader: программа **не использует прокси**
+  (`UseHTTPProxy=0`, `HTTPSviaIE=0`), её Lua-плагин `vpfileshare_v05` падает
+  (`gt = nil`) на новой JS-странице сайта. Правило нужно для браузерной
+  страницы и любых WinINET-запросов; для плагина нужен прямой линк/обновление.
+
 ## 3.8.1 — 20.11.2026 (nails-mag.ru → DIRECT)
 
 - `rules\base.yaml`: `DOMAIN-SUFFIX,nails-mag.ru,DIRECT` (373 правила). Сайт

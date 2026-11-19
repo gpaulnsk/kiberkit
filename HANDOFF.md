@@ -1,8 +1,8 @@
 # HANDOFF — КИБЕРПОРТАЛ // X
 
 Дата: 18.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`,
-hub `kiberportal/main`). Версия кита: **3.8.1** (nails-mag → DIRECT; сайт
-отдаёт 3.8.1, 373 правила).
+hub `kiberportal/main`). Версия кита: **3.8.2** (fil.su и nails-mag → DIRECT;
+сайт отдаёт 3.8.2, 374 правила).
 
 Это первое, что читать в новой сессии. Журнал — `PROGRESS.md`, план автоматизации —
 `docs\AUTOMATION-PLAN.md`, инструкция клиента — `docs\CLIENT-GUIDE-RU.md`.
@@ -11,8 +11,8 @@ hub `kiberportal/main`). Версия кита: **3.8.1** (nails-mag → DIRECT;
 
 | Компонент | Состояние |
 |---|---|
-| Кит 3.8.1 | 20 профилей, **373 правила**; без профиля — WARP-only; профиль из папки или zip |
-| Сайт раздачи | `https://kiberkit.duckdns.org` — версия **3.8.1** (DuckDNS → 46.226.165.226, Caddy 2.6.2) |
+| Кит 3.8.2 | 20 профилей, **374 правила**; без профиля — WARP-only; профиль из папки или zip |
+| Сайт раздачи | `https://kiberkit.duckdns.org` — версия **3.8.2** (DuckDNS → 46.226.165.226, Caddy 2.6.2) |
 | Монитор WG | `kit-wg-monitor.timer` каждые 5 мин → `/opt/kit-wg-state.json`; `clients.py monitor` |
 | Админка | `tools\admin.cmd` → `http://127.0.0.1:8098/` (Basic auth), таблица активности + действия |
 | Выдача под ключ | `clients.py issue --slot N --name ... --apply` → клиент + профиль + ссылка/код + сообщение |
