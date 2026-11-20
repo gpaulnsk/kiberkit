@@ -55,7 +55,15 @@ $LOG = Join-Path $TempRoot 'kiberportal-uninstall.log'
 $SERVICE = 'KiberportalXHelperService'
 $fail = 0
 
+# Russian console output: switch this window to UTF-8 (PS 5.1 + cmd)
+try {
+    chcp 65001 | Out-Null
+    [Console]::OutputEncoding = [Text.Encoding]::UTF8
+    $OutputEncoding = [Text.Encoding]::UTF8
+} catch {}
+
 function Log([string]$m) {
+    $m = RU $m
     $line = "{0} {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $m
     try { Add-Content -Path $LOG -Value $line -Encoding UTF8 } catch {}
     Write-Host $line
@@ -63,9 +71,41 @@ function Log([string]$m) {
 function Prompt([string]$q, [string]$def, [string]$yesMode = '') {
     # -Yes mode: answer as if user typed $yesMode ('Y'/'N'); no interactive prompt
     if ($Yes) { return ($yesMode -eq 'Y') }
+    $q = RU $q
     $a = Read-Host "$q [$def]"
     if (-not $a) { $a = $def }
     return ($a.Trim().ToLower().StartsWith('y'))
+}
+
+# ---- Russian messages (file is UTF-8; keeps this script ASCII) -----------
+$script:Ru = @{}
+$script:RuPairs = @()
+$ruFile = Join-Path $PSScriptRoot 'uninstall-ru.txt'
+if (Test-Path $ruFile) {
+    foreach ($line in Get-Content $ruFile -Encoding UTF8) {
+        if ($line -match '^\s*#' -or $line -notmatch '=') { continue }
+        $pair = $line.Split('=', 2)
+        $k = $pair[0].Trim()
+        $v = $pair[1].Trim()
+        if ($k -like 'log_*' -and $v.Contains('||')) {
+            $parts = $v.Split('||', 2)
+            $script:RuPairs += [pscustomobject]@{ En = $parts[0]; Ru = $parts[1] }
+            continue
+        }
+        $script:Ru[$k] = $v
+    }
+}
+function T([string]$key, [string]$fallback) {
+    if ($script:Ru.ContainsKey($key) -and $script:Ru[$key]) { return $script:Ru[$key] }
+    return $fallback
+}
+$pat = T 'pattern' 'Kiberportal'
+function RU([string]$m) {
+    foreach ($p in $script:RuPairs) {
+        if ($m -eq $p.En) { return $p.Ru }
+        if ($m.StartsWith($p.En)) { return $p.Ru + $m.Substring($p.En.Length) }
+    }
+    return $m.Replace('socket file(s)', (T 'sock_suffix' 'socket file(s)'))
 }
 
 Log '==== uninstall.ps1 started ===='
@@ -83,31 +123,88 @@ $menuLnks  = @()
 foreach ($root in @($MenuRoot, $MenuRoot2)) {
     if (Test-Path $root) {
         $menuLnks += Get-ChildItem $root -Recurse -Filter *.lnk -ErrorAction SilentlyContinue |
-            Where-Object { $_.BaseName -match 'Kiber|Кибер' }
+            Where-Object { $_.BaseName -match $pat }
     }
 }
 $startupLnks = @()
 foreach ($root in @($StartupRoot, $StartupRoot2)) {
     if (Test-Path $root) {
         $startupLnks += Get-ChildItem $root -Filter '*.lnk' -ErrorAction SilentlyContinue |
-            Where-Object { $_.BaseName -match 'KiberPortal' }
+            Where-Object { $_.BaseName -match $pat }
     }
 }
 $vbs        = Join-Path $KitRoot 'StartHidden.vbs'
 $hasVbs     = Test-Path $vbs
 $hasStore   = Test-Path (Join-Path $StoreRoot 'KiberportalX')
 $tasks      = @(Get-ScheduledTask -ErrorAction SilentlyContinue |
-    Where-Object { $_.TaskName -match 'Kiber|Кибер' -or $_.TaskPath -match 'Kiber|Кибер' })
+    Where-Object { $_.TaskName -match $pat -or $_.TaskPath -match $pat })
 $runKeys    = @()
 foreach ($rk in @('HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run',
                   'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run')) {
     $p = Get-ItemProperty $rk -ErrorAction SilentlyContinue
     if ($p) {
-        $p.PSObject.Properties | Where-Object { $_.Value -is [string] -and $_.Value -match 'Kiber' } |
+        $p.PSObject.Properties | Where-Object { $_.Value -is [string] -and $_.Value -match $pat } |
             ForEach-Object { $runKeys += [pscustomobject]@{Key=$rk; Name=$_.Name} }
     }
 }
-$isKit     = Test-Path (Join-Path $KitRoot 'Start.bat')
+$isKit = Test-Path (Join-Path $KitRoot 'Start.cmd')
+if (-not $isKit) { $isKit = Test-Path (Join-Path $KitRoot 'Start.bat') }
+
+# ---- old versions: registry, shortcuts, firewall, kit leftovers ----------
+$oldKeys = @()
+foreach ($k in @('HKCU:\Software\KiberportalX', 'HKCU:\Software\kiberportal',
+                 'HKCU:\Software\KiberKit', 'HKLM:\Software\KiberportalX',
+                 'HKLM:\Software\WOW6432Node\KiberportalX', 'HKLM:\Software\KiberKit')) {
+    if (Test-Path $k) { $oldKeys += $k }
+}
+$uninstKeys = @()
+foreach ($base in @('HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+                    'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall',
+                    'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall')) {
+    if (-not (Test-Path $base)) { continue }
+    $uninstKeys += @(Get-ChildItem $base -ErrorAction SilentlyContinue |
+        Where-Object { (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).DisplayName -match $pat })
+}
+$desktopLnks = @()
+foreach ($d in @((Join-Path $env:USERPROFILE 'Desktop'), (Join-Path $env:PUBLIC 'Desktop'))) {
+    if (Test-Path $d) {
+        $desktopLnks += @(Get-ChildItem $d -Filter '*.lnk' -ErrorAction SilentlyContinue |
+            Where-Object { $_.BaseName -match $pat })
+    }
+}
+$oldServices = @(Get-Service -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -match $pat -and $_.Name -ne $SERVICE })
+$fwRules = @()
+try {
+    $fwRules = @(Get-NetFirewallRule -ErrorAction SilentlyContinue |
+        Where-Object { $_.DisplayName -match $pat })
+} catch {}
+$adapters = @(Get-NetAdapter -ErrorAction SilentlyContinue |
+    Where-Object { $_.InterfaceDescription -match 'Kiberportal|WinTun' })
+
+$kitLeftovers = @()
+foreach ($p in @(
+    (Join-Path $KitRoot 'start.log'),
+    (Join-Path $KitRoot 'settings.json'),
+    (Join-Path $KitRoot 'StartHidden.vbs'),
+    (Join-Path $KitRoot 'configs\_used'),
+    (Join-Path $KitRoot 'bin\start.log'),
+    (Join-Path $KitRoot 'bin\settings.json'),
+    (Join-Path $KitRoot 'bin\StartHidden.vbs'),
+    (Join-Path $KitRoot 'bin\reports')
+)) { if (Test-Path $p) { $kitLeftovers += $p } }
+$kitLeftovers += @(Get-ChildItem $KitRoot -Filter 'report-*.json' -File -ErrorAction SilentlyContinue |
+    ForEach-Object { $_.FullName })
+# pre-3.10 layout: scripts duplicated in the root while bin\ already exists
+if (Test-Path (Join-Path $KitRoot 'bin')) {
+    foreach ($n in 'Start-All.ps1', 'Start.bat', 'unpack-profile.ps1', 'update-kit.ps1',
+                   'uninstall.ps1', 'analyzer.ps1', 'tg-proxy.ps1', 'autostart-ask.txt',
+                   'noprofile-warning.txt', 'Install-Autostart.bat') {
+        $p = Join-Path $KitRoot $n
+        if (Test-Path $p) { $kitLeftovers += $p }
+    }
+}
+$kitLeftovers = @($kitLeftovers | Sort-Object -Unique)
 
 function Size([string]$p) {
     if (-not (Test-Path $p)) { return 0 }
@@ -116,30 +213,39 @@ function Size([string]$p) {
 }
 
 Write-Host ''
-Write-Host '--- what will be removed ---'
-if ($hasProc)   { Write-Host ('  [x] running processes' ) }
-if ($svc)       { Write-Host ('  [x] service {0} ({1})' -f $SERVICE, $svc.Status) }
-if ($hasUnins)  { Write-Host ('  [x] installed copy (official uninstaller): {0}' -f $InstallRoot) }
-elseif ($hasInst) { Write-Host ('  [x] installed copy (no uninstaller, plain delete): {0}' -f $InstallRoot) }
+Write-Host ('--- ' + (T 'header' 'What will be removed') + ' ---')
+if ($hasProc)   { Write-Host ('  [x] ' + (T 'item_processes' 'running processes')) }
+if ($svc)       { Write-Host ('  [x] ' + ((T 'item_service' 'service {0} ({1})') -f $SERVICE, $svc.Status)) }
+if ($hasUnins)  { Write-Host ('  [x] ' + ((T 'item_installed' 'installed copy (official uninstaller): {0}') -f $InstallRoot)) }
+elseif ($hasInst) { Write-Host ('  [x] ' + ((T 'item_installed_plain' 'installed copy (plain delete): {0}') -f $InstallRoot)) }
 if ($hasData -and -not $KeepSettings) {
-    Write-Host ('  [x] settings: {0}  ({1:N1} MB)' -f $DataRoot, ((Size $DataRoot)/1MB)) }
-elseif ($hasData) { Write-Host ('  [ ] settings KEPT (-KeepSettings): {0}' -f $DataRoot) }
+    Write-Host ('  [x] ' + ((T 'item_settings' 'settings: {0} ({1} MB)') -f $DataRoot, ((Size $DataRoot)/1MB))) }
+elseif ($hasData) { Write-Host ('  [ ] ' + ((T 'item_settings_keep' 'settings KEPT (-KeepSettings): {0}') -f $DataRoot)) }
 if ($hasLocal -and -not $KeepSettings) {
-    Write-Host ('  [x] app data: {0}  ({1:N1} MB)' -f $LocalRoot, ((Size $LocalRoot)/1MB)) }
+    Write-Host ('  [x] ' + ((T 'item_appdata' 'app data: {0} ({1} MB)') -f $LocalRoot, ((Size $LocalRoot)/1MB))) }
 if ($hasStore -and -not $KeepSettings) {
-    Write-Host ('  [x] settings store: {0}' -f (Join-Path $StoreRoot 'KiberportalX')) }
-if ($socks.Count) { Write-Host ('  [x] sockets: {0} file(s)' -f $socks.Count) }
-foreach ($l in $menuLnks) { Write-Host ('  [x] shortcut: {0}' -f $l.FullName) }
-foreach ($l in $startupLnks) { Write-Host ('  [x] autostart: {0}' -f $l.FullName) }
-if ($hasVbs)  { Write-Host ('  [x] autostart launcher: {0}' -f $vbs) }
-foreach ($r in $runKeys) { Write-Host ('  [x] Run key: {0}\{1}' -f $r.Key, $r.Name) }
-foreach ($t in $tasks) { Write-Host ('  [x] scheduled task: {0}{1}' -f $t.TaskPath, $t.TaskName) }
+    Write-Host ('  [x] ' + ((T 'item_store' 'settings store: {0}') -f (Join-Path $StoreRoot 'KiberportalX'))) }
+if ($socks.Count) { Write-Host ('  [x] ' + ((T 'item_sockets' 'sockets: {0} file(s)') -f $socks.Count)) }
+foreach ($l in $menuLnks) { Write-Host ('  [x] ' + ((T 'item_shortcut' 'shortcut: {0}') -f $l.FullName)) }
+foreach ($l in $startupLnks) { Write-Host ('  [x] ' + ((T 'item_autostart' 'autostart: {0}') -f $l.FullName)) }
+if ($hasVbs)  { Write-Host ('  [x] ' + ((T 'item_vbs' 'autostart launcher: {0}') -f $vbs)) }
+foreach ($r in $runKeys) { Write-Host ('  [x] ' + ((T 'item_runkey' 'Run key: {0}\{1}') -f $r.Key, $r.Name)) }
+foreach ($t in $tasks) { Write-Host ('  [x] ' + ((T 'item_task' 'scheduled task: {0}{1}') -f $t.TaskPath, $t.TaskName)) }
+foreach ($k in $oldKeys) { Write-Host ('  [x] ' + ((T 'item_oldkey' 'old registry key: {0}') -f $k)) }
+foreach ($k in $uninstKeys) { Write-Host ('  [x] ' + ((T 'item_uninst' 'old uninstall entry: {0}') -f (Split-Path $k.PSPath -Leaf))) }
+foreach ($s in $oldServices) { Write-Host ('  [x] ' + ((T 'item_oldservice' 'old service: {0} ({1})') -f $s.Name, $s.Status)) }
+foreach ($l in $desktopLnks) { Write-Host ('  [x] ' + ((T 'item_desktop' 'desktop shortcut: {0}') -f $l.FullName)) }
+foreach ($f in $fwRules) { Write-Host ('  [x] ' + ((T 'item_firewall' 'firewall rule: {0}') -f $f.DisplayName)) }
+foreach ($p in $kitLeftovers) { Write-Host ('  [x] ' + ((T 'item_leftover' 'kit leftover: {0}') -f $p)) }
+foreach ($a in $adapters) { Write-Host ('  [ ] ' + ((T 'item_adapter' 'network adapter (manual): {0} - {1}') -f $a.Name, $a.InterfaceDescription)) }
 if (-not ($hasProc -or $svc -or $hasUnins -or $hasInst -or $hasData -or $hasLocal -or
           $hasStore -or $socks.Count -or $menuLnks.Count -or $startupLnks.Count -or
-          $hasVbs -or $runKeys.Count -or $tasks.Count)) {
-    Write-Host '  (nothing found - program is not installed here)'
+          $hasVbs -or $runKeys.Count -or $tasks.Count -or $oldKeys.Count -or
+          $uninstKeys.Count -or $oldServices.Count -or $desktopLnks.Count -or
+          $fwRules.Count -or $kitLeftovers.Count)) {
+    Write-Host ('  ' + (T 'nothing' 'Nothing found - the program is not installed here.'))
 }
-Write-Host '  never touched: other software, VPS side, network adapters'
+Write-Host ('  ' + (T 'never' 'Never touched: other software, VPS side, network adapters (listed only)'))
 Write-Host ''
 
 if ($Check) { Log 'CHECK only - exiting.'; exit 0 }
@@ -242,7 +348,7 @@ foreach ($l in $menuLnks) {
     catch { Log "ERROR: $($_.Exception.Message)"; $fail = 1 }
     $parent = $l.Directory
     if ($parent -and $parent.FullName -ne $MenuRoot -and $parent.FullName -ne $MenuRoot2 -and
-        $parent.Name -match 'Kiber|Кибер' -and
+        $parent.Name -match $pat -and
         -not (Get-ChildItem $parent.FullName -ErrorAction SilentlyContinue)) {
         try { Remove-Item $parent.FullName -Recurse -Force -ErrorAction Stop; Log "removed empty folder: $($parent.FullName)" } catch {}
     }
@@ -263,6 +369,33 @@ foreach ($t in $tasks) {
     } catch { Log "task remove failed: $($t.TaskName)"; $fail = 1 }
 }
 
+foreach ($k in $oldKeys) {
+    try { Remove-Item $k -Recurse -Force -ErrorAction Stop; Log "removed registry: $k" }
+    catch { Log "registry remove failed: $k"; $fail = 1 }
+}
+foreach ($k in $uninstKeys) {
+    $leaf = Split-Path $k.PSPath -Leaf
+    try { Remove-Item $k.PSPath -Recurse -Force -ErrorAction Stop; Log "removed uninstall entry: $leaf" }
+    catch { Log "registry remove failed: $leaf"; $fail = 1 }
+}
+foreach ($s in $oldServices) {
+    try { sc.exe delete $s.Name | Out-Null; Log "removed old service: $($s.Name)" }
+    catch { Log "ERROR removing $($s.Name): $($_.Exception.Message)"; $fail = 1 }
+}
+foreach ($l in $desktopLnks) {
+    try { Remove-Item $l.FullName -Force -ErrorAction Stop; Log "removed desktop shortcut: $($l.FullName)" }
+    catch { Log "ERROR removing $($l.FullName): $($_.Exception.Message)"; $fail = 1 }
+}
+foreach ($f in $fwRules) {
+    try { Remove-NetFirewallRule -Name $f.Name -ErrorAction Stop; Log "removed firewall rule: $($f.DisplayName)" }
+    catch { Log "firewall rule remove failed: $($f.DisplayName)"; $fail = 1 }
+}
+foreach ($p in $kitLeftovers) {
+    try { Remove-Item $p -Recurse -Force -ErrorAction Stop; Log "removed kit leftover: $p" }
+    catch { Log "kit leftover remove failed: $p"; $fail = 1 }
+}
+foreach ($a in $adapters) { Log "network adapter left (manual): $($a.Name) - $($a.InterfaceDescription)" }
+
 # ---- 5. optional: delete the kit folder itself -------------------------
 if ($isKit) {
     if (Prompt "Delete the kit folder itself too? ($KitRoot)" 'N' 'N') {
@@ -282,6 +415,11 @@ if ($isKit) {
 
 # ---- 6. summary --------------------------------------------------------
 if ($backupPath) { Log "settings backup: $backupPath" }
-if ($fail) { Log '==== finished WITH ERRORS (see lines above) ===='; exit 1 }
+if ($fail) {
+    Log '==== finished WITH ERRORS (see lines above) ===='
+    Write-Host (T 'done_errors' 'Finished WITH ERRORS - see the log.')
+    exit 1
+}
 Log '==== uninstall finished successfully ===='
+Write-Host (T 'done' 'Done: uninstall finished.')
 exit 0
