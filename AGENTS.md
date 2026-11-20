@@ -5,7 +5,7 @@
 
 ## Как продолжить работу
 
-> **Статус 18.11.2026:** киберкит **2.6.0** — правила в `rules\base.yaml`,
+> **Статус 18.11.2026:** Киберкит **2.6.0** — правила в `rules\base.yaml`,
 > сборка через `tools\build_profiles.py` (staging), применение через
 > `tools\promote_profiles.ps1` (бэкап + автo-откат).
 > Сайт раздачи: **`https://kiberkit.duckdns.org`** (`latest.json`, `releases/`),

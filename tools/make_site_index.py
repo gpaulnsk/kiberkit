@@ -52,7 +52,7 @@ HTML = """<!doctype html>
   </div>
   <div class="sub">Правил в профиле: {rules} · опубликовано {published}</div>
 
-  <a class="btn" href="{kit_url}">Скачать киберкит (.zip, {size_mb} МБ)</a>
+  <a class="btn" href="{kit_url}">Скачать Киберкит (.zip, {size_mb} МБ)</a>
 
   <div class="meta">
     Инструкция: <a href="/guide.md">guide.md</a> ·

@@ -2,7 +2,7 @@
 # Формат: key=текст  или  English prefix||Русский prefix.
 # Ключи rep* — замены фрагментов в собранных строках.
 
-start_banner=--- запуск киберкита ---
+start_banner=--- запуск Киберкита ---
 start_uac_wait=запрашиваю права администратора (UAC)...
 start_no_admin=ОШИБКА: нужны права администратора
 start_no_profile=ВНИМАНИЕ: профиля в configs\ нет — режим только WARP (без VPS)
@@ -39,7 +39,7 @@ start_noexe1=[ОШИБКА] KiberportalX\KiberportalX.exe не найден в �
 start_noexe2=Скопируйте папку kiberkit заново и запустите снова.
 start_details=(подробности: bin\start.log — окно закроется через 30 с)
 
-upd_step=[1/4] Обновление киберкита...
+upd_step=[1/4] Обновление Киберкита...
 upd_warn1=ВНИМАНИЕ: приложение работало во время замены кита.
 upd_warn2=Если exe были заняты, замените папку кита ЕЩЁ РАЗ
 upd_warn3=и запустите update.bat снова (смотрите README).
@@ -58,13 +58,13 @@ un_err=[ОШИБКА] Удаление завершилось с ошибкам�
 un_uac=Запрашиваю права администратора (UAC)...
 un_declined=[ОШИБКА] Запрос UAC отклонён — ничего не удалено.
 
-diag_intro=Диагностика киберкита: может занять до минуты...
+diag_intro=Диагностика Киберкита: может занять до минуты...
 diag_hint_report=[ПОДСКАЗКА] Отчёт не записался в папку кита — смотрите сообщения выше.
 diag_saved=Отчёт сохранён в bin\reports (report-*.json).
 diag_manual=Если отправка не удалась — передайте файл владельцу вручную.
 diag_7890=[ПОДСКАЗКА] Прокси 7890 закрыт: откройте приложение, нажмите Connect (или трей → Start), подождите 60–90 с и повторите диагностику.
 
-p101=--- kiberkit analyzer ---||--- диагностика киберкита ---
+p101=--- kiberkit analyzer ---||--- диагностика Киберкита ---
 p102=kit proxy 7890: ||прокси кита 7890: 
 p103=route to VPS: ||маршрут до VPS: 
 p104=dns: ||DNS: 
@@ -81,7 +81,7 @@ rep_nv=-> needs-vps||-> нужен VPS
 rep_dead=-> dead||-> мёртв
 rep_anti=-> antibot||-> антибот
 
-p1=--- kiberkit launcher ---||--- запуск киберкита ---
+p1=--- kiberkit launcher ---||--- запуск Киберкита ---
 p2=requesting administrator rights (UAC)...||запрашиваю права администратора (UAC)...
 p3=ERROR: administrator rights are required||ОШИБКА: нужны права администратора
 p4=WARNING: no client profile in configs\ - WARP-only mode (no VPS)||ВНИМАНИЕ: профиля в configs\ нет — режим только WARP (без VPS)

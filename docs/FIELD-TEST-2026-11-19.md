@@ -55,7 +55,7 @@
 3. Подождать 60–90 с (WARP может думать долго), затем:
    - `python tools\clients.py monitor` — у слота 4 должен появиться handshake;
    - `Diagnostics.cmd` — отчёт в `/opt/kit-inbox`, разбор `ingest_reports.py`.
-4. Если handshake остался 0: смотреть `start.log`, проверить, что в `%APPDATA%\KiberportalX\profiles`
+4. Если handshake остался 0: смотреть `bin\start.log`, проверить, что в `%APPDATA%\KiberportalX\profiles`
    лежит профиль 04, и что приложение запущено именно через `Start.cmd`.
 
 ## Попытка 20.11 (кит 3.8.2)
@@ -78,5 +78,5 @@
 - Сервер на 20.11 16:44 UTC: слот 4 — handshake **0**, отчётов `client4` нет.
 
 Дальше: `Diagnostics.cmd` (отчёт уйдёт даже без VPN), затем разбор
-`/opt/kit-inbox` и `start.log` (строки после `starting kit...`:
+`/opt/kit-inbox` и `bin\start.log` (строки после `starting kit...`:
 `port 7890`, `route`).

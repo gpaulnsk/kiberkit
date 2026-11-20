@@ -1361,7 +1361,7 @@ def issue_message(c: dict, link: str, code: str) -> str:
     lines = [
         ("Привет, %s!" % name) if name else "Здравствуйте!",
         "",
-        "Доступ к киберкиту готов.",
+        "Доступ к Киберкиту готов.",
         "",
         "1) Профиль (ваш личный ключ доступа):",
         "   " + link,
@@ -1370,7 +1370,7 @@ def issue_message(c: dict, link: str, code: str) -> str:
         "   Ссылка действует до %s, скачиваний: %s." % (expires, d.get("max_downloads") or 3),
         "",
         "2) Кит (программа, без установки):",
-        "   https://kiberkit.duckdns.org/  -> «Скачать киберкит»",
+        "   https://kiberkit.duckdns.org/  -> «Скачать Киберкит»",
         "",
         "3) Установка (5 минут):",
         "   - распакуйте кит в папку без пробелов, например C:\\Kiberkit;",

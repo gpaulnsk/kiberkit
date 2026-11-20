@@ -1,8 +1,8 @@
 # HANDOFF — КИБЕРПОРТАЛ // X
 
 Дата: 18.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`,
-hub `kiberportal/main`). Версия кита: **3.10.3** (русский запуск, диагностика,
-деинсталлятор; сайт отдаёт 3.10.3).
+hub `kiberportal/main`). Версия кита: **3.10.4** (написание «Киберкит»,
+выверенные тексты; сайт отдаёт 3.10.4).
 
 Это первое, что читать в новой сессии. Журнал — `PROGRESS.md`, план автоматизации —
 `docs\AUTOMATION-PLAN.md`, инструкция клиента — `docs\CLIENT-GUIDE-RU.md`.
@@ -20,7 +20,7 @@ hub `kiberportal/main`). Версия кита: **3.10.3** (русский за�
 | Раскладка сайта | `/` (страница с логотипом), `/latest/` (текущий архив), `/archive/` (3 прошлые), `/latest.json`, `/guide.md` |
 | Обновление | `kiberkit\update-kit.ps1` (sha256, бэкап, `-Rollback`), архив 2.8.1 = 70.8 МБ |
 | Запуск | `kiberkit\Start.cmd` → `Start-All.ps1`: UAC → проверка версии → **диалог автозапуска кнопками** → старт → `READY` |
-| Анализатор | `kiberkit\analyzer.ps1`, три маршрута, вердикты, отчёт `report-*.json`, `-Send` на `/api/report` |
+| Анализатор | `kiberkit\bin\analyzer.ps1`, три маршрута, вердикты, отчёт `bin\reports\report-*.json`, `-Send` на `/api/report` |
 | Приём отчётов | VPS: `kit-api.service` (127.0.0.1:8099 за Caddy), токены `/opt/kit-tokens.json`, файлы `/opt/kit-inbox`, лимиты 200 КБ / 5 в час |
 | Разбор | `tools\ingest_reports.py` → `artifacts\rule-proposals.md` |
 | Telegram | `mtprotoproxy` на 2443/2053/10443, fake-TLS (`www.microsoft.com`), IPv4, middle-proxy, **21 пользователь** (paul + client3..22), в профиле `mtproto.txt`, в ките `tg-proxy.ps1` |
@@ -67,7 +67,7 @@ Start.bat при запущенном приложении: [SKIP] + инстр�
 python tools\clients.py sync          -> WG/токены/MTProto синхронно, пиров 21
 https://kiberkit.duckdns.org/latest.json -> version 3.2.0
 /latest/kiberkit-3.2.0.zip            -> 200, 67.8 МБ, sha256 совпал
-кит без профиля: Start.bat --check -> noprofile\ (WARP only)
+кит без профиля: bin\Start.bat --check -> noprofile\ (WARP only)
 выдача: ссылка 200 (sha256 совпал), 3-е скачивание 410, код 200, повтор 404,
         6-я попытка 429, unshare -> 404; /get -> 200
 /logo.png                             -> 200
@@ -98,7 +98,7 @@ powershell -File tools\publish_release.ps1    # выложить новую ве
 1. Полностью выйти из приложения (трей → «Выход»), запустить `Start.cmd`.
 2. Через 60–90 с: `python tools\clients.py monitor` — у слота 4 должен
    появиться handshake; `Diagnostics.cmd` — отчёт в `/opt/kit-inbox`.
-3. Если handshake 0 — смотреть `start.log`, `%APPDATA%\KiberportalX\profiles`,
+3. Если handshake 0 — смотреть `bin\start.log`, `%APPDATA%\KiberportalX\profiles`,
    и что запуск был именно через `Start.cmd`.
 
 Трей: пункты зашиты в приложение (Bett Box), настройки безопасные
