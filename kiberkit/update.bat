@@ -24,16 +24,16 @@ set "KEEP="
 set /a KEEPCNT=0
 
 call :log ==== update.bat %date% %time% args=[%1]
-echo [1/4] KiberPortal Kit update...
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\msg.ps1" -Key upd_step
 
 rem --- 1. exit a running app (skipped in test mode) ---
 if defined KIBERKIT_TEST goto :noexit
 tasklist /FI "IMAGENAME eq KiberportalX.exe" 2>nul | find /I "KiberportalX.exe" >nul
 if not errorlevel 1 (
   call :log exit: killing running KiberportalX/KiberportalXCore
-  echo       WARNING: the app was running while the kit was replaced.
-  echo       If exe files were locked, replace the kit folder AGAIN
-  echo       now and run update.bat once more ^(see README^).
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\msg.ps1" -Key upd_warn1
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\msg.ps1" -Key upd_warn2
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\msg.ps1" -Key upd_warn3
   taskkill /IM KiberportalX.exe /F >nul 2>&1
   taskkill /IM KiberportalXCore.exe /F >nul 2>&1
   ping 127.0.0.1 -n 4 >nul
@@ -48,7 +48,7 @@ for %%S in ("%TMPDIR%\kx_key.txt") do if %%~zS EQU 0 goto :nodetect
 for /d %%D in ("%KIT%configs\*") do call :checkcfg "%%D"
 if %KEEPCNT% EQU 1 (
   call :log cleanup: keeping [%KEEP%], removing other configs
-  echo       configs\: keeping %KEEP% only.
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\msg.ps1" -Key upd_keep -Arg "%KEEP%"
   for /d %%D in ("%KIT%configs\*") do call :dropcfg "%%D"
 ) else (
   call :log cleanup: found %KEEPCNT% matching configs - configs left as is
@@ -82,8 +82,8 @@ goto :eof
 :testdone
 call :log DONE: test run finished
 echo.
-echo   [TEST] dry run complete - see start.log for the plan.
-echo   (this window closes in 30 s^)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\msg.ps1" -Key upd_test
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\msg.ps1" -Key upd_close30
 call :wait30
 endlocal
 exit /b 0

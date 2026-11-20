@@ -31,7 +31,7 @@ if errorlevel 1 goto :failed
 
 call :log "Uninstall.bat: completed OK."
 echo.
-echo Uninstall completed. Log: %LOG%
+powershell -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%bin\msg.ps1" -Key un_done -Arg "%LOG%"
 timeout /t 15 >nul
 exit /b 0
 
@@ -41,20 +41,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%bin\uninstall.ps1" 
 if errorlevel 1 goto :failed
 call :log "Uninstall.bat: check done."
 echo.
-echo Check finished - nothing was removed. Log: %LOG%
+powershell -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%bin\msg.ps1" -Key un_check -Arg "%LOG%"
 timeout /t 15 >nul
 exit /b 0
 
 :failed
 call :log "Uninstall.bat: finished WITH ERRORS, see log."
 echo.
-echo [ERROR] Uninstall finished with errors. Log: %LOG%
+powershell -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%bin\msg.ps1" -Key un_err -Arg "%LOG%"
 timeout /t 30 >nul
 exit /b 1
 
 :elevate
 call :log "Uninstall.bat: requesting administrator rights (UAC)..."
-echo Requesting administrator rights ^(UAC^)...
+powershell -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%bin\msg.ps1" -Key un_uac
 rem forward args on the elevated relaunch (so -Yes / -KeepSettings survive)
 if "%~1"=="" (
   powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs" 2>nul
@@ -63,7 +63,7 @@ if "%~1"=="" (
 )
 if errorlevel 1 (
   call :log "Uninstall.bat: UAC declined, nothing was removed."
-  echo [ERROR] UAC prompt was declined - nothing was removed.
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%bin\msg.ps1" -Key un_declined
   timeout /t 30 >nul
   exit /b 1
 )

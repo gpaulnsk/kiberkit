@@ -33,10 +33,10 @@ if not exist "%STARTUPDIR%" mkdir "%STARTUPDIR%"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:LNK);$s.TargetPath=$env:WSCRIPT;$s.Arguments='\"'+$env:VBS+'\"';$s.WorkingDirectory=$env:KIT;$s.WindowStyle=7;$s.Save()"
 
 if exist "%LNK%" if exist "%VBS%" (
-  echo OK: autostart installed ^(hidden launcher^). The app will start with
-  echo Windows silently; check start.log in this folder if something is wrong.
-  echo This folder must stay where it is - do not delete or move the kiberkit folder.
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0msg.ps1" -Key auto_ok1
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0msg.ps1" -Key auto_ok2
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0msg.ps1" -Key auto_ok3
 ) else (
-  echo ERROR: could not create the shortcut or launcher.
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0msg.ps1" -Key auto_err
 )
 pause

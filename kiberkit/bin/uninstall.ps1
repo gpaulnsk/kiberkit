@@ -86,9 +86,9 @@ if (Test-Path $ruFile) {
         if ($line -match '^\s*#' -or $line -notmatch '=') { continue }
         $pair = $line.Split('=', 2)
         $k = $pair[0].Trim()
-        $v = $pair[1].Trim()
+        $v = $pair[1]
         if ($k -like 'log_*' -and $v.Contains('||')) {
-            $parts = $v.Split('||', 2)
+            $parts = $v -split '\|\|', 2
             $script:RuPairs += [pscustomobject]@{ En = $parts[0]; Ru = $parts[1] }
             continue
         }

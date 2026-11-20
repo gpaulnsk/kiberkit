@@ -59,10 +59,10 @@ goto :eof
 call :log DONE: launcher finished (app was already running, no changes made).
 if not defined QUIET (
   echo.
-  echo   [SKIP] Kiberkit is already running - nothing to do.
-  echo   If you added or changed a profile: exit via the tray icon
-  echo   ^(right click - Exit^), then run Start again.
-  echo   Tray "Restart" only restarts the app - it does not copy a new profile.
+  call :say start_skip1
+  call :say start_skip2
+  call :say start_skip3
+  call :say start_skip4
   echo.
   call :wait15
 )
@@ -72,19 +72,19 @@ goto :eof
 :many
 call :log ERROR: configs\ contains %CNT% config folders. Need exactly one.
 echo.
-echo   [ERROR] configs\ contains %CNT% config folders.
-echo   Leave ONLY the needed folder in configs\, then run again.
+call :say start_many1 %CNT%
+call :say start_many2
 echo.
-echo   (details: start.log - this window closes in 30 s)
+call :say start_details
 call :wait30
 exit /b 1
 
 :none
 call :log ERROR: no config found in configs\.
 echo.
-echo   [ERROR] No config found. Put one config folder into configs\, then run again.
+call :say start_none
 echo.
-echo   (details: start.log - this window closes in 30 s)
+call :say start_details
 call :wait30
 exit /b 1
 
@@ -99,26 +99,26 @@ goto :found
 if /i "%1"=="--check" (
   call :log CHECK: would use config %CONF%
   echo.
-  echo   [CHECK] config that will be used:
+  call :say start_check
   echo   %CONF%
   echo.
-  echo   ^(details: start.log - this window closes in 30 s^)
+  call :say start_details
   call :wait30
   exit /b 0
 )
 
 call :log Config: %CONF%
-echo [1/3] Config: %CONF%
+call :say start_config "%CONF%"
 if defined NOPROFILE (
-  echo       WARNING: no client profile - VPS is OFF, WARP only.
-  echo       ChatGPT/Gemini and other VPS lists go via WARP.
+  call :say start_warn1
+  call :say start_warn2
 )
-echo       If Windows asks UAC - press Yes.
+call :say start_uac_hint
 set "APP1=%APPDATA%\KiberportalX"
 set "APP2=%APPDATA%\kiberportal\KiberportalX"
 
 call :log Copying profiles and settings...
-echo [2/3] Copying profiles and settings...
+call :say start_copy
 if exist "%APP1%\profiles" rmdir /S /Q "%APP1%\profiles"
 mkdir "%APP1%\profiles" 2>nul
 xcopy /E /Y /I "%CONF%\profiles\*" "%APP1%\profiles\" >nul
@@ -128,10 +128,10 @@ copy /Y "%CONF%\shared_preferences.json" "%APP2%\shared_preferences.json" >nul
 if not exist "%KITDIR%KiberportalX\KiberportalX.exe" goto :noexe
 
 call :log Starting KiberportalX...
-echo [3/3] Starting KiberportalX...
+call :say start_launch
 start "" "%KITDIR%KiberportalX\KiberportalX.exe"
 call :log DONE: launcher finished.
-echo Done. If the app does not appear, check the tray icon.
+call :say start_done
 endlocal
 goto :eof
 
@@ -139,14 +139,18 @@ rem exe missing = broken kit: log + message instead of a system modal dialog
 :noexe
 call :log ERROR: KiberportalX\KiberportalX.exe not found in this kit folder.
 echo.
-echo   [ERROR] KiberportalX\KiberportalX.exe not found in this kit folder.
-echo   Re-copy the whole kiberkit folder, then run again.
+call :say start_noexe1
+call :say start_noexe2
 echo.
-echo   ^(details: start.log - this window closes in 30 s^)
+call :say start_details
 call :wait30
 exit /b 1
 
 rem --- helpers ---
+:say
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0msg.ps1" -Key %1 -Arg "%~2"
+goto :eof
+
 :log
 >>"%LOG%" echo %date% %time% %*
 goto :eof

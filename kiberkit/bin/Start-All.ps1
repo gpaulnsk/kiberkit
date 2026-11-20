@@ -30,9 +30,11 @@ param(
 $ErrorActionPreference = 'Continue'
 if (-not $KitDir) { $KitDir = Split-Path $PSScriptRoot -Parent }
 if (-not $KitDir) { $KitDir = $PSScriptRoot }
+. (Join-Path $PSScriptRoot 'ru-lib.ps1')
 
-function Say($m) { if (-not $Quiet) { Write-Host $m } }
+function Say($m) { if (-not $Quiet) { Write-Host (RU $m) } }
 function Log($m) {
+    $m = RU $m
     $line = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $m"
     Add-Content -Path (Join-Path $PSScriptRoot 'start.log') -Value $line -Encoding utf8
 }

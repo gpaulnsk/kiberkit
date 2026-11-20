@@ -44,6 +44,7 @@ $ErrorActionPreference = 'Continue'
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $KitRoot = Split-Path $PSScriptRoot -Parent
 if (-not (Test-Path (Join-Path $KitRoot 'configs'))) { $KitRoot = $PSScriptRoot }
+. (Join-Path $PSScriptRoot 'ru-lib.ps1')
 if (-not $OutDir) {
     $OutDir = Join-Path $PSScriptRoot 'reports'
     New-Item -ItemType Directory -Path $OutDir -Force -ErrorAction SilentlyContinue | Out-Null
@@ -81,15 +82,15 @@ function Answers($c) { return ($c -ne '000') }
 
 $list = @($Default) + @($Url) | Where-Object { $_ } | Select-Object -Unique
 
-Write-Host '--- kiberkit analyzer ---'
+Write-Host (RU '--- kiberkit analyzer ---')
 $proxyUp = [bool](Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue)
-Write-Host ("kit proxy 7890: {0}" -f $proxyUp)
+Write-Host (RU ("kit proxy 7890: {0}" -f $proxyUp))
 $route = (Find-NetRoute -RemoteIPAddress $Vps -ErrorAction SilentlyContinue | Select-Object -First 1).InterfaceAlias
-Write-Host ("route to VPS: {0}" -f $route)
+Write-Host (RU ("route to VPS: {0}" -f $route))
 
 $dnsOk = $false
 try { $dnsOk = [bool](Resolve-DnsName ya.ru -Type A -ErrorAction Stop | Where-Object IPAddress) } catch { }
-Write-Host ("dns: {0}" -f $dnsOk)
+Write-Host (RU ("dns: {0}" -f $dnsOk))
 
 $results = @()
 foreach ($u in $list) {
@@ -111,7 +112,7 @@ foreach ($u in $list) {
     $results += [pscustomobject]@{
         url = $u; host = $host_; kit = $kit; direct = $direct; vps = $vps; verdict = $verdict
     }
-    Write-Host ("  {0,-45} kit={1} direct={2} vps={3} -> {4}" -f $host_, $kit, $direct, $vps, $verdict)
+    Write-Host (RU ("  {0,-45} kit={1} direct={2} vps={3} -> {4}" -f $host_, $kit, $direct, $vps, $verdict))
 }
 
 $version = ''
@@ -139,29 +140,29 @@ catch {
     $path = Join-Path $env:TEMP ("report-{0}-{1}.json" -f ($(if ($Client) { $Client } else { $env:COMPUTERNAME })), $stamp)
     $report | ConvertTo-Json -Depth 5 | Set-Content -Path $path -Encoding utf8
 }
-Write-Host ("report: {0}" -f $path)
+Write-Host (RU ("report: {0}" -f $path))
 
 $bad = @($results | Where-Object { $_.verdict -in @('needs-direct', 'needs-vps', 'dead') })
-Write-Host ("problems: {0} of {1}" -f $bad.Count, $results.Count)
+Write-Host (RU ("problems: {0} of {1}" -f $bad.Count, $results.Count))
 
 if ($Send -and -not $Token) {
-    Write-Host 'send skipped: no token (no profile in configs) - report kept locally'
+    Write-Host (RU 'send skipped: no token (no profile in configs) - report kept locally')
 }
 
 if ($Send -and $Server -and $Token) {
     if (-not (Test-Path $path)) {
-        Write-Host 'send skipped: report file not found'
+        Write-Host (RU 'send skipped: report file not found')
     }
     else {
         try {
             $body = Get-Content $path -Raw
             Invoke-RestMethod -Uri ($Server.TrimEnd('/') + '/api/report') -Method Post -Body $body `
                 -ContentType 'application/json' -Headers @{ 'X-Kit-Token' = $Token } -TimeoutSec 30 | Out-Null
-            Write-Host 'report sent'
+            Write-Host (RU 'report sent')
         }
         catch {
-            Write-Host ("send failed: {0}" -f $_.Exception.Message)
-            Write-Host 'report kept locally, send the file manually'
+            Write-Host (RU ("send failed: {0}" -f $_.Exception.Message))
+            Write-Host (RU 'report kept locally, send the file manually')
         }
     }
 }

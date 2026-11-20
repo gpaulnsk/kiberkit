@@ -19,6 +19,7 @@ if (-not $KitDir) {
     $KitDir = $PSScriptRoot
     if ((Split-Path $PSScriptRoot -Leaf) -eq 'bin') { $KitDir = Split-Path $PSScriptRoot -Parent }
 }
+. (Join-Path $PSScriptRoot 'ru-lib.ps1')
 $configs = Join-Path $KitDir 'configs'
 if (-not (Test-Path $configs)) { exit 0 }
 
@@ -56,5 +57,5 @@ $used = Join-Path $configs '_used'
 if (-not (Test-Path $used)) { New-Item -ItemType Directory -Path $used -Force | Out-Null }
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 Move-Item $zip.FullName (Join-Path $used ($stamp + '-' + $zip.Name)) -Force
-if (-not $Quiet) { Write-Host ('profile unpacked: ' + $profiles[0].Name) }
+if (-not $Quiet) { Write-Host (RU ('profile unpacked: ' + $profiles[0].Name)) }
 exit 0
