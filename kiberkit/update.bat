@@ -16,7 +16,7 @@ rem  No delayed expansion on purpose - works in any path.
 rem ============================================================
 setlocal
 set "KIT=%~dp0"
-set "LOG=%KIT%start.log"
+set "LOG=%KIT%bin\start.log"
 set "APPFILE=%APPDATA%\KiberportalX\profiles\1791922948349.yaml"
 set "LNK=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\KiberPortal Kit.lnk"
 set "TMPDIR=%TEMP%\kiberkit_upd"
@@ -74,7 +74,7 @@ if exist "%LNK%" if exist "%KIT%StartHidden.vbs" (
 rem --- 4. launch ---
 if defined KIBERKIT_TEST goto :testdone
 call :log running Start.bat
-call "%KIT%Start.bat"
+call "%KIT%bin\Start.bat"
 call :log DONE: update finished
 endlocal
 goto :eof
@@ -107,7 +107,7 @@ goto :eof
 
 rem --- hidden autostart launcher + shortcut (as in Install-Autostart.bat) ---
 :mkhidden
-set "VBS=%KIT%StartHidden.vbs"
+set "VBS=%KIT%bin\StartHidden.vbs"
 set "WSCRIPT=%SystemRoot%\System32\wscript.exe"
 >"%VBS%" echo ' KiberPortal Kit - hidden autostart launcher (created by Install-Autostart.bat)
 >>"%VBS%" echo ' Runs Start.bat with no visible window; all messages go to start.log

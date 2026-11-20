@@ -475,6 +475,22 @@ python tools\test_xray_client.py
 - VERSION = 3.0.0, тег `kiberkit-3.0.0`. Сайт пока отдаёт 2.8.1 (кит не менялся),
   публикация — при следующей клиентской правке.
 
+## Этап 3.10.0 (21.11) — чистый корень кита
+
+- Корень: `KiberportalX\`, `configs\`, `noprofile\`, `Start.cmd`,
+  `Diagnostics.cmd`, `Install-Autostart.bat`, `update.bat`, `Uninstall.bat`,
+  `README.md`. Внутренние скрипты — `bin\`; отчёты — `bin\reports\`,
+  лог — `bin\start.log`, настройки автозапуска — `bin\settings.json`.
+- Скрипты вычисляют корень как родителя `bin\`; `Start.cmd` → `bin\Start-All.ps1`;
+  `Start.bat` берёт `configs\` из корня; `update-kit` обновляет всё, кроме
+  `configs\`, слиянием; `Start-Kit` запускает `bin\Start.bat`.
+- `Install-Autostart.bat`/`update.bat`: `StartHidden.vbs` в `bin\`;
+  `Uninstall.bat` → `bin\uninstall.ps1`.
+- Проверено на распакованном архиве: `bin\Start.bat --check` распаковал
+  client22.zip и выбрал client22; `Start-All -DryRun` — «would start with
+  client22»; `update-kit -Check` читает VERSION из корня.
+- Опубликовано 3.10.0, архив 3.9.0 / 3.8.2 / 3.8.1.
+
 ## Этап 3.9.0 (21.11) — диагностика после полевого теста
 
 - `analyzer.ps1`: отчёт пишется в папку кита (было `Split-Path -Parent` → `C:\`,

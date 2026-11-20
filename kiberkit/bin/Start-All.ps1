@@ -28,12 +28,13 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
+if (-not $KitDir) { $KitDir = Split-Path $PSScriptRoot -Parent }
 if (-not $KitDir) { $KitDir = $PSScriptRoot }
 
 function Say($m) { if (-not $Quiet) { Write-Host $m } }
 function Log($m) {
     $line = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $m"
-    Add-Content -Path (Join-Path $KitDir 'start.log') -Value $line -Encoding utf8
+    Add-Content -Path (Join-Path $PSScriptRoot 'start.log') -Value $line -Encoding utf8
 }
 
 Say '--- kiberkit launcher ---'
@@ -56,7 +57,7 @@ if (-not $admin -and -not $DryRun) {
 }
 
 # 2. client profile: one folder, or none (WARP-only mode)
-$unpacker = Join-Path $KitDir 'unpack-profile.ps1'
+$unpacker = Join-Path $PSScriptRoot 'unpack-profile.ps1'
 if (Test-Path $unpacker) {
     $unpacked = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $unpacker -KitDir $KitDir
     if ($unpacked) { $unpacked | ForEach-Object { Say $_; Log ("unpack: " + $_) } }
@@ -88,7 +89,7 @@ else {
 }
 
 function Show-NoProfileWarning {
-    $file = Join-Path $KitDir 'noprofile-warning.txt'
+    $file = Join-Path $PSScriptRoot 'noprofile-warning.txt'
     if (Test-Path $file) { $text = (Get-Content $file -Encoding UTF8) -join "`r`n" }
     else { $text = 'No client profile found. The kit will run WARP-only: VPS lists may be limited. Continue?' }
     Add-Type -AssemblyName System.Windows.Forms | Out-Null
@@ -118,7 +119,7 @@ if (-not $NoUpdate -and -not $DryRun) {
         else { try { $newer = ([version]$manifest.version -gt [version]$localVersion) } catch { $newer = $false } }
         if ($manifest.version -and $newer) {
             Say ("updating to {0}..." -f $manifest.version)
-            $updater = Join-Path $KitDir 'update-kit.ps1'
+            $updater = Join-Path $PSScriptRoot 'update-kit.ps1'
             if (Test-Path $updater) {
                 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $updater
                 if (Test-Path (Join-Path $KitDir 'VERSION')) { $localVersion = (Get-Content (Join-Path $KitDir 'VERSION') -TotalCount 1).Trim() }
@@ -134,8 +135,8 @@ if (-not $NoUpdate -and -not $DryRun) {
 
 # 4. autostart (opt-in, asked once with buttons)
 $runKey = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
-$settingsFile = Join-Path $KitDir 'settings.json'
-$wantCmd = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $KitDir 'Start-All.ps1') + '" -Quiet'
+$settingsFile = Join-Path $PSScriptRoot 'settings.json'
+$wantCmd = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $PSScriptRoot 'Start-All.ps1') + '" -Quiet'
 
 function Get-Pref {
     if (Test-Path $settingsFile) {
@@ -162,7 +163,7 @@ function Apply-Autostart([bool]$enable) {
     }
 }
 function Get-DialogText {
-    $file = Join-Path $KitDir 'autostart-ask.txt'
+    $file = Join-Path $PSScriptRoot 'autostart-ask.txt'
     $lines = @()
     if (Test-Path $file) { $lines = @(Get-Content $file -Encoding UTF8) }
     $q = if ($lines.Count -ge 1 -and $lines[0].Trim()) { $lines[0] } else { 'Add kiberkit to Windows startup?' }
@@ -237,10 +238,10 @@ if (-not $up) {
     $startArgs = @()
     if ($Quiet) { $startArgs += '--quiet' }
     if ($startArgs.Count -gt 0) {
-        Start-Process -FilePath (Join-Path $KitDir 'Start.bat') -WorkingDirectory $KitDir -ArgumentList $startArgs
+        Start-Process -FilePath (Join-Path $PSScriptRoot 'Start.bat') -WorkingDirectory $KitDir -ArgumentList $startArgs
     }
     else {
-        Start-Process -FilePath (Join-Path $KitDir 'Start.bat') -WorkingDirectory $KitDir
+        Start-Process -FilePath (Join-Path $PSScriptRoot 'Start.bat') -WorkingDirectory $KitDir
     }
     for ($i = 0; $i -lt 45; $i++) {
         if (Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue) { $up = $true; break }

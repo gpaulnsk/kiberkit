@@ -44,7 +44,10 @@ param(
 )
 
 # $PSScriptRoot is empty in param defaults under `powershell -File` - resolve it here
-if (-not $KitRoot) { $KitRoot = $PSScriptRoot }
+if (-not $KitRoot) {
+    $KitRoot = $PSScriptRoot
+    if ((Split-Path $PSScriptRoot -Leaf) -eq 'bin') { $KitRoot = Split-Path $PSScriptRoot -Parent }
+}
 if (-not $KitRoot) { $KitRoot = Split-Path -Parent $MyInvocation.MyCommand.Definition }
 
 $ErrorActionPreference = 'Continue'

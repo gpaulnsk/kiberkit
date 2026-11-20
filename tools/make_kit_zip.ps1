@@ -31,7 +31,13 @@ Copy-Item (Join-Path $kit 'KiberportalX') -Destination $base -Recurse
 $np = Join-Path $kit 'noprofile'
 if (-not (Test-Path (Join-Path $np 'profiles'))) { throw "noprofile not built: run python tools\build_noprofile.py" }
 Copy-Item $np -Destination $base -Recurse
-foreach ($f in 'Start.bat', 'Install-Autostart.bat', 'update.bat', 'Uninstall.bat', 'uninstall.ps1', 'README.md', 'analyzer.ps1', 'update-kit.ps1', 'tg-proxy.ps1', 'Start-All.ps1', 'Start.cmd', 'autostart-ask.txt', 'noprofile-warning.txt', 'unpack-profile.ps1', 'Diagnostics.cmd') {
+$bin = Join-Path $base 'bin'
+New-Item -ItemType Directory -Path $bin -Force | Out-Null
+foreach ($f in 'Start-All.ps1', 'Start.bat', 'unpack-profile.ps1', 'update-kit.ps1', 'uninstall.ps1', 'analyzer.ps1', 'tg-proxy.ps1', 'autostart-ask.txt', 'noprofile-warning.txt') {
+    $src = Join-Path (Join-Path $kit 'bin') $f
+    if (Test-Path $src) { Copy-Item $src -Destination $bin }
+}
+foreach ($f in 'Start.cmd', 'Diagnostics.cmd', 'Install-Autostart.bat', 'update.bat', 'Uninstall.bat', 'README.md') {
     $src = Join-Path $kit $f
     if (Test-Path $src) { Copy-Item $src -Destination $base }
 }

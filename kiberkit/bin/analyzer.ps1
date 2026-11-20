@@ -42,13 +42,18 @@ param(
 
 $ErrorActionPreference = 'Continue'
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-if (-not $OutDir) { $OutDir = $PSScriptRoot }
+$KitRoot = Split-Path $PSScriptRoot -Parent
+if (-not (Test-Path (Join-Path $KitRoot 'configs'))) { $KitRoot = $PSScriptRoot }
+if (-not $OutDir) {
+    $OutDir = Join-Path $PSScriptRoot 'reports'
+    New-Item -ItemType Directory -Path $OutDir -Force -ErrorAction SilentlyContinue | Out-Null
+}
 if (-not $Client) {
-    $cfg = Get-ChildItem (Join-Path $PSScriptRoot 'configs') -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
+    $cfg = Get-ChildItem (Join-Path $KitRoot 'configs') -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($cfg) { $Client = $cfg.Name } else { $Client = '' }
 }
 if (-not $Token) {
-    $cfgDir = Get-ChildItem (Join-Path $PSScriptRoot 'configs') -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
+    $cfgDir = Get-ChildItem (Join-Path $KitRoot 'configs') -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($cfgDir) {
         $tf = Join-Path $cfgDir.FullName 'token.txt'
         if (Test-Path $tf) { $Token = (Get-Content $tf -TotalCount 1).Trim() }
@@ -110,7 +115,7 @@ foreach ($u in $list) {
 }
 
 $version = ''
-foreach ($vf in @((Join-Path $PSScriptRoot 'VERSION'), (Join-Path (Split-Path $PSScriptRoot -Parent) 'VERSION'))) {
+foreach ($vf in @((Join-Path $KitRoot 'VERSION'), (Join-Path $PSScriptRoot 'VERSION'))) {
     if (Test-Path $vf) { $version = (Get-Content $vf -TotalCount 1).Trim(); break }
 }
 

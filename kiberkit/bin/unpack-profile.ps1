@@ -15,7 +15,10 @@ param(
 
 $ErrorActionPreference = 'Continue'
 if ($KitDir) { $KitDir = $KitDir.Trim().TrimEnd('"').TrimEnd('\') }
-if (-not $KitDir) { $KitDir = $PSScriptRoot }
+if (-not $KitDir) {
+    $KitDir = $PSScriptRoot
+    if ((Split-Path $PSScriptRoot -Leaf) -eq 'bin') { $KitDir = Split-Path $PSScriptRoot -Parent }
+}
 $configs = Join-Path $KitDir 'configs'
 if (-not (Test-Path $configs)) { exit 0 }
 

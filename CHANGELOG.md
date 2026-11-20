@@ -4,6 +4,25 @@
 Тег = принятое состояние. Details — `PROGRESS.md`, `docs\TG-PROXY.md`,
 `docs\PORTABLE-FIELD-PLAN.md`.
 
+## 3.10.0 — 21.11.2026 (чистый корень кита)
+
+- Корень кита: только `KiberportalX\`, `configs\`, `noprofile\`, `Start.cmd`,
+  `Diagnostics.cmd`, `Install-Autostart.bat`, `update.bat`, `Uninstall.bat`,
+  `README.md`. Внутренние скрипты — в `bin\` (Start-All, Start.bat,
+  распаковка профиля, обновление, удаление, анализатор, tg-proxy, тексты).
+- Отчёты диагностики — `bin\reports\report-*.json`; лог лаунчера —
+  `bin\start.log`; настройка автозапуска — `bin\settings.json`. В корне
+  больше нет логов и отчётов.
+- Все скрипты вычисляют корень как родителя `bin\`; `Start.cmd` вызывает
+  `bin\Start-All.ps1`; `Start.bat` берёт `configs\` из корня.
+- `update-kit.ps1`: обновляет всё, кроме `configs\`, слиянием (включая `bin\`),
+  `Start-Kit` запускает `bin\Start.bat`; откат — наложением бэкапа.
+- `Install-Autostart.bat`/`update.bat`: скрытый `StartHidden.vbs` теперь в
+  `bin\`; `Uninstall.bat` вызывает `bin\uninstall.ps1`.
+- Проверено на копии: `bin\Start.bat --check` распаковал zip и выбрал client22,
+  `Start-All -DryRun` — «would start with client22», `update-kit -Check` читает
+  VERSION из корня.
+
 ## 3.9.0 — 21.11.2026 (диагностика по полевому тесту)
 
 - `analyzer.ps1`: отчёт пишется **в папку кита** (`$PSScriptRoot`), а не в

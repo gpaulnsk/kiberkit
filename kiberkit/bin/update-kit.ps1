@@ -18,7 +18,7 @@
 
 param(
     [string]$Server = 'https://kiberkit.duckdns.org',
-    [string]$KitDir = $PSScriptRoot,
+    [string]$KitDir = '',
     [switch]$Check,
     [switch]$Force,
     [switch]$Rollback,
@@ -26,6 +26,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $KitDir) {
+    $KitDir = $PSScriptRoot
+    if ((Split-Path $PSScriptRoot -Leaf) -eq 'bin') { $KitDir = Split-Path $PSScriptRoot -Parent }
+}
 function Say($m) { Write-Host $m }
 
 $backupRoot = Join-Path $env:TEMP 'kiberkit-backups'
@@ -44,7 +48,8 @@ function Stop-Kit {
 }
 
 function Start-Kit {
-    $start = Join-Path $KitDir 'Start.bat'
+    $start = Join-Path $KitDir 'bin\Start.bat'
+    if (-not (Test-Path $start)) { $start = Join-Path $KitDir 'Start.bat' }
     if (-not (Test-Path $start)) { throw "Start.bat not found in $KitDir" }
     Start-Process -FilePath $start -WorkingDirectory $KitDir
     for ($i = 0; $i -lt 45; $i++) {
@@ -60,7 +65,6 @@ if ($Rollback) {
     Say ("restoring backup: {0}" -f $last.FullName)
     Stop-Kit
     $cfgBackup = Join-Path $last.FullName 'configs'
-    Get-ChildItem $KitDir -Force | Where-Object { $_.Name -ne 'configs' } | Remove-Item -Recurse -Force
     Copy-Item (Join-Path $last.FullName 'program\*') -Destination $KitDir -Recurse -Force
     if (Test-Path $cfgBackup) {
         Get-ChildItem (Join-Path $KitDir 'configs') -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
@@ -119,13 +123,16 @@ Say ("backup: {0}" -f $backup)
 try {
     Expand-Archive -Path $zip -DestinationPath $tmp -Force
     Stop-Kit
-    foreach ($item in 'KiberportalX', 'Start.bat', 'Install-Autostart.bat', 'update.bat',
-                      'Uninstall.bat', 'uninstall.ps1', 'README.md', 'analyzer.ps1', 'VERSION') {
-        $src = Join-Path $tmp $item
-        if (-not (Test-Path $src)) { continue }
-        $dst = Join-Path $KitDir $item
-        if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
-        Copy-Item $src -Destination $dst -Recurse -Force
+    foreach ($item in Get-ChildItem $tmp -Force) {
+        if ($item.Name -eq 'configs') { continue }
+        $dst = Join-Path $KitDir $item.Name
+        if ($item.PSIsContainer) {
+            if (-not (Test-Path $dst)) { New-Item -ItemType Directory -Path $dst -Force | Out-Null }
+            Copy-Item (Join-Path $item.FullName '*') -Destination $dst -Recurse -Force
+        }
+        else {
+            Copy-Item $item.FullName -Destination $dst -Force
+        }
     }
     # configs are kept as-is; only the instruction file may come from the archive
     Say ("updated to {0}" -f (Get-LocalVersion))

@@ -18,7 +18,10 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
-if (-not $KitDir) { $KitDir = $PSScriptRoot }
+if (-not $KitDir) {
+    $KitDir = $PSScriptRoot
+    if ((Split-Path $PSScriptRoot -Leaf) -eq 'bin') { $KitDir = Split-Path $PSScriptRoot -Parent }
+}
 
 $cfgDir = Get-ChildItem (Join-Path $KitDir 'configs') -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $cfgDir) { Write-Host 'ERROR: no client profile in configs\'; exit 1 }

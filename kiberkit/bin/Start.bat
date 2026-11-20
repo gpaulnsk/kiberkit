@@ -19,7 +19,8 @@ rem      duplicate instances / phantom tray icons)
 rem  NOTE: no delayed expansion on purpose - works in any path.
 rem ============================================================
 set "KITDIR=%~dp0"
-set "LOG=%KITDIR%start.log"
+for %%I in ("%~dp0..") do set "KITDIR=%%~fI\"
+set "LOG=%~dp0start.log"
 set "CONF="
 
 call :log ==== Start.bat %date% %time% args=[%1]
@@ -27,7 +28,7 @@ call :log ==== Start.bat %date% %time% args=[%1]
 if /i "%1"=="--quiet" set "QUIET=1"
 
 rem --- profile archive in configs\? unpack it before counting ---
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%unpack-profile.ps1" -KitDir "%KITDIR:~0,-1%"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0unpack-profile.ps1" -KitDir "%KITDIR:~0,-1%"
 if errorlevel 2 call :log WARNING: several profile archives in configs\ - leave one.
 
 if /i not "%1"=="--check" call :guard_running

@@ -26,7 +26,7 @@ if errorlevel 1 goto :elevate
 
 :run
 call :log "Uninstall.bat: starting uninstall.ps1 %*"
-powershell -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%uninstall.ps1" %*
+powershell -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%bin\uninstall.ps1" %*
 if errorlevel 1 goto :failed
 
 call :log "Uninstall.bat: completed OK."
@@ -37,7 +37,7 @@ exit /b 0
 
 :check
 call :log "Uninstall.bat: check mode (diagnostics only)."
-powershell -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%uninstall.ps1" -Check
+powershell -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%bin\uninstall.ps1" -Check
 if errorlevel 1 goto :failed
 call :log "Uninstall.bat: check done."
 echo.
