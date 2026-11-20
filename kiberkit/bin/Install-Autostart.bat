@@ -11,6 +11,7 @@ rem    (StartHidden.vbs can be deleted from the kit folder too)
 rem ============================================================
 setlocal
 set "KIT=%~dp0"
+for %%I in ("%~dp0..") do set "KIT=%%~fI\"
 set "VBS=%KIT%bin\StartHidden.vbs"
 set "LNK=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\KiberPortal Kit.lnk"
 set "WSCRIPT=%SystemRoot%\System32\wscript.exe"

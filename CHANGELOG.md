@@ -4,6 +4,16 @@
 Тег = принятое состояние. Details — `PROGRESS.md`, `docs\TG-PROXY.md`,
 `docs\PORTABLE-FIELD-PLAN.md`.
 
+## 3.10.1 — 21.11.2026 (автозапуск убран из корня)
+
+- `Install-Autostart.bat` перенесён в `bin\`: автозапуск уже предлагает сам
+  `Start.cmd` при первом запуске (диалог кнопками). Корень: `KiberportalX\`,
+  `configs\`, `noprofile\`, `Start.cmd`, `Diagnostics.cmd`, `update.bat`,
+  `Uninstall.bat`, `README.md`, `bin\`.
+- `bin\Install-Autostart.bat` вычисляет корень как родителя `bin\`;
+  `StartHidden.vbs` остаётся в `bin\`.
+- Сборка кита обновлена: `.bat` кладётся в `bin\`, в корне его нет.
+
 ## 3.10.0 — 21.11.2026 (чистый корень кита)
 
 - Корень кита: только `KiberportalX\`, `configs\`, `noprofile\`, `Start.cmd`,

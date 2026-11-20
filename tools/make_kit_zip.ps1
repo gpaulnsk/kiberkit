@@ -33,11 +33,11 @@ if (-not (Test-Path (Join-Path $np 'profiles'))) { throw "noprofile not built: r
 Copy-Item $np -Destination $base -Recurse
 $bin = Join-Path $base 'bin'
 New-Item -ItemType Directory -Path $bin -Force | Out-Null
-foreach ($f in 'Start-All.ps1', 'Start.bat', 'unpack-profile.ps1', 'update-kit.ps1', 'uninstall.ps1', 'analyzer.ps1', 'tg-proxy.ps1', 'autostart-ask.txt', 'noprofile-warning.txt') {
+foreach ($f in 'Start-All.ps1', 'Start.bat', 'unpack-profile.ps1', 'update-kit.ps1', 'uninstall.ps1', 'analyzer.ps1', 'tg-proxy.ps1', 'autostart-ask.txt', 'noprofile-warning.txt', 'Install-Autostart.bat') {
     $src = Join-Path (Join-Path $kit 'bin') $f
     if (Test-Path $src) { Copy-Item $src -Destination $bin }
 }
-foreach ($f in 'Start.cmd', 'Diagnostics.cmd', 'Install-Autostart.bat', 'update.bat', 'Uninstall.bat', 'README.md') {
+foreach ($f in 'Start.cmd', 'Diagnostics.cmd', 'update.bat', 'Uninstall.bat', 'README.md') {
     $src = Join-Path $kit $f
     if (Test-Path $src) { Copy-Item $src -Destination $base }
 }
