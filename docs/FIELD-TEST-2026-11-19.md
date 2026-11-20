@@ -57,3 +57,26 @@
    - `Diagnostics.cmd` — отчёт в `/opt/kit-inbox`, разбор `ingest_reports.py`.
 4. Если handshake остался 0: смотреть `start.log`, проверить, что в `%APPDATA%\KiberportalX\profiles`
    лежит профиль 04, и что приложение запущено именно через `Start.cmd`.
+
+## Попытка 20.11 (кит 3.8.2)
+
+Привезли 3.8.2 на соседний ПК (пользователь Tanya). Ход:
+
+- Заменить файлы поверх старого кита не удалось: приложение было запущено и держало
+  файлы. Сначала `update`, потом `Uninstall`.
+- Uninstall: бэкап настроек **не удался** — `Compress-Archive` не смог прочитать
+  `C:\Users\Tanya\AppData\Roaming\KiberportalX\...control.sock` (файл занят
+  ядром). Остальное удалилось: служба, настройки, сокеты; папка кита —
+  «scheduled after exit». Итог скрипта: `finished WITH ERRORS`.
+- В каталоге кита два файла запуска (`Start.cmd` и `Start.bat`) — сначала
+  запустили не тот. Правильный — `Start.cmd`.
+- Со второго раза: `client: client4`, `version: 3.8.2`, `site: 3.8.2 (374 rules)`,
+  `up to date`, `autostart: on`; `Start.bat` скопировал профиль client4
+  в `%APPDATA%` и запустил KiberportalX.
+- В интерфейсе три движка (**DPI / CONNECT / WARP**) — все выключены; WARP
+  не подключается. Это движки приложения, не профиль mihomo.
+- Сервер на 20.11 16:44 UTC: слот 4 — handshake **0**, отчётов `client4` нет.
+
+Дальше: `Diagnostics.cmd` (отчёт уйдёт даже без VPN), затем разбор
+`/opt/kit-inbox` и `start.log` (строки после `starting kit...`:
+`port 7890`, `route`).
