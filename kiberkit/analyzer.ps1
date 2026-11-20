@@ -32,6 +32,7 @@ param(
         'https://github.com/'
     ),
     [switch]$SkipVps,
+    [switch]$WithVps,
     [switch]$Send,
     [string]$Server = 'https://kiberkit.duckdns.org',
     [string]$Token = '',
@@ -41,7 +42,7 @@ param(
 
 $ErrorActionPreference = 'Continue'
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-if (-not $OutDir) { $OutDir = Split-Path $PSScriptRoot -Parent }
+if (-not $OutDir) { $OutDir = $PSScriptRoot }
 if (-not $Client) {
     $cfg = Get-ChildItem (Join-Path $PSScriptRoot 'configs') -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($cfg) { $Client = $cfg.Name } else { $Client = '' }
@@ -91,7 +92,7 @@ foreach ($u in $list) {
     try { $host_ = ([uri]$u).Host } catch { }
     $kit = if ($proxyUp) { Code $u $true } else { '000' }
     $direct = Code $u $false
-    $vps = if ($SkipVps) { '' } else { CodeVps $u }
+    $vps = if ($SkipVps -or -not $WithVps) { 'skip' } else { CodeVps $u }
 
     $verdict = 'dead'
     if (Alive $kit) { $verdict = 'ok' }
@@ -126,7 +127,13 @@ $report = [pscustomobject]@{
 }
 
 $path = Join-Path $OutDir ("report-{0}-{1}.json" -f ($(if ($Client) { $Client } else { $env:COMPUTERNAME })), $stamp)
-$report | ConvertTo-Json -Depth 5 | Set-Content -Path $path -Encoding utf8
+try {
+    $report | ConvertTo-Json -Depth 5 | Set-Content -Path $path -Encoding utf8
+}
+catch {
+    $path = Join-Path $env:TEMP ("report-{0}-{1}.json" -f ($(if ($Client) { $Client } else { $env:COMPUTERNAME })), $stamp)
+    $report | ConvertTo-Json -Depth 5 | Set-Content -Path $path -Encoding utf8
+}
 Write-Host ("report: {0}" -f $path)
 
 $bad = @($results | Where-Object { $_.verdict -in @('needs-direct', 'needs-vps', 'dead') })
@@ -137,14 +144,19 @@ if ($Send -and -not $Token) {
 }
 
 if ($Send -and $Server -and $Token) {
-    try {
-        $body = Get-Content $path -Raw
-        Invoke-RestMethod -Uri ($Server.TrimEnd('/') + '/api/report') -Method Post -Body $body `
-            -ContentType 'application/json' -Headers @{ 'X-Kit-Token' = $Token } -TimeoutSec 30 | Out-Null
-        Write-Host 'report sent'
+    if (-not (Test-Path $path)) {
+        Write-Host 'send skipped: report file not found'
     }
-    catch {
-        Write-Host ("send failed: {0}" -f $_.Exception.Message)
-        Write-Host 'report kept locally, send the file manually'
+    else {
+        try {
+            $body = Get-Content $path -Raw
+            Invoke-RestMethod -Uri ($Server.TrimEnd('/') + '/api/report') -Method Post -Body $body `
+                -ContentType 'application/json' -Headers @{ 'X-Kit-Token' = $Token } -TimeoutSec 30 | Out-Null
+            Write-Host 'report sent'
+        }
+        catch {
+            Write-Host ("send failed: {0}" -f $_.Exception.Message)
+            Write-Host 'report kept locally, send the file manually'
+        }
     }
 }

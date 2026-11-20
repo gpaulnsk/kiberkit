@@ -144,6 +144,16 @@ if ($Check) { Log 'CHECK only - exiting.'; exit 0 }
 # ---- 2. confirm + backup ----------------------------------------------
 if (-not (Prompt 'Remove ALL of the above?' 'N' 'Y')) { Log 'aborted by user.'; exit 0 }
 
+# stop the core before archiving: it keeps *.control.sock open
+if (-not $SkipRuntime) {
+    $pre = Get-Process KiberportalX, KiberportalXCore -ErrorAction SilentlyContinue
+    if ($pre) {
+        Log 'stopping processes before backup...'
+        $pre | Stop-Process -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 3
+    }
+}
+
 $backupPath = $null
 $backupSources = @()
 if ($hasData -and -not $KeepSettings) { $backupSources += (Join-Path $DataRoot '*') }
