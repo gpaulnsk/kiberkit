@@ -32,7 +32,7 @@ kiberkit/
 
 | | Полный (есть `clientN`) | Без профиля |
 |---|---|---|
-| Туннель | WARP + ваш VPS (Швеция) | только WARP (Cloudflare) |
+| Туннель | WARP + VPS | только WARP (Cloudflare) |
 | ChatGPT, Gemini, Claude | через VPS | через WARP, возможны ограничения и капча |
 | YouTube, Discord, Telegram | через WARP | через WARP |
 | Российские сайты, банки | напрямую (DIRECT) | напрямую (DIRECT) |

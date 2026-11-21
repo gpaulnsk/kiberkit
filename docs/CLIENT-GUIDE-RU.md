@@ -159,7 +159,7 @@ powershell -ExecutionPolicy Bypass -File .\bin\analyzer.ps1 -Send
 
 ## A6. Telegram (если пользуетесь)
 
-В профиле лежит `mtproto.txt` с тремя ссылками на наш прокси.
+В профиле лежит `mtproto.txt` с тремя ссылками на прокси.
 
 ```
 cd C:\kiberkit

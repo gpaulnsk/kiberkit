@@ -81,6 +81,7 @@ function Send-SupportReport {
             degraded = $degraded
             service = if ($svc) { [string]$svc.Status } else { 'missing' }
             app_running = [bool](Get-Process KiberportalX -ErrorAction SilentlyContinue)
+            core_running = [bool](Get-Process KiberportalXCore -ErrorAction SilentlyContinue)
             port7890 = [bool](Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue)
             profiles = @(Get-ChildItem (Join-Path $env:APPDATA 'KiberportalX\profiles') -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
             prefs = $prefsInfo
@@ -203,10 +204,38 @@ else {
 function Show-NoProfileWarning {
     $file = Join-Path $PSScriptRoot 'noprofile-warning.txt'
     if (Test-Path $file) { $text = (Get-Content $file -Encoding UTF8) -join "`r`n" }
-    else { $text = 'No client profile found. The kit will run WARP-only: VPS lists may be limited. Continue?' }
-    Add-Type -AssemblyName System.Windows.Forms | Out-Null
-    $r = [System.Windows.Forms.MessageBox]::Show($text, 'Kiberkit: no profile', 'OKCancel', 'Warning')
-    return ($r -eq [System.Windows.Forms.DialogResult]::OK)
+    else { $text = 'No client profile found. Kiberkit will run WARP-only: VPS lists may be limited.' }
+    try {
+        Add-Type -AssemblyName System.Windows.Forms | Out-Null
+        Add-Type -AssemblyName System.Drawing | Out-Null
+        $form = New-Object System.Windows.Forms.Form
+        $form.Text = (T 'shortcut_name' 'Kiberkit')
+        $form.ClientSize = New-Object System.Drawing.Size(520, 330)
+        $form.StartPosition = 'CenterScreen'
+        $form.TopMost = $true
+        $form.FormBorderStyle = 'FixedDialog'
+        $form.MaximizeBox = $false
+        $form.MinimizeBox = $false
+        $label = New-Object System.Windows.Forms.Label
+        $label.Text = $text
+        $label.Location = New-Object System.Drawing.Point(16, 14)
+        $label.Size = New-Object System.Drawing.Size(488, 250)
+        $ok = New-Object System.Windows.Forms.Button
+        $ok.Text = 'OK'
+        $ok.Location = New-Object System.Drawing.Point(360, 278)
+        $ok.Size = New-Object System.Drawing.Size(140, 34)
+        $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
+        $form.Controls.AddRange(@($label, $ok))
+        $form.AcceptButton = $ok
+        $timer = New-Object System.Windows.Forms.Timer
+        $timer.Interval = 15000
+        $timer.Add_Tick({ $form.DialogResult = [System.Windows.Forms.DialogResult]::OK; $form.Close() })
+        $timer.Start()
+        [void]$form.ShowDialog()
+        $timer.Stop()
+        $form.Dispose()
+    } catch {}
+    return $true
 }
 if ($degraded -and -not $Quiet -and -not $DryRun) {
     if (-not (Show-NoProfileWarning)) {
@@ -401,7 +430,7 @@ if (-not $up) {
         if (-not (Test-Path $exe)) {
             Say 'ERROR: KiberportalX\KiberportalX.exe not found in the kit folder'
             Send-SupportReport
-            Show-Fatal ((T 'fatal_noexe' 'Не найден KiberportalX\KiberportalX.exe. Отчёт о сбое отправлен владельцу автоматически.'))
+            Show-Fatal ((T 'fatal_noexe' 'KiberportalX\KiberportalX.exe not found. A support report was sent automatically.'))
         }
         else {
             Say 'starting kit...'
@@ -456,6 +485,6 @@ if ($up) {
 }
 Say 'ERROR: kit did not start (port 7890 is closed)'
 Send-SupportReport
-Show-Fatal ((T 'fatal_port' 'Киберкит не запустился: порт 7890 закрыт. Отчёт о сбое отправлен владельцу автоматически.'))
+Show-Fatal ((T 'fatal_port' 'Kiberkit did not start: port 7890 is closed. A support report was sent automatically.'))
 if (-not $Quiet) { Start-Sleep -Seconds 20 }
 exit 1
