@@ -39,6 +39,32 @@ function Log($m) {
     Add-Content -Path (Join-Path $PSScriptRoot 'start.log') -Value $line -Encoding utf8
 }
 
+function Ensure-KitShortcuts {
+    $name = T 'shortcut_name' 'Kiberkit'
+    $desc = T 'shortcut_desc' 'Start Kiberkit'
+    $target = Join-Path $KitDir 'Start.cmd'
+    $icon = Join-Path $KitDir 'KiberportalX\KiberportalX.exe'
+    if (-not (Test-Path $target)) { return }
+    try { $ws = New-Object -ComObject WScript.Shell } catch { return }
+    foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
+        if (-not $dir) { continue }
+        $path = Join-Path $dir ($name + '.lnk')
+        try {
+            if (Test-Path $path) {
+                $cur = $ws.CreateShortcut($path)
+                if ($cur.TargetPath -eq $target) { continue }
+            }
+            $s = $ws.CreateShortcut($path)
+            $s.TargetPath = $target
+            $s.WorkingDirectory = $KitDir
+            if (Test-Path $icon) { $s.IconLocation = $icon + ',0' }
+            $s.Description = $desc
+            $s.Save()
+            Log ("shortcut: $path")
+        } catch { Log ("shortcut failed: $path") }
+    }
+}
+
 Say '--- kiberkit launcher ---'
 
 # 1. elevation
@@ -105,6 +131,8 @@ if ($degraded -and -not $Quiet -and -not $DryRun) {
         exit 1
     }
 }
+
+if (-not $DryRun) { Ensure-KitShortcuts }
 
 # 3. update check
 $localVersion = ''
@@ -236,14 +264,30 @@ if ($DryRun) {
 # 5. start the kit
 $up = [bool](Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue)
 if (-not $up) {
-    Say 'starting kit...'
-    $startArgs = @()
-    if ($Quiet) { $startArgs += '--quiet' }
-    if ($startArgs.Count -gt 0) {
-        Start-Process -FilePath (Join-Path $PSScriptRoot 'Start.bat') -WorkingDirectory $KitDir -ArgumentList $startArgs
+    $appRunning = [bool](Get-Process KiberportalX -ErrorAction SilentlyContinue)
+    if ($appRunning) {
+        Say 'application is already running - waiting for the tunnel (press Connect if needed)'
     }
     else {
-        Start-Process -FilePath (Join-Path $PSScriptRoot 'Start.bat') -WorkingDirectory $KitDir
+        $exe = Join-Path $KitDir 'KiberportalX\KiberportalX.exe'
+        if (-not (Test-Path $exe)) {
+            Say 'ERROR: KiberportalX\KiberportalX.exe not found in the kit folder'
+        }
+        else {
+            Say 'starting kit...'
+            $src = if ($configs.Count -eq 1) { $configs[0].FullName } else { Join-Path $KitDir 'noprofile' }
+            $app1 = Join-Path $env:APPDATA 'KiberportalX'
+            $app2 = Join-Path $env:APPDATA 'kiberportal\KiberportalX'
+            if (Test-Path (Join-Path $app1 'profiles')) {
+                Remove-Item (Join-Path $app1 'profiles') -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            New-Item -ItemType Directory -Path (Join-Path $app1 'profiles') -Force | Out-Null
+            Copy-Item (Join-Path $src 'profiles\*') (Join-Path $app1 'profiles') -Recurse -Force
+            New-Item -ItemType Directory -Path $app2 -Force | Out-Null
+            Copy-Item (Join-Path $src 'shared_preferences.json') $app2 -Force
+            # explorer starts the GUI non-elevated and detached from this console
+            Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')
+        }
     }
     for ($i = 0; $i -lt 45; $i++) {
         if (Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue) { $up = $true; break }

@@ -1,6 +1,6 @@
 # Русские строки деинсталлятора кита. Файл читает bin\uninstall.ps1 (UTF-8).
 # log_*: English||Russian — подстановка для строк журнала и консоли.
-pattern=Kiberportal|Киберпортал
+pattern=Kiberportal|Киберпортал|^Киберкит$
 sock_suffix=сокет(ов)
 header=Будет удалено:
 item_processes=запущенные процессы

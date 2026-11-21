@@ -111,4 +111,8 @@ p27=ERROR: several profile archives in configs\ - leave exactly one||ОШИБК�
 p28=ERROR: cannot extract ||ОШИБКА: не удалось распаковать 
 p29=ERROR: archive must contain exactly one clientN folder (found ||ОШИБКА: в архиве должна быть ровно одна папка clientN (найдено: 
 rep1=, client ||, клиент 
+ERROR: KiberportalX\KiberportalX.exe not found in the kit folder||ОШИБКА: KiberportalX\KiberportalX.exe не найден в папке кита
 rep2= rules)|| правил)
+p200=application is already running - waiting for the tunnel (press Connect if needed)||приложение уже запущено — жду туннель (при необходимости нажмите CONNECT)
+shortcut_name=Киберкит
+shortcut_desc=Запуск Киберкита
