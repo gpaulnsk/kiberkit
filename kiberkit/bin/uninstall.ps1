@@ -41,7 +41,8 @@ param(
     [string]$TempRoot = $env:TEMP,
     [string]$KitRoot = '',
     [string]$BackupDir = [Environment]::GetFolderPath('Desktop'),
-    [switch]$DeleteProfile
+    [switch]$DeleteProfile,
+    [switch]$KeepLog
 )
 
 # $PSScriptRoot is empty in param defaults under `powershell -File` - resolve it here
@@ -260,6 +261,28 @@ Write-Host ''
 
 if ($Check) { Log 'CHECK only - exiting.'; exit 0 }
 
+function Confirm-Warning {
+    try {
+        Add-Type -AssemblyName System.Windows.Forms | Out-Null
+        $text = T 'warn_text' 'This will remove the program, the service and all traces of Kiberkit. Continue?'
+        $title = T 'warn_title' 'Kiberkit - uninstall'
+        $r = [System.Windows.Forms.MessageBox]::Show($text, $title, 'YesNo', 'Warning', 'No')
+        return ($r -eq [System.Windows.Forms.DialogResult]::Yes)
+    } catch { return $true }
+}
+function Confirm-Profile([string]$name) {
+    try {
+        Add-Type -AssemblyName System.Windows.Forms | Out-Null
+        $text = (T 'profile_q' 'Delete the user profile ({0}) together with the kit folder?') -f $name
+        $title = T 'warn_title' 'Kiberkit - uninstall'
+        $r = [System.Windows.Forms.MessageBox]::Show($text, $title, 'YesNo', 'Question', 'No')
+        return ($r -eq [System.Windows.Forms.DialogResult]::Yes)
+    } catch { return (Prompt ((T 'profile_q' 'Delete the user profile ({0}) together with the kit folder?') -f $name) 'N' 'N') }
+}
+if (-not $Yes) {
+    if (-not (Confirm-Warning)) { Log 'cancelled by user.'; exit 0 }
+}
+
 # ---- 2. no extra questions: remove everything except the profile choice ----
 Log 'starting removal (no extra questions).'
 $backupPath = $null
@@ -393,9 +416,8 @@ foreach ($a in $adapters) { Log "network adapter left (manual): $($a.Name) - $($
 if ($isKit) {
     $deleteKit = $true
     if ($profileDir) {
-        $q = ((T 'profile_q' 'Delete the user profile ({0}) together with the kit folder?') -f $profileDir.Name)
         if ($Yes) { $deleteKit = [bool]$DeleteProfile }
-        else { $deleteKit = Prompt $q 'N' 'N' }
+        else { $deleteKit = Confirm-Profile $profileDir.Name }
     } else {
         Log 'no profile in configs - kit folder will be removed'
     }
@@ -419,8 +441,15 @@ if ($backupPath) { Log "settings backup: $backupPath" }
 if ($fail) {
     Log '==== finished WITH ERRORS (see lines above) ===='
     Write-Host (T 'done_errors' 'Finished WITH ERRORS - see the log.')
+    Write-Host ((T 'log_kept' 'Log saved: {0}') -f $LOG)
     exit 1
 }
 Log '==== uninstall finished successfully ===='
 Write-Host (T 'done' 'Done: uninstall finished.')
+if ($KeepLog) {
+    Write-Host ((T 'log_kept' 'Log saved: {0}') -f $LOG)
+} else {
+    try { Remove-Item $LOG -Force -ErrorAction Stop } catch {}
+    Write-Host (T 'log_removed' 'Uninstall log removed.')
+}
 exit 0
