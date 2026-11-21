@@ -31,6 +31,7 @@ $ErrorActionPreference = 'Continue'
 if (-not $KitDir) { $KitDir = Split-Path $PSScriptRoot -Parent }
 if (-not $KitDir) { $KitDir = $PSScriptRoot }
 . (Join-Path $PSScriptRoot 'ru-lib.ps1')
+try { Start-Transcript -Path (Join-Path $PSScriptRoot 'console.log') -Force | Out-Null } catch {}
 
 function Say($m) { if (-not $Quiet) { Write-Host (RU $m) } }
 function Log($m) {
