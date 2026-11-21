@@ -1,8 +1,8 @@
 # HANDOFF — КИБЕРПОРТАЛ // X
 
 Дата: 21.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`,
-hub `kiberportal/main`). Версия кита: **3.10.20**. Сайт:
-`https://kiberkit.duckdns.org` (отдаёт 3.10.20).
+hub `kiberportal/main`). Версия кита: **3.10.21**. Сайт:
+`https://kiberkit.duckdns.org` (отдаёт 3.10.21).
 
 Это первое, что читать в новой сессии. Журнал — `PROGRESS.md`, план
 автоматизации — `docs\AUTOMATION-PLAN.md`, инструкция клиента —
@@ -12,7 +12,7 @@ hub `kiberportal/main`). Версия кита: **3.10.20**. Сайт:
 
 | Компонент | Состояние |
 |---|---|
-| Кит 3.10.20 | корень чистый: `KiberportalX`, `configs`, `noprofile`, `Start.cmd`, `Diagnostics.cmd`, `update.bat`, `Uninstall.bat`, `README.md`, `bin\` |
+| Кит 3.10.21 | корень чистый: `KiberportalX`, `configs`, `noprofile`, `Start.cmd`, `Diagnostics.cmd`, `update.bat`, `Uninstall.bat`, `README.md`, `bin\` |
 | Сайт | `https://kiberkit.duckdns.org` — 3.10.19, 374 правила, `/latest/`, `/archive/` |
 | Запуск | `Start.cmd` → `bin\Start-All.ps1` (UAC внутри Start-All), копирует профиль в `%APPDATA%`, запускает приложение через explorer; если службы нет — создаёт `sc create` и запускает с правами |
 | Обновление | `update.bat` (UAC): сайт → sha256 → резервная копия → замена (configs сохраняются) → запуск; **не откатывает файлы**, если кит не стартовал |
@@ -67,11 +67,19 @@ CONNECT включён, статус «Остановлено», порт 7890 �
 Ядро `KiberportalXCore.exe` — обёртка над unix-сокетом приложения,
 CLI-проверки конфига (`-t`) у неё нет.
 
+### Дополнение 3.10.21
+
+Автоотчёт 3.10.19 подтвердил: `app_running=True`, **`core_running=False`**,
+порт закрыт. Причина повторного сбоя — Start-All видел уже запущенное
+приложение (его поднял `update.bat`) и ничего не делал. В 3.10.21:
+если приложение работает, а порт 7890 не открылся за 20 с, кит закрывает
+его и запускает заново — уже со сброшенными флагами.
+
 ## 3. Следующие шаги (по порядку)
 
-1. **Обновить тестовый ПК до 3.10.20** (`update.bat`): сброс флагов
-   «VPN уже запущен», prefs больше не перезаписываются, окно без профиля
-   закрывается само, в автоотчёт добавлен `core_running`.
+1. **Обновить тестовый ПК до 3.10.21** (`update.bat`): сброс флагов
+   «VPN уже запущен», перезапуск приложения без туннеля, prefs больше
+   не перезаписываются, в автоотчёт добавлен `core_running`.
 2. **Проверить с реальным профилем**: положить `client4` в `configs\`,
    запустить `Start.cmd`, подождать 60–90 с.
    - Если `порт 7890: True` и на сервере появился handshake слота 4 —
@@ -106,7 +114,7 @@ CLI-проверки конфига (`-t`) у неё нет.
 ```
 python tools\verify_kit.py            -> RESULT: PASS
 python tools\build_profiles.py --verify -> 20 built, 0 problem(s)
-https://kiberkit.duckdns.org/latest.json -> 3.10.20
+https://kiberkit.duckdns.org/latest.json -> 3.10.21
 support endpoint (тест)               -> 200, support-TEST-PC-*.json
 ```
 

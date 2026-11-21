@@ -421,18 +421,34 @@ if ($DryRun) {
 # 5. start the kit
 $up = [bool](Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue)
 if (-not $up) {
-    $appRunning = [bool](Get-Process KiberportalX -ErrorAction SilentlyContinue)
-    if ($appRunning) {
-        Say 'application is already running - waiting for the tunnel (press Connect if needed)'
+    $exe = Join-Path $KitDir 'KiberportalX\KiberportalX.exe'
+    if (-not (Test-Path $exe)) {
+        Say 'ERROR: KiberportalX\KiberportalX.exe not found in the kit folder'
+        Send-SupportReport
+        Show-Fatal ((T 'fatal_noexe' 'KiberportalX\KiberportalX.exe not found. A support report was sent automatically.'))
     }
     else {
-        $exe = Join-Path $KitDir 'KiberportalX\KiberportalX.exe'
-        if (-not (Test-Path $exe)) {
-            Say 'ERROR: KiberportalX\KiberportalX.exe not found in the kit folder'
-            Send-SupportReport
-            Show-Fatal ((T 'fatal_noexe' 'KiberportalX\KiberportalX.exe not found. A support report was sent automatically.'))
+        $needStart = $true
+        $appProc = Get-Process KiberportalX -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($appProc) {
+            Say 'application is already running - waiting for the tunnel (press Connect if needed)'
+            for ($i = 0; $i -lt 10; $i++) {
+                if (Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue) { $up = $true; break }
+                Start-Sleep -Seconds 2
+            }
+            if ($up) { $needStart = $false }
+            else {
+                Say 'application is running without the tunnel - restarting it'
+                Log 'app running without tunnel - restarting'
+                try { $appProc.CloseMainWindow() | Out-Null } catch {}
+                for ($i = 0; $i -lt 12 -and (Get-Process KiberportalX -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
+                if (Get-Process KiberportalX -ErrorAction SilentlyContinue) {
+                    Stop-Process -Name KiberportalX, KiberportalXCore -Force -ErrorAction SilentlyContinue
+                    Start-Sleep -Milliseconds 1000
+                }
+            }
         }
-        else {
+        if ($needStart) {
             Say 'starting kit...'
             $src = if ($configs.Count -eq 1) { $configs[0].FullName } else { Join-Path $KitDir 'noprofile' }
             $app1 = Join-Path $env:APPDATA 'KiberportalX'
