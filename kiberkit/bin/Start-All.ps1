@@ -51,6 +51,26 @@ function Send-SupportReport {
         $tail = if (Test-Path $console) { (Get-Content $console -Tail 80 -ErrorAction SilentlyContinue) -join "`n" } else { '' }
         $tail2 = if (Test-Path $start) { (Get-Content $start -Tail 60 -ErrorAction SilentlyContinue) -join "`n" } else { '' }
         $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
+        $logTails = @()
+        foreach ($root in @((Join-Path $env:APPDATA 'KiberportalX'), (Join-Path $env:LOCALAPPDATA 'KiberportalX'))) {
+            if (-not (Test-Path $root)) { continue }
+            $files = @(Get-ChildItem $root -Recurse -Include *.log,*.txt -File -ErrorAction SilentlyContinue |
+                Sort-Object LastWriteTime -Descending | Select-Object -First 3)
+            foreach ($f in $files) {
+                $tail = (Get-Content $f.FullName -Tail 40 -ErrorAction SilentlyContinue) -join "`n"
+                $logTails += ('== ' + $f.FullName + "`n" + $tail)
+            }
+        }
+        $prefsInfo = ''
+        $prefsFile = Join-Path $env:APPDATA 'kiberportal\KiberportalX\shared_preferences.json'
+        if (Test-Path $prefsFile) {
+            try {
+                $j = Get-Content $prefsFile -Raw | ConvertFrom-Json
+                $c = $j.'flutter.config' | ConvertFrom-Json
+                $ids = @($c.profiles | ForEach-Object { $_.id }) -join ','
+                $prefsInfo = ('currentProfileId=' + $c.currentProfileId + '; profiles=' + $ids)
+            } catch {}
+        }
         $payload = [ordered]@{
             schema = 1
             kind = 'support'
@@ -63,6 +83,8 @@ function Send-SupportReport {
             app_running = [bool](Get-Process KiberportalX -ErrorAction SilentlyContinue)
             port7890 = [bool](Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue)
             profiles = @(Get-ChildItem (Join-Path $env:APPDATA 'KiberportalX\profiles') -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
+            prefs = $prefsInfo
+            app_logs = ($logTails -join "`n")
             console_log = $tail
             start_log = $tail2
         }
