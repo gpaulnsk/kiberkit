@@ -59,6 +59,23 @@ function Stop-Kit {
     Start-Sleep -Seconds 2
 }
 
+function Ensure-Service {
+    $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
+    if ($svc -and $svc.Status -eq 'Running') { return $true }
+    $helper = Join-Path $KitDir 'KiberportalX\KiberportalXHelperService.exe'
+    if (-not (Test-Path $helper)) { return $false }
+    if (-not $svc) {
+        & sc.exe create KiberportalXHelperService binPath= ('"' + $helper + '"') start= auto DisplayName= 'KiberportalX Helper Service' | Out-Null
+    }
+    & sc.exe start KiberportalXHelperService | Out-Null
+    for ($i = 0; $i -lt 10; $i++) {
+        Start-Sleep -Seconds 1
+        $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
+        if ($svc -and $svc.Status -eq 'Running') { return $true }
+    }
+    return $false
+}
+
 function Start-Kit {
     $exe = Join-Path $KitDir 'KiberportalX\KiberportalX.exe'
     if (-not (Test-Path $exe)) { throw "KiberportalX.exe not found in $KitDir" }
@@ -74,12 +91,12 @@ function Start-Kit {
     Copy-Item (Join-Path $src 'profiles\*') (Join-Path $app1 'profiles') -Recurse -Force
     New-Item -ItemType Directory -Path $app2 -Force | Out-Null
     Copy-Item (Join-Path $src 'shared_preferences.json') $app2 -Force
-    $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
-    if ((-not $svc) -or ($svc.Status -ne 'Running')) {
-        Start-Process -FilePath $exe -Verb RunAs
+    $svcOk = Ensure-Service
+    if ($svcOk) {
+        Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')
     }
     else {
-        Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')
+        Start-Process -FilePath $exe -Verb RunAs
     }
     for ($i = 0; $i -lt 45; $i++) {
         if (Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue) { return $true }
@@ -158,6 +175,7 @@ $tmp = Join-Path $env:TEMP ('kit-update-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp -Force | Out-Null
 $zip = Join-Path $tmp 'kit.zip'
 
+Say ("updating to {0}" -f $manifest.version)
 Say ("downloading {0} ({1:N1} MB)..." -f $manifest.kit.url, ($manifest.kit.size / 1MB))
 Download-FileWithProgress $manifest.kit.url $zip
 
@@ -200,7 +218,10 @@ try {
 
     $ok = Start-Kit
     Say ("kit started: {0}" -f $ok)
-    if (-not $ok) { throw 'kit did not start (port 7890)' }
+    if (-not $ok) {
+        Say 'kit did not start (port 7890) - files are updated; start it manually'
+        exit 0
+    }
     Say 'UPDATE OK'
     exit 0
 }

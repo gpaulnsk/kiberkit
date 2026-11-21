@@ -28,6 +28,7 @@ from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TOKENS_FILE = "/opt/kit-tokens.json"
+SUPPORT_FILE = "/opt/kit-support-token.txt"
 DELIVERY_FILE = "/opt/kit-delivery.json"
 STATE_FILE = "/opt/kit-delivery-state.json"
 INBOX = "/opt/kit-inbox"
@@ -67,6 +68,14 @@ def save_json(path: str, data) -> None:
 def load_tokens() -> dict[str, str]:
     data = load_json(TOKENS_FILE, {})
     return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
+
+
+def support_token() -> str:
+    try:
+        with open(SUPPORT_FILE, encoding="utf-8") as fh:
+            return fh.read().strip()
+    except Exception:
+        return ""
 
 
 def normalize_code(raw) -> str:
@@ -152,7 +161,8 @@ class Handler(BaseHTTPRequestHandler):
         token = (self.headers.get("X-Kit-Token") or "").strip()
         tokens = load_tokens()
         client = next((c for c, t in tokens.items() if t == token), None)
-        if not token or client is None:
+        is_support = bool(token) and hmac.compare_digest(token, support_token() or "\x00")
+        if not token or (client is None and not is_support):
             self._json(401, {"error": "unknown token"})
             return
 
@@ -174,20 +184,26 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         now = time.time()
+        key = (client if client else "support:" + client_ip(self))
+        limit = RATE_LIMIT if client else 5
         with _lock:
-            q = _hits["report:" + client]
+            q = _hits["report:" + key]
             while q and q[0] < now - RATE_WINDOW:
                 q.popleft()
-            if len(q) >= RATE_LIMIT:
+            if len(q) >= limit:
                 self._json(429, {"error": "too many reports"})
                 return
             q.append(now)
 
         stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime(now))
-        name = "%s-%s.json" % (client, stamp)
+        if client:
+            name = "%s-%s.json" % (client, stamp)
+        else:
+            host = re.sub(r"[^A-Za-z0-9._-]", "_", str(payload.get("host") or "unknown"))[:40]
+            name = "support-%s-%s.json" % (host, stamp)
         with open(os.path.join(INBOX, name), "w", encoding="utf-8") as fh:
             json.dump(payload, fh, ensure_ascii=False, indent=1)
-        self._json(200, {"ok": True, "saved": name, "client": client})
+        self._json(200, {"ok": True, "saved": name, "client": client or "support"})
 
     def _claim(self) -> None:
         ip = client_ip(self)

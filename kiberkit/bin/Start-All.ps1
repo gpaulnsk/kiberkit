@@ -40,12 +40,62 @@ function Log($m) {
     Add-Content -Path (Join-Path $PSScriptRoot 'start.log') -Value $line -Encoding utf8
 }
 
+function Send-SupportReport {
+    try {
+        $tokenFile = Join-Path $PSScriptRoot 'support-token.txt'
+        if (-not (Test-Path $tokenFile)) { return }
+        $token = (Get-Content $tokenFile -TotalCount 1).Trim()
+        if (-not $token) { return }
+        $console = Join-Path $PSScriptRoot 'console.log'
+        $start = Join-Path $PSScriptRoot 'start.log'
+        $tail = if (Test-Path $console) { (Get-Content $console -Tail 80 -ErrorAction SilentlyContinue) -join "`n" } else { '' }
+        $tail2 = if (Test-Path $start) { (Get-Content $start -Tail 60 -ErrorAction SilentlyContinue) -join "`n" } else { '' }
+        $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
+        $payload = [ordered]@{
+            schema = 1
+            kind = 'support'
+            generated_at = (Get-Date).ToUniversalTime().ToString('o')
+            host = $env:COMPUTERNAME
+            version = $localVersion
+            client = $client
+            degraded = $degraded
+            service = if ($svc) { [string]$svc.Status } else { 'missing' }
+            app_running = [bool](Get-Process KiberportalX -ErrorAction SilentlyContinue)
+            port7890 = [bool](Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue)
+            profiles = @(Get-ChildItem (Join-Path $env:APPDATA 'KiberportalX\profiles') -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
+            console_log = $tail
+            start_log = $tail2
+        }
+        $body = $payload | ConvertTo-Json -Depth 5
+        Invoke-RestMethod -Uri 'https://kiberkit.duckdns.org/api/report' -Method Post -Body $body -ContentType 'application/json' -Headers @{ 'X-Kit-Token' = $token } -TimeoutSec 30 | Out-Null
+        Log 'support report sent'
+    } catch { Log ('support report failed: ' + $_.Exception.Message) }
+}
+
 function Show-Fatal($message) {
     if ($Quiet) { return }
     try {
         Add-Type -AssemblyName System.Windows.Forms | Out-Null
         [void][System.Windows.Forms.MessageBox]::Show($message, (T 'fatal_title' 'Kiberkit'), 'OK', 'Error')
     } catch {}
+}
+
+function Ensure-Service {
+    $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
+    if ($svc -and $svc.Status -eq 'Running') { return $true }
+    $helper = Join-Path $KitDir 'KiberportalX\KiberportalXHelperService.exe'
+    if (-not (Test-Path $helper)) { return $false }
+    if (-not $svc) {
+        & sc.exe create KiberportalXHelperService binPath= ('"' + $helper + '"') start= auto DisplayName= 'KiberportalX Helper Service' | Out-Null
+        Log 'service created'
+    }
+    & sc.exe start KiberportalXHelperService | Out-Null
+    for ($i = 0; $i -lt 10; $i++) {
+        Start-Sleep -Seconds 1
+        $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
+        if ($svc -and $svc.Status -eq 'Running') { return $true }
+    }
+    return $false
 }
 
 function Ensure-KitShortcuts([bool]$desktop, [bool]$menu) {
@@ -328,7 +378,8 @@ if (-not $up) {
         $exe = Join-Path $KitDir 'KiberportalX\KiberportalX.exe'
         if (-not (Test-Path $exe)) {
             Say 'ERROR: KiberportalX\KiberportalX.exe not found in the kit folder'
-            Show-Fatal ((T 'fatal_noexe' 'KiberportalX\KiberportalX.exe not found. Extract the kit archive again.'))
+            Send-SupportReport
+            Show-Fatal ((T 'fatal_noexe' 'Не найден KiberportalX\KiberportalX.exe. Отчёт о сбое отправлен владельцу автоматически.'))
         }
         else {
             Say 'starting kit...'
@@ -347,14 +398,14 @@ if (-not $up) {
             } catch {
                 Log ('profile copy failed: ' + $_.Exception.Message)
             }
-            $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
-            if ((-not $svc) -or ($svc.Status -ne 'Running')) {
-                Log 'app start: elevated (service missing or stopped)'
-                Start-Process -FilePath $exe -Verb RunAs
-            }
-            else {
+            $svcOk = Ensure-Service
+            if ($svcOk) {
                 Log 'app start: explorer (service running)'
                 Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')
+            }
+            else {
+                Log 'app start: elevated (service missing or stopped)'
+                Start-Process -FilePath $exe -Verb RunAs
             }
         }
     }
@@ -382,6 +433,7 @@ if ($up) {
     exit 0
 }
 Say 'ERROR: kit did not start (port 7890 is closed)'
-Show-Fatal ((T 'fatal_port' 'Kiberkit did not start: port 7890 is closed. Open the app and press Connect; log: bin\start.log.'))
+Send-SupportReport
+Show-Fatal ((T 'fatal_port' 'Киберкит не запустился: порт 7890 закрыт. Отчёт о сбое отправлен владельцу автоматически.'))
 if (-not $Quiet) { Start-Sleep -Seconds 20 }
 exit 1
