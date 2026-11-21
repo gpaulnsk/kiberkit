@@ -45,6 +45,7 @@ upd_warn2=Если exe были заняты, замените папку кит
 upd_warn3=и запустите update.bat снова (смотрите README).
 upd_keep=configs\: оставляю только {0}
 upd_test=[ТЕСТ] сухой прогон завершён — план в bin\start.log
+upd_fail=Обновление не удалось. Кит восстановлен из бэкапа; смотрите bin\start.log.
 upd_close30=(окно закроется через 30 с)
 
 auto_ok1=ГОТОВО: автозапуск установлен (скрытый лаунчер).
@@ -111,8 +112,25 @@ p27=ERROR: several profile archives in configs\ - leave exactly one||ОШИБК�
 p28=ERROR: cannot extract ||ОШИБКА: не удалось распаковать 
 p29=ERROR: archive must contain exactly one clientN folder (found ||ОШИБКА: в архиве должна быть ровно одна папка clientN (найдено: 
 rep1=, client ||, клиент 
-ERROR: KiberportalX\KiberportalX.exe not found in the kit folder||ОШИБКА: KiberportalX\KiberportalX.exe не найден в папке кита
-rep2= rules)|| правил)
+p301=ERROR: KiberportalX\KiberportalX.exe not found in the kit folder||ОШИБКА: KiberportalX\KiberportalX.exe не найден в папке кита
+p302=local version: ||локальная версия: 
+p303=site version : ||версия на сайте: 
+p304=already up to date||обновление не требуется
+p305=downloading ||загрузка 
+p306=sha256 ok||sha256 совпал
+p307=backup: ||бэкап: 
+p308=DRY RUN: download and checksum verified, nothing changed||ПРОВЕРКА: архив скачан и сверен, ничего не изменено
+p309=restoring backup: ||восстанавливаю бэкап: 
+p310=rolled back to ||откат к версии 
+p311=updated to ||обновлено до 
+p312=kit started: ||кит запущен: 
+p313=UPDATE OK||ОБНОВЛЕНИЕ ЗАВЕРШЕНО
+p314=FAILED: ||ОШИБКА: 
+p315=restored ||восстановлено: 
+p316=no backups found||бэкапы не найдены
+p317=sha256 mismatch: ||несовпадение sha256: 
+p318=kit did not start (port 7890)||кит не запустился (порт 7890)
+update available||доступно обновление
 p200=application is already running - waiting for the tunnel (press Connect if needed)||приложение уже запущено — жду туннель (при необходимости нажмите CONNECT)
 shortcut_name=Киберкит
 shortcut_desc=Запуск Киберкита

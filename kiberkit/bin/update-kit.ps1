@@ -30,7 +30,8 @@ if (-not $KitDir) {
     $KitDir = $PSScriptRoot
     if ((Split-Path $PSScriptRoot -Leaf) -eq 'bin') { $KitDir = Split-Path $PSScriptRoot -Parent }
 }
-function Say($m) { Write-Host $m }
+. (Join-Path $PSScriptRoot 'ru-lib.ps1')
+function Say($m) { Write-Host (RU $m) }
 
 $backupRoot = Join-Path $env:TEMP 'kiberkit-backups'
 New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
@@ -48,10 +49,21 @@ function Stop-Kit {
 }
 
 function Start-Kit {
-    $start = Join-Path $KitDir 'bin\Start.bat'
-    if (-not (Test-Path $start)) { $start = Join-Path $KitDir 'Start.bat' }
-    if (-not (Test-Path $start)) { throw "Start.bat not found in $KitDir" }
-    Start-Process -FilePath $start -WorkingDirectory $KitDir
+    $exe = Join-Path $KitDir 'KiberportalX\KiberportalX.exe'
+    if (-not (Test-Path $exe)) { throw "KiberportalX.exe not found in $KitDir" }
+    $cfg = @(Get-ChildItem (Join-Path $KitDir 'configs') -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path (Join-Path $_.FullName 'profiles') })
+    $src = if ($cfg.Count -eq 1) { $cfg[0].FullName } else { Join-Path $KitDir 'noprofile' }
+    $app1 = Join-Path $env:APPDATA 'KiberportalX'
+    $app2 = Join-Path $env:APPDATA 'kiberportal\KiberportalX'
+    if (Test-Path (Join-Path $app1 'profiles')) {
+        Remove-Item (Join-Path $app1 'profiles') -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    New-Item -ItemType Directory -Path (Join-Path $app1 'profiles') -Force | Out-Null
+    Copy-Item (Join-Path $src 'profiles\*') (Join-Path $app1 'profiles') -Recurse -Force
+    New-Item -ItemType Directory -Path $app2 -Force | Out-Null
+    Copy-Item (Join-Path $src 'shared_preferences.json') $app2 -Force
+    Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')
     for ($i = 0; $i -lt 45; $i++) {
         if (Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue) { return $true }
         Start-Sleep -Seconds 2

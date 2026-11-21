@@ -111,20 +111,20 @@
 
 1. Откройте `C:\kiberkit` в Проводнике.
 2. **Двойной клик по `Start.cmd`** → в запросе UAC нажмите «Да».
-3. Кит спросит **кнопками**: «Добавлять в автозапуск при входе в Windows?» — «Да, добавлять»
-   или «Нет, спасибо». Выбор запоминается, второй раз спрашивать не будет.
+3. Кит покажет окно с тремя галочками: автозапуск, ярлык на рабочем столе,
+   ярлык в меню «Пуск». Отметьте нужное и нажмите «Сохранить» — выбор запомнится.
 4. Дальше скрипт сам: проверит версию и обновит кит, запустит его и дождётся порта 7890.
 4. В окне должно появиться:
 
 ```
-client: client22
-version: 2.7.1
-site: 2.7.1 (372 rules)
-up to date
-autostart installed
-port 7890: True
-route: Ethernet
-READY: kit 2.7.1, client client22
+--- запуск Киберкита ---
+клиент: client22
+версия: 3.10.11
+версия на сайте: 3.10.11 (374 правил)
+обновление не требуется
+порт 7890: True
+маршрут: Ethernet
+ГОТОВО: кит 3.10.11, клиент client22
 ```
 
 Всё. Больше ничего делать не нужно: при следующем включении компьютера кит
@@ -134,21 +134,21 @@ READY: kit 2.7.1, client client22
 
 ```
 cd C:\kiberkit
-powershell -ExecutionPolicy Bypass -File .\analyzer.ps1
+powershell -ExecutionPolicy Bypass -File .\bin\analyzer.ps1
 ```
 
-Ожидается `problems: 0 of 10`.
+Ожидается `проблем: 0 из 10`.
 
 Флаги (если нужно):
 - `Start.cmd` без параметров — обычный запуск;
-- `powershell -File Start-All.ps1 -NoUpdate` — без проверки обновлений;
+- `powershell -File bin\Start-All.ps1 -NoUpdate` — без проверки обновлений;
 - `-NoAutostart` — не прописывать автозапуск;
 - `-Quiet` — без окна (используется автозапуском).
 
 ## A5. Если что-то не работает — отчёт
 
 ```
-powershell -ExecutionPolicy Bypass -File .\analyzer.ps1 -Send
+powershell -ExecutionPolicy Bypass -File .\bin\analyzer.ps1 -Send
 ```
 
 Скрипт сам найдёт ваш токен (лежит рядом с профилем) и отправит отчёт на сайт.
@@ -178,21 +178,23 @@ powershell -ExecutionPolicy Bypass -File .\tg-proxy.ps1 status
 ## A7. Обновление до новой версии
 
 Обычно ничего делать не нужно: `Start.cmd` при каждом запуске сам сверяет версию
-с сайтом и обновляет кит (с проверкой sha256 и бэкапом). Профиль при этом не
-трогается.
+с сайтом и обновляет кит (sha256, бэкап, профиль не трогается).
 
-Если хотите обновить вручную:
+Вручную — двойной клик по **`update.bat`** (UAC): он сам скачает текущую версию
+с сайта, сверит sha256, сделает бэкап, заменит программу и скрипты, сохранит
+`configs\` и запустит кит.
+
+Только проверить версию:
 
 ```
 cd C:\kiberkit
-powershell -ExecutionPolicy Bypass -File .\update-kit.ps1 -Check
-powershell -ExecutionPolicy Bypass -File .\update-kit.ps1
+powershell -ExecutionPolicy Bypass -File .\bin\update-kit.ps1 -Check
 ```
 
 Если что-то пошло не так:
 
 ```
-powershell -ExecutionPolicy Bypass -File .\update-kit.ps1 -Rollback
+powershell -ExecutionPolicy Bypass -File .\bin\update-kit.ps1 -Rollback
 ```
 
 ## A8. Чего делать нельзя
