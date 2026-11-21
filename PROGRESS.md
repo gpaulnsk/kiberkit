@@ -489,6 +489,19 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.20 (21.11) — «VPN уже запущен» больше не блокирует старт
+
+- Найдено: `shared_preferences.json` кита содержал `flutter.is_vpn_running: true`
+  (снят с машины владельца) и копировался клиенту при каждом запуске.
+  На свежей установке приложение считало VPN поднятым и не стартовало ядро.
+- Исправлено: в 21 prefs-файле сброшены `is_vpn_running`, `is_tun_running`,
+  `support_dialog_*`, `masque_last_generate_at_ms`.
+- `Start-All.ps1`: prefs копируются только если их нет; перед запуском
+  флаги `is_vpn_running`/`is_tun_running` принудительно ставятся в `false`.
+- Автоотчёт: добавлен корень `%APPDATA%\kiberportal\KiberportalX`.
+- Пересобраны dist-профили (`package_client_profiles.ps1`), `verify_kit` PASS,
+  опубликован 3.10.20, sha256 `1ED1C2F2…3E64`.
+
 ## Этап 3.10.19 (21.11) — тексты и предупреждение
 
 - «VPS» без «ваш/наш», без «шведский/финский»; «сайты из списка VPS».

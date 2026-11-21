@@ -52,7 +52,7 @@ function Send-SupportReport {
         $tail2 = if (Test-Path $start) { (Get-Content $start -Tail 60 -ErrorAction SilentlyContinue) -join "`n" } else { '' }
         $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
         $logTails = @()
-        foreach ($root in @((Join-Path $env:APPDATA 'KiberportalX'), (Join-Path $env:LOCALAPPDATA 'KiberportalX'))) {
+        foreach ($root in @((Join-Path $env:APPDATA 'KiberportalX'), (Join-Path $env:APPDATA 'kiberportal\KiberportalX'), (Join-Path $env:LOCALAPPDATA 'KiberportalX'))) {
             if (-not (Test-Path $root)) { continue }
             $files = @(Get-ChildItem $root -Recurse -Include *.log,*.txt -File -ErrorAction SilentlyContinue |
                 Sort-Object LastWriteTime -Descending | Select-Object -First 3)
@@ -444,7 +444,20 @@ if (-not $up) {
                 New-Item -ItemType Directory -Path (Join-Path $app1 'profiles') -Force | Out-Null
                 Copy-Item (Join-Path $src 'profiles\*') (Join-Path $app1 'profiles') -Recurse -Force
                 New-Item -ItemType Directory -Path $app2 -Force | Out-Null
-                Copy-Item (Join-Path $src 'shared_preferences.json') $app2 -Force
+                $prefsDst = Join-Path $app2 'shared_preferences.json'
+                if (-not (Test-Path $prefsDst)) {
+                    Copy-Item (Join-Path $src 'shared_preferences.json') $prefsDst -Force
+                    Log 'prefs installed'
+                }
+                if (Test-Path $prefsDst) {
+                    try {
+                        $ptxt = [IO.File]::ReadAllText($prefsDst, [Text.Encoding]::UTF8)
+                        $ptxt = [regex]::Replace($ptxt, '"flutter\.is_vpn_running"\s*:\s*true', '"flutter.is_vpn_running":false')
+                        $ptxt = [regex]::Replace($ptxt, '"flutter\.is_tun_running"\s*:\s*true', '"flutter.is_tun_running":false')
+                        [IO.File]::WriteAllText($prefsDst, $ptxt, (New-Object Text.UTF8Encoding($false)))
+                        Log 'prefs: runtime flags reset'
+                    } catch { Log ('prefs reset failed: ' + $_.Exception.Message) }
+                }
                 Log 'profile copied to APPDATA'
             } catch {
                 Log ('profile copy failed: ' + $_.Exception.Message)
