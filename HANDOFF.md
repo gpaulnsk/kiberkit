@@ -1,151 +1,139 @@
 # HANDOFF — КИБЕРПОРТАЛ // X
 
-Дата: 18.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`,
-hub `kiberportal/main`). Версия кита: **3.10.19** (тексты без «ваш/шведский»,
-автозакрытие предупреждения; сайт отдаёт 3.10.19).
+Дата: 21.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`,
+hub `kiberportal/main`). Версия кита: **3.10.19**. Сайт:
+`https://kiberkit.duckdns.org` (отдаёт 3.10.19).
 
-Это первое, что читать в новой сессии. Журнал — `PROGRESS.md`, план автоматизации —
-`docs\AUTOMATION-PLAN.md`, инструкция клиента — `docs\CLIENT-GUIDE-RU.md`.
+Это первое, что читать в новой сессии. Журнал — `PROGRESS.md`, план
+автоматизации — `docs\AUTOMATION-PLAN.md`, инструкция клиента —
+`docs\CLIENT-GUIDE-RU.md`, полевой тест — `docs\FIELD-TEST-2026-11-19.md`.
 
-## 1. Что сейчас работает
+## 1. Что работает
 
 | Компонент | Состояние |
 |---|---|
-| Кит 3.10.1 | 20 профилей, **374 правила**; корень чистый, скрипты и автозапуск в `bin\` |
-| Сайт раздачи | `https://kiberkit.duckdns.org` — версия **3.10.1** (DuckDNS → 46.226.165.226, Caddy 2.6.2) |
-| Монитор WG | `kit-wg-monitor.timer` каждые 5 мин → `/opt/kit-wg-state.json`; `clients.py monitor` |
-| Админка | `tools\admin.cmd` → `http://127.0.0.1:8098/` (Basic auth), таблица активности + действия |
-| Выдача под ключ | `clients.py issue --slot N --name ... --apply` → клиент + профиль + ссылка/код + сообщение |
-| Выдача профилей | `/p/<token>/clientN.zip` (срок + лимит скачиваний) и `/get` (одноразовый код); файлы в `/var/www/kit-private`, проверка в kit-api |
-| Раскладка сайта | `/` (страница с логотипом), `/latest/` (текущий архив), `/archive/` (3 прошлые), `/latest.json`, `/guide.md` |
-| Обновление | `kiberkit\update-kit.ps1` (sha256, бэкап, `-Rollback`), архив 2.8.1 = 70.8 МБ |
-| Запуск | `kiberkit\Start.cmd` → `Start-All.ps1`: UAC → проверка версии → **диалог автозапуска кнопками** → старт → `READY` |
-| Анализатор | `kiberkit\bin\analyzer.ps1`, три маршрута, вердикты, отчёт `bin\reports\report-*.json`, `-Send` на `/api/report` |
-| Приём отчётов | VPS: `kit-api.service` (127.0.0.1:8099 за Caddy), токены `/opt/kit-tokens.json`, файлы `/opt/kit-inbox`, лимиты 200 КБ / 5 в час |
-| Разбор | `tools\ingest_reports.py` → `artifacts\rule-proposals.md` |
-| Telegram | `mtprotoproxy` на 2443/2053/10443, fake-TLS (`www.microsoft.com`), IPv4, middle-proxy, **21 пользователь** (paul + client3..22), в профиле `mtproto.txt`, в ките `tg-proxy.ps1` |
-| VPS | 1 vCPU, ~3.1 ГБ RAM свободно, 4.5 ГБ диска; `amnezia-wg`, `amnezia-dns` (unhealthy), `amnezia-awg2` работают; `amnezia-xray` и `xray-reality` остановлены |
+| Кит 3.10.19 | корень чистый: `KiberportalX`, `configs`, `noprofile`, `Start.cmd`, `Diagnostics.cmd`, `update.bat`, `Uninstall.bat`, `README.md`, `bin\` |
+| Сайт | `https://kiberkit.duckdns.org` — 3.10.19, 374 правила, `/latest/`, `/archive/` |
+| Запуск | `Start.cmd` → `bin\Start-All.ps1` (UAC внутри Start-All), копирует профиль в `%APPDATA%`, запускает приложение через explorer; если службы нет — создаёт `sc create` и запускает с правами |
+| Обновление | `update.bat` (UAC): сайт → sha256 → резервная копия → замена (configs сохраняются) → запуск; **не откатывает файлы**, если кит не стартовал |
+| Ошибки | автоотчёт на `/api/report` (support-токен `bin\support-token.txt`, 5/час): версия, служба, `core_running`, порт, профили, prefs, хвосты `console.log`/`start.log`/логов приложения |
+| Деинсталлятор | русский, один вопрос про профиль, чистит старые следы; лог удаляется при успехе |
+| Учёт | `clients.py list/monitor/stats/sync/share/unshare/issue`; серверный `kit-wg-monitor.timer` → `/opt/kit-wg-state.json` |
+| Выдача | `/p/<token>/clientN.zip` + одноразовый код `/get`; ручной zip тоже работает |
 
-## 2. Ключевые файлы
+## 2. Где остановились (полевой тест, ПК Tanya)
+
+Тестовый ПК: `DESKTOP-S89JN73`, Windows 10/11 x64. Кит поставлен заново
+после полного удаления (служба была удалена). Профиля в `configs\` нет —
+проверяется **беспрофильный режим** (WARP-only).
+
+Факты из автоотчётов:
+
+| Проверка | Значение |
+|---|---|
+| Версия | 3.10.15 / 3.10.16 |
+| Служба `KiberportalXHelperService` | **Running** |
+| Приложение `KiberportalX.exe` | **Running** |
+| Ядро `KiberportalXCore.exe` | не запущено (`core_running` в 3.10.16 отсутствует, порт закрыт) |
+| Порт 7890 | **False** |
+| Профиль в `%APPDATA%` | `1791922948349.yaml` + `providers` (noprofile) |
+| `currentProfileId` | `1791922948349` — совпадает с файлом |
+| CONNECT в приложении | включён, но «Статус подключения… Остановлено» |
+| Логи приложения | короткий список публичных HTTP-прокси (сканирование), ошибок ядра нет |
+
+Вывод: приложение и служба живы, но mihomo-ядро не поднимается —
+порт 7890 не слушает. Беспрофильный режим на этом ПК пока не работает.
+Профиль `client4` ещё не проверяли.
+
+## 3. Следующие шаги (по порядку)
+
+1. **Обновить тестовый ПК до 3.10.19** (`update.bat`): убраны старые
+   предупреждения, окно без профиля закрывается само, в автоотчёт добавлен
+   `core_running`.
+2. **Проверить с реальным профилем**: положить `client4` в `configs\`,
+   запустить `Start.cmd`, подождать 60–90 с.
+   - Если `порт 7890: True` и на сервере появился handshake слота 4 —
+     проблема только в `noprofile`, кит и профиль рабочие.
+   - Если и с профилем порт закрыт — смотреть автоотчёт 3.10.19 (там
+     `core_running` и логи приложения) и `bin\console.log`.
+3. **Если профиль работает, а noprofile нет**: сравнить `noprofile` и
+   `client22` (группы, DNS, провайдеры правил), проверить, не требует ли
+   приложение wireguard-узел для запуска ядра. Возможное решение — генерировать
+   `noprofile` с фиктивным wireguard-узлом на несуществующий адрес (DIRECT),
+   либо явно запускать ядро из приложения.
+4. После стабилизации — опубликовать кит и обновить `HANDOFF`.
+
+## 4. Ключевые файлы
 
 | Файл | Роль |
 |---|---|
-| `rules\base.yaml` | единственный источник правил (372) |
-| `tools\clients.py` | реестр клиентов: `import/list/add/show/revoke/rotate/export/sync/stats` |
-| `tools\build_noprofile.py` | деградированный профиль `kiberkit\noprofile` (без VPS, правила → WARP) |
-| `kiberkit\unpack-profile.ps1` | распаковка `configs\clientN.zip` при запуске (архив → `_used\`) |
-| `kiberkit\Diagnostics.cmd` | одна кнопка: `analyzer.ps1 -Send` (отчёт владельцу) |
-| `tools\vps\wg_monitor.py`, `deploy_monitor.sh` | серверный снимок активности WG каждые 5 мин |
-| `tools\admin_server.py`, `admin.cmd` | локальная админка: таблица, отзыв, токен, ссылка, zip |
-| `docs\TRAY-MENU.md` | аудит меню трея: что нажимать, что не трогать, откат |
-| `tools\vps\report_api.py` | kit-api: отчёты, `/api/auth` (ссылки), `/api/claim` (коды) |
-| `tools\vps\Caddyfile`, `get.html`, `deploy_delivery.sh` | маршруты `/p/*`, `/get` и установка на VPS |
-| `data\clients.json` | реестр доступа (gitignore): ключи WG, токен, MTProto-секрет |
-| `tools\build_profiles.py` | staging-сборка `build\profiles` (`--write`, `--verify`) |
-| `tools\promote_profiles.ps1` | бэкап → проверка → пересборка раздачи; автооткат |
-| `tools\rollback_profiles.ps1` | откат профилей |
-| `tools\make_kit_zip.ps1` / `package_client_profiles.ps1` | архив кита / профили |
-| `tools\publish_release.ps1` | публикация + `latest.json` + `index.html` + раскладка сайта |
-| `tools\vps\site_layout.sh` / `make_site_index.py` | чистка сайта / генерация страницы |
-| `tools\make_kit_tokens.py` | токены отчётов (в `configs\clientN\token.txt`) |
-| `tools\provision_tg_secrets.py` | MTProto-секреты (в `configs\clientN\mtproto.txt`) |
-| `tools\ingest_reports.py` | забор отчётов и предложения правил |
-| `tools\field\*` | полевой комплект на флешку (make/field/collect/bring_back/preflight) |
-| `SECRETS.local.md` | VPS, DuckDNS-токен, приватные ключи (gitignore) |
+| `rules\base.yaml` | единственный источник правил (374) |
+| `tools\build_profiles.py` | staging-сборка (`--write`, `--verify`) |
+| `tools\promote_profiles.ps1` | применение + автооткат + пересборка раздачи |
+| `tools\publish_release.ps1` | публикация, `latest.json`, `index.html` |
+| `tools\clients.py` | реестр и CLI (`data\clients.json`, gitignore) |
+| `tools\vps\report_api.py` | API отчётов и support-токен |
+| `kiberkit\bin\Start-All.ps1` | лаунчер: UAC, профиль, служба, запуск, автоотчёт |
+| `kiberkit\bin\update-kit.ps1` | загрузка (прогресс-бар), замена, откат |
+| `kiberkit\bin\ru.txt`, `uninstall-ru.txt` | русские тексты (UTF-8) |
+| `kiberkit\bin\support-token.txt` | токен автоотчётов (в архиве, лимит 5/час) |
+| `SECRETS.local.md` | VPS, DuckDNS, ключи (gitignore) |
 
-## 3. Проверки (факт на 18.11)
+## 5. Проверки (факт на 21.11)
 
 ```
-python tools\verify_kit.py            -> RESULT: PASS (20/20, 372 правила)
+python tools\verify_kit.py            -> RESULT: PASS
 python tools\build_profiles.py --verify -> 20 built, 0 problem(s)
-python tools\clients.py stats --dry-run -> источник: монитор VPS, 20 клиентов
-python tools\clients.py monitor       -> 21 пир, client3 сегодня, «никогда» внизу
-zip-профиль: configs\client22.zip -> распакован, выбран client22 (_used)
-админка: http://127.0.0.1:8098/ -> 200, zip совпал, POST без CSRF -> 403
-issue слот 23: exit 0, 3 TG-ссылки, пиры 22 -> 21 после revoke, токен 401
-Start.bat при запущенном приложении: [SKIP] + инструкция выйти через трей
-python tools\clients.py sync          -> WG/токены/MTProto синхронно, пиров 21
-https://kiberkit.duckdns.org/latest.json -> version 3.2.0
-/latest/kiberkit-3.2.0.zip            -> 200, 67.8 МБ, sha256 совпал
-кит без профиля: bin\Start.bat --check -> noprofile\ (WARP only)
-выдача: ссылка 200 (sha256 совпал), 3-е скачивание 410, код 200, повтор 404,
-        6-я попытка 429, unshare -> 404; /get -> 200
-/logo.png                             -> 200
-api: неизвестный токен -> 401, отчёт с токеном -> 200 (файл в /opt/kit-inbox)
-Telegram: 3 службы active, у клиента 11–13 соединений через 2053
+https://kiberkit.duckdns.org/latest.json -> 3.10.19
+support endpoint (тест)               -> 200, support-TEST-PC-*.json
 ```
 
-## 4. Как продолжать (команды)
+VPS: `kit-api` active, `/opt/kit-support-token.txt` (600), службы Telegram
+и `kit-wg-monitor.timer` работают.
+
+## 6. Команды
 
 ```powershell
 cd C:\Temp\!OpenCode-Киберпортал
-python tools\verify_kit.py                    # приёмка
-python tools\build_profiles.py --write        # собрать staging после правки правил
-powershell -File tools\promote_profiles.ps1   # применить + пересборка раздачи
-powershell -File tools\publish_release.ps1    # выложить новую версию на сайт
+python tools\verify_kit.py
+python tools\build_profiles.py --write
+powershell -File tools\promote_profiles.ps1
+powershell -File tools\publish_release.ps1
+python tools\clients.py monitor
+python tools\clients.py stats
+python tools\clients.py share --slot N --ttl 7d --downloads 3 --apply
 ```
 
-Правка правил: только `rules\base.yaml` (в начало списка). Версия: `VERSION` +
-`CHANGELOG.md`, затем тег `kiberkit-X.Y.Z` и пуш в hub.
+## 7. Грабли (проверено)
 
-## 5. Следующий шаг: перепроверка полевого теста (20.11)
+- **`.ps1` только ASCII**: русские строки-запасные в коде ломают PS 5.1
+  (уже дважды ловили). Русский — только в `bin\*.txt` (UTF-8) через
+  `ru-lib.ps1`/`msg.ps1`.
+- **Корень кита**: скрипты в `bin\`, корень — только запуск/обслуживание.
+  Старые пути (`Start.bat --check`, `report-*.json` в корне) устарели.
+- **Служба**: после полного удаления `KiberportalXHelperService` отсутствует;
+  `Start-All` создаёт её через `sc create` из `KiberportalX\KiberportalXHelperService.exe`.
+- **Обновление**: `update-kit` останавливает службу перед заменой/откатом;
+  при неудачном старте файлы не откатываются.
+- **Автоотчёт**: client может не присылать логи — отчёт уходит сам; токен
+  в `bin\support-token.txt`.
+- **PowerShell 5.1**: `$PSScriptRoot` не в `param()`; `"root@${Vps}:/path"`;
+  `.bat` — CRLF; `latest.json` без BOM.
+- **Окно запуска**: Start.cmd синхронный, UAC запрашивает Start-All;
+  приложение стартует через explorer (не из консоли), окно можно закрывать.
 
-Закрыты 3.0–3.7.0. Полевой тест 19.11: профиль 04 **не подключался**
-(handshake 0), причина «нулевой реакции» — приложение уже работало, guard
-молчал; исправлено в 3.7.0. Подробно — `docs\FIELD-TEST-2026-11-19.md`.
+## 8. Незакрытые хвосты
 
-План на завтра:
-1. Полностью выйти из приложения (трей → «Выход»), запустить `Start.cmd`.
-2. Через 60–90 с: `python tools\clients.py monitor` — у слота 4 должен
-   появиться handshake; `Diagnostics.cmd` — отчёт в `/opt/kit-inbox`.
-3. Если handshake 0 — смотреть `bin\start.log`, `%APPDATA%\KiberportalX\profiles`,
-   и что запуск был именно через `Start.cmd`.
-
-Трей: пункты зашиты в приложение (Bett Box), настройки безопасные
-(`trayEnhancement`/speed выключены, `mode=rule`, `tun=off`).
-«Restart App» не применяет новый профиль — только `Exit` + `Start.cmd`.
-Разбор — `docs\TRAY-MENU.md`.
-
-Дальше по запросу: админка наружу, учёт MTProto, продление ссылок, подпись exe.
-
-Порядок строгий, каждый этап с тегом и приёмкой.
-
-## 6. Грабли (проверено на практике)
-
-- **PowerShell 5.1 и UTF-8 без BOM**: любые `.ps1` — только ASCII; русский текст
-  держать в отдельных `.txt`/`.md` и читать с `-Encoding UTF8`. Массовые замены
-  в `.md` делать Python-ом, иначе файлы превращаются в «РџСЂ…».
-- `$PSScriptRoot` **не работает в значениях `param()`** — вычислять после блока.
-- В строках вида `"root@$Vps:/path"` PowerShell видит `$Vps:` как диск →
-  писать `"root@${Vps}:/path"`.
-- `.bat`/`.cmd` — только CRLF; `Copy-Item` с `\*` требует существующего каталога.
-- `latest.json` должен быть **без BOM**, иначе `Invoke-RestMethod` отдаёт строку.
-- Ядро кита не перечитывает профиль на лету: правки применяются
-  `tools\apply_rutracker.ps1` (UAC-рестарт службы + GUI).
-- Xray не используется: порты на ISP закрыты, узлы удалены из профилей.
-- Telegram: без fake-TLS ТСПУ рвёт поток (было 1041 `FIN_WAIT1`); без
-  `PREFER_IPV6=False` не работает медиа; без middle-proxy низкая скорость.
-- **Не запускать KiberportalX из elevated-скрипта**: GUI поднимается без ядра,
-  порт 7890 закрыт, YouTube/AI отваливаются. Только через `explorer.exe`/`Start.cmd`.
-- **После рестарта кита OpenCode теряет прокси** — перезапускать через
-  `OpenCode-Kiberkit.bat`; apply-скрипты делают это сами.
-- Живой профиль владельца — слот 1 в `%APPDATA%\KiberportalX\profiles`;
-  правило добавлять `tools\add_live_rule.py`, а не только в `rules\base.yaml`.
-- Сайт: профили **не публикуются** (в них ключи); на сайте только кит и правила.
-
-## 7. Незакрытые хвосты
-
-- [ ] Обкатать на живом клиенте: `Start.cmd` (диалог автозапуска) →
-  `analyzer.ps1 -Send` → `tg-proxy.ps1 add` → отчёт дошёл в `/opt/kit-inbox`.
-- [ ] `amnezia-dns` на VPS — статус `unhealthy` (на Clash не влияет, но
-  стоит либо починить, либо остановить).
+- [ ] Беспрофильный запуск на тестовом ПК (порт 7890 закрыт, ядро не стартует).
+- [ ] Проверить `client4` и handshake слота 4.
+- [ ] Обкатать `Diagnostics.cmd` на живом клиенте после стабилизации.
+- [ ] `amnezia-dns` на VPS — `unhealthy` (на Clash не влияет).
 - [ ] Подпись exe (SmartScreen) — отложено, нужен бюджет.
-- [ ] Xray-транспорт на 443 — отложено (сейчас не нужен).
 
-## 8. Предпочтения пользователя
+## 9. Предпочтения пользователя
 
 - Русский, коротко, с числами и фактическими сигналами.
-- Действия, требующие человека (UAC), выделять блоком **НУЖНО ОТ ТЕБЯ**.
-- Сессия может оборваться при рестарте ядра — предупреждать и продолжать по
-  `PROGRESS.md`/`HANDOFF.md`, а не по памяти.
-- Компакция около 300k токенов; состояние всегда в файлах и git.
+- Действия с UAC — отдельным блоком **ТРЕБУЕТСЯ ДЕЙСТВИЕ ЧЕЛОВЕКА**.
+- Клиент не запускает команды и не присылает файлы: всё автоматически
+  (автоотчёт, ярлыки, обновление).
+- Состояние держать в файлах (`HANDOFF.md`, `PROGRESS.md`), а не в контексте.
