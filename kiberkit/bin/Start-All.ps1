@@ -39,14 +39,17 @@ function Log($m) {
     Add-Content -Path (Join-Path $PSScriptRoot 'start.log') -Value $line -Encoding utf8
 }
 
-function Ensure-KitShortcuts {
+function Ensure-KitShortcuts([bool]$desktop, [bool]$menu) {
     $name = T 'shortcut_name' 'Kiberkit'
     $desc = T 'shortcut_desc' 'Start Kiberkit'
     $target = Join-Path $KitDir 'Start.cmd'
     $icon = Join-Path $KitDir 'KiberportalX\KiberportalX.exe'
     if (-not (Test-Path $target)) { return }
     try { $ws = New-Object -ComObject WScript.Shell } catch { return }
-    foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
+    $dirs = @()
+    if ($desktop) { $dirs += [Environment]::GetFolderPath('Desktop') }
+    if ($menu) { $dirs += [Environment]::GetFolderPath('Programs') }
+    foreach ($dir in $dirs) {
         if (-not $dir) { continue }
         $path = Join-Path $dir ($name + '.lnk')
         try {
@@ -132,7 +135,7 @@ if ($degraded -and -not $Quiet -and -not $DryRun) {
     }
 }
 
-if (-not $DryRun) { Ensure-KitShortcuts }
+
 
 # 3. update check
 $localVersion = ''
@@ -168,14 +171,14 @@ $runKey = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
 $settingsFile = Join-Path $PSScriptRoot 'settings.json'
 $wantCmd = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $PSScriptRoot 'Start-All.ps1') + '" -Quiet'
 
-function Get-Pref {
+function Get-Settings {
     if (Test-Path $settingsFile) {
-        try { return (Get-Content $settingsFile -Raw | ConvertFrom-Json).autostart } catch { return $null }
+        try { return (Get-Content $settingsFile -Raw | ConvertFrom-Json) } catch { return $null }
     }
     return $null
 }
-function Save-Pref($v) {
-    @{ autostart = [bool]$v } | ConvertTo-Json | Set-Content -Path $settingsFile -Encoding utf8
+function Save-Settings($s) {
+    $s | ConvertTo-Json | Set-Content -Path $settingsFile -Encoding utf8
 }
 function Apply-Autostart([bool]$enable) {
     $cur = (Get-ItemProperty -Path $runKey -Name Kiberkit -ErrorAction SilentlyContinue).Kiberkit
@@ -196,17 +199,28 @@ function Get-DialogText {
     $file = Join-Path $PSScriptRoot 'autostart-ask.txt'
     $lines = @()
     if (Test-Path $file) { $lines = @(Get-Content $file -Encoding UTF8) }
-    $q = if ($lines.Count -ge 1 -and $lines[0].Trim()) { $lines[0] } else { 'Add kiberkit to Windows startup?' }
-    $y = if ($lines.Count -ge 2 -and $lines[1].Trim()) { $lines[1] } else { 'Yes, add' }
-    $n = if ($lines.Count -ge 3 -and $lines[2].Trim()) { $lines[2] } else { 'No, thanks' }
-    return @($q, $y, $n)
+    $defaults = @(
+        'How to start Kiberkit?',
+        'Add to Windows startup',
+        'Create a desktop shortcut',
+        'Add a Start menu shortcut',
+        'Save',
+        'You can change this later: remove the shortcut or autostart manually.'
+    )
+    $out = @()
+    for ($i = 0; $i -lt 6; $i++) {
+        $v = if ($lines.Count -gt $i -and $lines[$i].Trim()) { $lines[$i] } else { $defaults[$i] }
+        $out += $v
+    }
+    return $out
 }
-function Ask-Autostart {
+function Show-SetupDialog($settings) {
     $text = Get-DialogText
     Add-Type -AssemblyName System.Windows.Forms | Out-Null
+    Add-Type -AssemblyName System.Drawing | Out-Null
     $form = New-Object System.Windows.Forms.Form
-    $form.Text = 'Kiberkit'
-    $form.ClientSize = New-Object System.Drawing.Size(440, 190)
+    $form.Text = (T 'shortcut_name' 'Kiberkit')
+    $form.ClientSize = New-Object System.Drawing.Size(460, 260)
     $form.StartPosition = 'CenterScreen'
     $form.TopMost = $true
     $form.FormBorderStyle = 'FixedDialog'
@@ -215,45 +229,78 @@ function Ask-Autostart {
 
     $label = New-Object System.Windows.Forms.Label
     $label.Text = $text[0]
-    $label.AutoSize = $false
+    $label.Font = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
     $label.Location = New-Object System.Drawing.Point(16, 14)
-    $label.Size = New-Object System.Drawing.Size(400, 96)
+    $label.Size = New-Object System.Drawing.Size(420, 24)
 
-    $yes = New-Object System.Windows.Forms.Button
-    $yes.Text = $text[1]
-    $yes.Location = New-Object System.Drawing.Point(70, 128)
-    $yes.Size = New-Object System.Drawing.Size(140, 36)
-    $yes.DialogResult = [System.Windows.Forms.DialogResult]::Yes
+    $cb1 = New-Object System.Windows.Forms.CheckBox
+    $cb1.Text = $text[1]
+    $cb1.Location = New-Object System.Drawing.Point(20, 52)
+    $cb1.Size = New-Object System.Drawing.Size(410, 24)
+    $cb1.Checked = [bool]$settings.autostart
 
-    $no = New-Object System.Windows.Forms.Button
-    $no.Text = $text[2]
-    $no.Location = New-Object System.Drawing.Point(230, 128)
-    $no.Size = New-Object System.Drawing.Size(140, 36)
-    $no.DialogResult = [System.Windows.Forms.DialogResult]::No
+    $cb2 = New-Object System.Windows.Forms.CheckBox
+    $cb2.Text = $text[2]
+    $cb2.Location = New-Object System.Drawing.Point(20, 82)
+    $cb2.Size = New-Object System.Drawing.Size(410, 24)
+    $cb2.Checked = [bool]$settings.desktop
 
-    $form.Controls.AddRange(@($label, $yes, $no))
-    $form.AcceptButton = $yes
-    $form.CancelButton = $no
+    $cb3 = New-Object System.Windows.Forms.CheckBox
+    $cb3.Text = $text[3]
+    $cb3.Location = New-Object System.Drawing.Point(20, 112)
+    $cb3.Size = New-Object System.Drawing.Size(410, 24)
+    $cb3.Checked = [bool]$settings.menu
+
+    $hint = New-Object System.Windows.Forms.Label
+    $hint.Text = $text[5]
+    $hint.ForeColor = [System.Drawing.Color]::Gray
+    $hint.Location = New-Object System.Drawing.Point(20, 148)
+    $hint.Size = New-Object System.Drawing.Size(410, 36)
+
+    $ok = New-Object System.Windows.Forms.Button
+    $ok.Text = $text[4]
+    $ok.Location = New-Object System.Drawing.Point(300, 200)
+    $ok.Size = New-Object System.Drawing.Size(140, 36)
+    $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
+
+    $form.Controls.AddRange(@($label, $cb1, $cb2, $cb3, $hint, $ok))
+    $form.AcceptButton = $ok
+    $form.CancelButton = $ok
     $result = $form.ShowDialog()
     $form.Dispose()
-    return ($result -eq [System.Windows.Forms.DialogResult]::Yes)
+    if ($result -ne [System.Windows.Forms.DialogResult]::OK) {
+        return [pscustomobject]@{ Autostart = [bool]$settings.autostart; Desktop = [bool]$settings.desktop; Menu = [bool]$settings.menu }
+    }
+    return [pscustomobject]@{ Autostart = $cb1.Checked; Desktop = $cb2.Checked; Menu = $cb3.Checked }
 }
 
-if (-not $NoAutostart -and -not $DryRun) {
-    $pref = Get-Pref
-    if ($Autostart -eq 'on') { Save-Pref $true; Apply-Autostart $true }
-    elseif ($Autostart -eq 'off') { Save-Pref $false; Apply-Autostart $false }
-    elseif ($Quiet) {
-        if ($pref -eq $true) { Apply-Autostart $true } else { Say 'autostart: off (saved choice)' }
-    }
-    elseif ($null -eq $pref) {
-        $choice = Ask-Autostart
-        Save-Pref $choice
-        Apply-Autostart $choice
-    }
-    else { Apply-Autostart ([bool]$pref) }
+$settings = Get-Settings
+if ($null -eq $settings) {
+    $settings = [pscustomobject]@{ autostart = $true; desktop = $true; menu = $true; asked = $false }
 }
-elseif ($DryRun) { Say 'autostart: dry run, nothing changed' }
+elseif (-not ($settings.PSObject.Properties.Name -contains 'asked')) {
+    $settings | Add-Member -NotePropertyName asked -NotePropertyValue $true -Force
+    $settings | Add-Member -NotePropertyName desktop -NotePropertyValue $true -Force
+    $settings | Add-Member -NotePropertyName menu -NotePropertyValue $true -Force
+}
+if ($Autostart -eq 'on') { $settings.autostart = $true }
+elseif ($Autostart -eq 'off') { $settings.autostart = $false }
+
+if ($DryRun) {
+    Say 'autostart: dry run, nothing changed'
+}
+else {
+    if (-not $settings.asked -and -not $Quiet -and -not $NoAutostart) {
+        $res = Show-SetupDialog $settings
+        $settings.autostart = $res.Autostart
+        $settings.desktop = $res.Desktop
+        $settings.menu = $res.Menu
+        $settings.asked = $true
+    }
+    if (-not $NoAutostart) { Apply-Autostart ([bool]$settings.autostart) }
+    Ensure-KitShortcuts ([bool]$settings.desktop) ([bool]$settings.menu)
+    Save-Settings $settings
+}
 
 if ($DryRun) {
     Say ("dry run: would start with {0}" -f $(if ($degraded) { 'noprofile (WARP only)' } else { $client }))
