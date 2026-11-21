@@ -39,9 +39,7 @@ if defined KIBERKIT_TEST goto :noexit
 tasklist /FI "IMAGENAME eq KiberportalX.exe" 2>nul | find /I "KiberportalX.exe" >nul
 if not errorlevel 1 (
   call :log exit: killing running KiberportalX/KiberportalXCore
-  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\msg.ps1" -Key upd_warn1
-  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\msg.ps1" -Key upd_warn2
-  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\msg.ps1" -Key upd_warn3
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\msg.ps1" -Key upd_stop
   taskkill /IM KiberportalX.exe /F >nul 2>&1
   taskkill /IM KiberportalXCore.exe /F >nul 2>&1
   ping 127.0.0.1 -n 4 >nul
