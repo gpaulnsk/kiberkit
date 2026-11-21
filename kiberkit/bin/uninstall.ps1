@@ -40,7 +40,8 @@ param(
     [string]$StoreRoot = "$env:APPDATA\kiberportal",
     [string]$TempRoot = $env:TEMP,
     [string]$KitRoot = '',
-    [string]$BackupDir = [Environment]::GetFolderPath('Desktop')
+    [string]$BackupDir = [Environment]::GetFolderPath('Desktop'),
+    [switch]$DeleteProfile
 )
 
 # $PSScriptRoot is empty in param defaults under `powershell -File` - resolve it here
@@ -150,6 +151,14 @@ foreach ($rk in @('HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run',
 $isKit = Test-Path (Join-Path $KitRoot 'Start.cmd')
 if (-not $isKit) { $isKit = Test-Path (Join-Path $KitRoot 'Start.bat') }
 
+$profileDir = $null
+$cfgRoot = Join-Path $KitRoot 'configs'
+if (Test-Path $cfgRoot) {
+    $profileDir = Get-ChildItem $cfgRoot -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path (Join-Path $_.FullName 'profiles') } |
+        Select-Object -First 1
+}
+
 # ---- old versions: registry, shortcuts, firewall, kit leftovers ----------
 $oldKeys = @()
 foreach ($k in @('HKCU:\Software\KiberportalX', 'HKCU:\Software\kiberportal',
@@ -238,6 +247,7 @@ foreach ($l in $desktopLnks) { Write-Host ('  [x] ' + ((T 'item_desktop' 'deskto
 foreach ($f in $fwRules) { Write-Host ('  [x] ' + ((T 'item_firewall' 'firewall rule: {0}') -f $f.DisplayName)) }
 foreach ($p in $kitLeftovers) { Write-Host ('  [x] ' + ((T 'item_leftover' 'kit leftover: {0}') -f $p)) }
 foreach ($a in $adapters) { Write-Host ('  [ ] ' + ((T 'item_adapter' 'network adapter (manual): {0} - {1}') -f $a.Name, $a.InterfaceDescription)) }
+if ($profileDir) { Write-Host ('  [x] ' + ((T 'item_profile' 'user profile: {0}') -f $profileDir.Name)) }
 if (-not ($hasProc -or $svc -or $hasUnins -or $hasInst -or $hasData -or $hasLocal -or
           $hasStore -or $socks.Count -or $menuLnks.Count -or $startupLnks.Count -or
           $hasVbs -or $runKeys.Count -or $tasks.Count -or $oldKeys.Count -or
@@ -250,10 +260,11 @@ Write-Host ''
 
 if ($Check) { Log 'CHECK only - exiting.'; exit 0 }
 
-# ---- 2. confirm + backup ----------------------------------------------
-if (-not (Prompt 'Remove ALL of the above?' 'N' 'Y')) { Log 'aborted by user.'; exit 0 }
+# ---- 2. no extra questions: remove everything except the profile choice ----
+Log 'starting removal (no extra questions).'
+$backupPath = $null
 
-# stop the core before archiving: it keeps *.control.sock open
+# stop the core before removal: it keeps *.control.sock open
 if (-not $SkipRuntime) {
     $pre = Get-Process KiberportalX, KiberportalXCore -ErrorAction SilentlyContinue
     if ($pre) {
@@ -264,24 +275,6 @@ if (-not $SkipRuntime) {
 }
 
 $backupPath = $null
-$backupSources = @()
-if ($hasData -and -not $KeepSettings) { $backupSources += (Join-Path $DataRoot '*') }
-if ($hasStore -and -not $KeepSettings) { $backupSources += (Join-Path $StoreRoot '*') }
-if ($backupSources.Count) {
-    $doBackup = Prompt 'Back up settings to a zip first?' 'Y' 'Y'
-    if ($doBackup) {
-        $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-        $backupPath = Join-Path $BackupDir "KiberportalX-settings-backup-$stamp.zip"
-        try {
-            Compress-Archive -Path $backupSources -DestinationPath $backupPath -Force
-            Log "backup created: $backupPath"
-        } catch {
-            $backupPath = $null
-            Log "BACKUP FAILED: $($_.Exception.Message)"
-            $fail = 1
-        }
-    } else { Log 'settings backup skipped by user.' }
-}
 
 # ---- 3. stop runtime ---------------------------------------------------
 if (-not $SkipRuntime) {
@@ -396,9 +389,17 @@ foreach ($p in $kitLeftovers) {
 }
 foreach ($a in $adapters) { Log "network adapter left (manual): $($a.Name) - $($a.InterfaceDescription)" }
 
-# ---- 5. optional: delete the kit folder itself -------------------------
+# ---- 5. the only question: delete the user profile? --------------------
 if ($isKit) {
-    if (Prompt "Delete the kit folder itself too? ($KitRoot)" 'N' 'N') {
+    $deleteKit = $true
+    if ($profileDir) {
+        $q = ((T 'profile_q' 'Delete the user profile ({0}) together with the kit folder?') -f $profileDir.Name)
+        if ($Yes) { $deleteKit = [bool]$DeleteProfile }
+        else { $deleteKit = Prompt $q 'N' 'N' }
+    } else {
+        Log 'no profile in configs - kit folder will be removed'
+    }
+    if ($deleteKit) {
         $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
         $helper = Join-Path $TempRoot "kiber-uninstall-kit-$stamp.bat"
         $lines = @('@echo off', 'chcp 65001 >nul',
@@ -410,7 +411,7 @@ if ($isKit) {
             Start-Process -FilePath $helper -WindowStyle Hidden -ErrorAction Stop
             Log "kit folder deletion scheduled (after exit): $KitRoot"
         } catch { Log "ERROR scheduling kit delete: $($_.Exception.Message)"; $fail = 1 }
-    } else { Log "kit folder kept: $KitRoot" }
+    } else { Log "kit folder kept with profile: $KitRoot" }
 }
 
 # ---- 6. summary --------------------------------------------------------
