@@ -74,7 +74,13 @@ function Start-Kit {
     Copy-Item (Join-Path $src 'profiles\*') (Join-Path $app1 'profiles') -Recurse -Force
     New-Item -ItemType Directory -Path $app2 -Force | Out-Null
     Copy-Item (Join-Path $src 'shared_preferences.json') $app2 -Force
-    Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')
+    $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
+    if ((-not $svc) -or ($svc.Status -ne 'Running')) {
+        Start-Process -FilePath $exe -Verb RunAs
+    }
+    else {
+        Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')
+    }
     for ($i = 0; $i -lt 45; $i++) {
         if (Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue) { return $true }
         Start-Sleep -Seconds 2

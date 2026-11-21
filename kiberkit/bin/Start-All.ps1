@@ -39,6 +39,14 @@ function Log($m) {
     Add-Content -Path (Join-Path $PSScriptRoot 'start.log') -Value $line -Encoding utf8
 }
 
+function Show-Fatal($message) {
+    if ($Quiet) { return }
+    try {
+        Add-Type -AssemblyName System.Windows.Forms | Out-Null
+        [void][System.Windows.Forms.MessageBox]::Show($message, (T 'fatal_title' 'Kiberkit'), 'OK', 'Error')
+    } catch {}
+}
+
 function Ensure-KitShortcuts([bool]$desktop, [bool]$menu) {
     $name = T 'shortcut_name' 'Kiberkit'
     $desc = T 'shortcut_desc' 'Start Kiberkit'
@@ -319,21 +327,34 @@ if (-not $up) {
         $exe = Join-Path $KitDir 'KiberportalX\KiberportalX.exe'
         if (-not (Test-Path $exe)) {
             Say 'ERROR: KiberportalX\KiberportalX.exe not found in the kit folder'
+            Show-Fatal ((T 'fatal_noexe' 'KiberportalX\KiberportalX.exe not found. Extract the kit archive again.'))
         }
         else {
             Say 'starting kit...'
             $src = if ($configs.Count -eq 1) { $configs[0].FullName } else { Join-Path $KitDir 'noprofile' }
             $app1 = Join-Path $env:APPDATA 'KiberportalX'
             $app2 = Join-Path $env:APPDATA 'kiberportal\KiberportalX'
-            if (Test-Path (Join-Path $app1 'profiles')) {
-                Remove-Item (Join-Path $app1 'profiles') -Recurse -Force -ErrorAction SilentlyContinue
+            try {
+                if (Test-Path (Join-Path $app1 'profiles')) {
+                    Remove-Item (Join-Path $app1 'profiles') -Recurse -Force -ErrorAction SilentlyContinue
+                }
+                New-Item -ItemType Directory -Path (Join-Path $app1 'profiles') -Force | Out-Null
+                Copy-Item (Join-Path $src 'profiles\*') (Join-Path $app1 'profiles') -Recurse -Force
+                New-Item -ItemType Directory -Path $app2 -Force | Out-Null
+                Copy-Item (Join-Path $src 'shared_preferences.json') $app2 -Force
+                Log 'profile copied to APPDATA'
+            } catch {
+                Log ('profile copy failed: ' + $_.Exception.Message)
             }
-            New-Item -ItemType Directory -Path (Join-Path $app1 'profiles') -Force | Out-Null
-            Copy-Item (Join-Path $src 'profiles\*') (Join-Path $app1 'profiles') -Recurse -Force
-            New-Item -ItemType Directory -Path $app2 -Force | Out-Null
-            Copy-Item (Join-Path $src 'shared_preferences.json') $app2 -Force
-            # explorer starts the GUI non-elevated and detached from this console
-            Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')
+            $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
+            if ((-not $svc) -or ($svc.Status -ne 'Running')) {
+                Log 'app start: elevated (service missing or stopped)'
+                Start-Process -FilePath $exe -Verb RunAs
+            }
+            else {
+                Log 'app start: explorer (service running)'
+                Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')
+            }
         }
     }
     for ($i = 0; $i -lt 45; $i++) {
@@ -360,5 +381,6 @@ if ($up) {
     exit 0
 }
 Say 'ERROR: kit did not start (port 7890 is closed)'
+Show-Fatal ((T 'fatal_port' 'Kiberkit did not start: port 7890 is closed. Open the app and press Connect; log: bin\start.log.'))
 if (-not $Quiet) { Start-Sleep -Seconds 20 }
 exit 1
