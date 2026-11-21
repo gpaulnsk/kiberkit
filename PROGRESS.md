@@ -489,6 +489,26 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.22 (21.11) — служба без ключа не пускала GUI (корень)
+
+- Ядро запускает **служба**, а не GUI: на рабочей машине
+  `KiberportalXCore.exe` — дочерний процесс `KiberportalXHelperService`
+  (session 0). GUI лишь просит службу.
+- Служба bett_box принимает запросы только при трёх переменных в
+  `HKLM\SYSTEM\CurrentControlSet\Services\KiberportalXHelperService\Environment`:
+  `HELPER_AUTH_KEY=<64 hex>`, `HELPER_SERVICE_NAME`, `HELPER_PIPE_NAME`.
+  `sc create` из кита их не задавал → «helper requests will fail auth»,
+  CONNECT молчит, `core_running=False`.
+- 3.10.22: `Ensure-Service` пишет эти значения (ключ 32 байта, если нет
+  валидного), перезапускает службу при изменении и только затем запускает
+  приложение. GUI читает ключ из реестра (проверено по исходнику bett_box).
+- `update-kit.ps1`: `Write-Progress` заменён на строки «Загрузка обновления:
+  N / M МБ (P%)» каждые 20% — синий бар больше не закрывает текст.
+- Автоотчёт получил `helper_env` (есть ли переменные у службы).
+- Проверки: парсер PS — OK, ASCII 0, `reg add REG_MULTI_SZ` даёт 3 записи,
+  на рабочей машине логика не перезаписывает ключ (idempotent), verify PASS.
+  Опубликован 3.10.22, sha256 `BE455CD3…7C24`.
+
 ## Этап 3.10.21 (21.11) — перезапуск приложения без туннеля
 
 - Автоотчёт 3.10.19: `app_running=True`, `core_running=False`, порт 7890 закрыт.

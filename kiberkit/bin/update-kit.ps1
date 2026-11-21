@@ -148,6 +148,7 @@ function Download-FileWithProgress([string]$Url, [string]$OutFile) {
     $fs = [IO.File]::Create($OutFile)
     $buf = New-Object byte[] 81920
     $done = 0
+    $next = 20
     $activity = T 'dl_activity' 'Downloading update'
     $fmt = T 'dl_mb' '{0:N1} / {1:N1} MB'
     try {
@@ -156,10 +157,10 @@ function Download-FileWithProgress([string]$Url, [string]$OutFile) {
             $done += $read
             if ($total -gt 0) {
                 $pct = [int](100 * $done / $total)
-                Write-Progress -Activity $activity -Status ($fmt -f ($done / 1MB), ($total / 1MB)) -PercentComplete $pct
-            }
-            else {
-                Write-Progress -Activity $activity -Status ($fmt -f ($done / 1MB), 0)
+                if ($pct -ge $next) {
+                    Say ($activity + ': ' + ($fmt -f ($done / 1MB), ($total / 1MB)) + ' (' + $pct + '%)')
+                    while ($next -le $pct) { $next += 20 }
+                }
             }
         }
     }
@@ -167,7 +168,6 @@ function Download-FileWithProgress([string]$Url, [string]$OutFile) {
         $fs.Close()
         $in.Close()
         $resp.Close()
-        Write-Progress -Activity $activity -Completed
     }
 }
 

@@ -82,6 +82,7 @@ function Send-SupportReport {
             service = if ($svc) { [string]$svc.Status } else { 'missing' }
             app_running = [bool](Get-Process KiberportalX -ErrorAction SilentlyContinue)
             core_running = [bool](Get-Process KiberportalXCore -ErrorAction SilentlyContinue)
+            helper_env = [bool]((Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\KiberportalXHelperService' -Name Environment -ErrorAction SilentlyContinue).Environment)
             port7890 = [bool](Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue)
             profiles = @(Get-ChildItem (Join-Path $env:APPDATA 'KiberportalX\profiles') -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
             prefs = $prefsInfo
@@ -103,19 +104,57 @@ function Show-Fatal($message) {
     } catch {}
 }
 
+function Ensure-HelperEnv {
+    $name = 'KiberportalXHelperService'
+    $regKey = 'SYSTEM\CurrentControlSet\Services\' + $name
+    $psKey = 'HKLM:\' + $regKey
+    $cur = @()
+    try { $cur = @((Get-ItemProperty -Path $psKey -Name Environment -ErrorAction SilentlyContinue).Environment) } catch { $cur = @() }
+    $hex = ''
+    foreach ($line in $cur) {
+        if ($line -like 'HELPER_AUTH_KEY=*') { $hex = $line.Substring(16) }
+    }
+    if ($hex -notmatch '^[0-9a-f]{64}$') {
+        $bytes = New-Object byte[] 32
+        $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+        $rng.GetBytes($bytes)
+        $rng.Dispose()
+        $hex = -join ($bytes | ForEach-Object { $_.ToString('x2') })
+    }
+    $want = @(
+        ('HELPER_AUTH_KEY=' + $hex),
+        ('HELPER_SERVICE_NAME=' + $name),
+        'HELPER_PIPE_NAME=\\.\pipe\KiberportalX.Helper'
+    )
+    if (($cur -join '|') -eq ($want -join '|')) { return $false }
+    $val = $want -join '\0'
+    & reg.exe add ('HKLM\' + $regKey) /v Environment /t REG_MULTI_SZ /d $val /f | Out-Null
+    if ($LASTEXITCODE -ne 0) { Log ('helper auth: reg add failed ' + $LASTEXITCODE); return $false }
+    Log 'helper auth: environment updated'
+    return $true
+}
+
 function Ensure-Service {
-    $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
-    if ($svc -and $svc.Status -eq 'Running') { return $true }
+    $name = 'KiberportalXHelperService'
     $helper = Join-Path $KitDir 'KiberportalX\KiberportalXHelperService.exe'
     if (-not (Test-Path $helper)) { return $false }
+    $svc = Get-Service -Name $name -ErrorAction SilentlyContinue
     if (-not $svc) {
-        & sc.exe create KiberportalXHelperService binPath= ('"' + $helper + '"') start= auto DisplayName= 'KiberportalX Helper Service' | Out-Null
+        & sc.exe create $name binPath= ('"' + $helper + '"') start= auto DisplayName= 'KiberportalX Helper Service' | Out-Null
         Log 'service created'
+        $svc = Get-Service -Name $name -ErrorAction SilentlyContinue
     }
-    & sc.exe start KiberportalXHelperService | Out-Null
+    $envChanged = Ensure-HelperEnv
+    if ($envChanged -and $svc -and $svc.Status -eq 'Running') {
+        Restart-Service -Name $name -Force -ErrorAction SilentlyContinue
+        Log 'service restarted (auth env)'
+    }
+    if ($svc -and $svc.Status -ne 'Running') {
+        & sc.exe start $name | Out-Null
+    }
     for ($i = 0; $i -lt 10; $i++) {
         Start-Sleep -Seconds 1
-        $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
+        $svc = Get-Service -Name $name -ErrorAction SilentlyContinue
         if ($svc -and $svc.Status -eq 'Running') { return $true }
     }
     return $false

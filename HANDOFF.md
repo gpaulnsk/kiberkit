@@ -1,8 +1,8 @@
 # HANDOFF — КИБЕРПОРТАЛ // X
 
 Дата: 21.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`,
-hub `kiberportal/main`). Версия кита: **3.10.21**. Сайт:
-`https://kiberkit.duckdns.org` (отдаёт 3.10.21).
+hub `kiberportal/main`). Версия кита: **3.10.22**. Сайт:
+`https://kiberkit.duckdns.org` (отдаёт 3.10.22).
 
 Это первое, что читать в новой сессии. Журнал — `PROGRESS.md`, план
 автоматизации — `docs\AUTOMATION-PLAN.md`, инструкция клиента —
@@ -12,7 +12,7 @@ hub `kiberportal/main`). Версия кита: **3.10.21**. Сайт:
 
 | Компонент | Состояние |
 |---|---|
-| Кит 3.10.21 | корень чистый: `KiberportalX`, `configs`, `noprofile`, `Start.cmd`, `Diagnostics.cmd`, `update.bat`, `Uninstall.bat`, `README.md`, `bin\` |
+| Кит 3.10.22 | корень чистый: `KiberportalX`, `configs`, `noprofile`, `Start.cmd`, `Diagnostics.cmd`, `update.bat`, `Uninstall.bat`, `README.md`, `bin\` |
 | Сайт | `https://kiberkit.duckdns.org` — 3.10.19, 374 правила, `/latest/`, `/archive/` |
 | Запуск | `Start.cmd` → `bin\Start-All.ps1` (UAC внутри Start-All), копирует профиль в `%APPDATA%`, запускает приложение через explorer; если службы нет — создаёт `sc create` и запускает с правами |
 | Обновление | `update.bat` (UAC): сайт → sha256 → резервная копия → замена (configs сохраняются) → запуск; **не откатывает файлы**, если кит не стартовал |
@@ -67,6 +67,19 @@ CONNECT включён, статус «Остановлено», порт 7890 �
 Ядро `KiberportalXCore.exe` — обёртка над unix-сокетом приложения,
 CLI-проверки конфига (`-t`) у неё нет.
 
+### Корень найден (3.10.22)
+
+Ядро запускает **служба**, а не GUI: на рабочей машине `KiberportalXCore.exe`
+— дочерний процесс `KiberportalXHelperService` (session 0). Служба bett_box
+принимает команды только при трёх переменных в своём реестре:
+`HELPER_AUTH_KEY=<64 hex>`, `HELPER_SERVICE_NAME`, `HELPER_PIPE_NAME`.
+`sc create` из кита их не задавал → «helper requests will fail auth» →
+CONNECT ничего не делает, `core_running=False`.
+
+3.10.22: `Ensure-Service` сам пишет эти значения (ключ 32 байта, если
+валидного нет), перезапускает службу при изменении и только потом запускает
+приложение. GUI берёт ключ из реестра при старте.
+
 ### Дополнение 3.10.21
 
 Автоотчёт 3.10.19 подтвердил: `app_running=True`, **`core_running=False`**,
@@ -77,7 +90,7 @@ CLI-проверки конфига (`-t`) у неё нет.
 
 ## 3. Следующие шаги (по порядку)
 
-1. **Обновить тестовый ПК до 3.10.21** (`update.bat`): сброс флагов
+1. **Обновить тестовый ПК до 3.10.22** (`update.bat`): сброс флагов
    «VPN уже запущен», перезапуск приложения без туннеля, prefs больше
    не перезаписываются, в автоотчёт добавлен `core_running`.
 2. **Проверить с реальным профилем**: положить `client4` в `configs\`,
@@ -114,7 +127,7 @@ CLI-проверки конфига (`-t`) у неё нет.
 ```
 python tools\verify_kit.py            -> RESULT: PASS
 python tools\build_profiles.py --verify -> 20 built, 0 problem(s)
-https://kiberkit.duckdns.org/latest.json -> 3.10.21
+https://kiberkit.duckdns.org/latest.json -> 3.10.22
 support endpoint (тест)               -> 200, support-TEST-PC-*.json
 ```
 
