@@ -71,6 +71,14 @@ function Send-SupportReport {
                 $prefsInfo = ('currentProfileId=' + $c.currentProfileId + '; profiles=' + $ids)
             } catch {}
         }
+        $probe = ''
+        $probeScript = Join-Path $PSScriptRoot 'helper-probe.ps1'
+        if (Test-Path $probeScript) {
+            try {
+                $probe = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $probeScript 2>&1 | Out-String)
+                if ($probe.Length -gt 12000) { $probe = $probe.Substring($probe.Length - 12000) }
+            } catch { $probe = 'probe failed: ' + $_.Exception.Message }
+        }
         $payload = [ordered]@{
             schema = 1
             kind = 'support'
@@ -89,6 +97,7 @@ function Send-SupportReport {
             app_logs = ($logTails -join "`n")
             console_log = $tail
             start_log = $tail2
+            helper_probe = $probe
         }
         $body = $payload | ConvertTo-Json -Depth 5
         Invoke-RestMethod -Uri 'https://kiberkit.duckdns.org/api/report' -Method Post -Body $body -ContentType 'application/json' -Headers @{ 'X-Kit-Token' = $token } -TimeoutSec 30 | Out-Null
@@ -155,9 +164,23 @@ function Ensure-Service {
     for ($i = 0; $i -lt 10; $i++) {
         Start-Sleep -Seconds 1
         $svc = Get-Service -Name $name -ErrorAction SilentlyContinue
-        if ($svc -and $svc.Status -eq 'Running') { return $true }
+        if ($svc -and $svc.Status -eq 'Running') { break }
     }
-    return $false
+    if (-not ($svc -and $svc.Status -eq 'Running')) { return $false }
+    $probe = Join-Path $PSScriptRoot 'helper-probe.ps1'
+    if (Test-Path $probe) {
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $probe -Quiet | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            Log 'helper ping failed - restarting service'
+            Restart-Service -Name $name -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $probe -Quiet | Out-Null
+            if ($LASTEXITCODE -eq 0) { Log 'helper ping ok after restart' }
+            else { Log ('helper ping still failing ' + $LASTEXITCODE) }
+        }
+        else { Log 'helper ping ok' }
+    }
+    return $true
 }
 
 function Ensure-KitShortcuts([bool]$desktop, [bool]$menu) {

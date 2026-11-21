@@ -6,6 +6,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\msg.ps1" -Key 
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\analyzer.ps1" -Send
 echo.
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\helper-probe.ps1"
+echo.
 if not exist "%~dp0bin\reports\report-*.json" powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\msg.ps1" -Key diag_hint_report
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "if (Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }"
 if errorlevel 1 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\msg.ps1" -Key diag_7890
