@@ -31,6 +31,7 @@ if (-not $KitDir) {
     if ((Split-Path $PSScriptRoot -Leaf) -eq 'bin') { $KitDir = Split-Path $PSScriptRoot -Parent }
 }
 . (Join-Path $PSScriptRoot 'ru-lib.ps1')
+$ProgressPreference = 'Continue'
 function Say($m) { Write-Host (RU $m) }
 
 $backupRoot = Join-Path $env:TEMP 'kiberkit-backups'
@@ -44,7 +45,17 @@ function Get-LocalVersion {
 }
 
 function Stop-Kit {
-    Get-Process KiberportalX, KiberportalXCore -ErrorAction SilentlyContinue | Stop-Process -Force
+    Get-Process KiberportalX, KiberportalXCore, KiberportalXHelperService -ErrorAction SilentlyContinue |
+        Stop-Process -Force -ErrorAction SilentlyContinue
+    $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
+    if ($svc) {
+        Stop-Service -Name 'KiberportalXHelperService' -Force -ErrorAction SilentlyContinue
+        for ($i = 0; $i -lt 15; $i++) {
+            Start-Sleep -Seconds 1
+            $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
+            if (-not $svc -or $svc.Status -eq 'Stopped') { break }
+        }
+    }
     Start-Sleep -Seconds 2
 }
 
@@ -77,8 +88,7 @@ if ($Rollback) {
     Say ("restoring backup: {0}" -f $last.FullName)
     Stop-Kit
     $cfgBackup = Join-Path $last.FullName 'configs'
-    Copy-Item (Join-Path $last.FullName 'program\*') -Destination $KitDir -Recurse -Force
-    if (Test-Path $cfgBackup) {
+    Copy-Item (Join-Path $last.FullName 'program\*') -Destination $KitDir -Recurse -Force    if (Test-Path $cfgBackup) {
         Get-ChildItem (Join-Path $KitDir 'configs') -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
         Copy-Item (Join-Path $cfgBackup '*') -Destination (Join-Path $KitDir 'configs') -Recurse -Force
     }
@@ -105,12 +115,45 @@ if ($Check) {
     exit 0
 }
 
+function Download-FileWithProgress([string]$Url, [string]$OutFile) {
+    $req = [System.Net.HttpWebRequest]::Create($Url)
+    $req.Timeout = 60000
+    $req.ReadWriteTimeout = 60000
+    $resp = $req.GetResponse()
+    $total = $resp.ContentLength
+    $in = $resp.GetResponseStream()
+    $fs = [IO.File]::Create($OutFile)
+    $buf = New-Object byte[] 81920
+    $done = 0
+    $activity = T 'dl_activity' 'Downloading update'
+    $fmt = T 'dl_mb' '{0:N1} / {1:N1} MB'
+    try {
+        while (($read = $in.Read($buf, 0, $buf.Length)) -gt 0) {
+            $fs.Write($buf, 0, $read)
+            $done += $read
+            if ($total -gt 0) {
+                $pct = [int](100 * $done / $total)
+                Write-Progress -Activity $activity -Status ($fmt -f ($done / 1MB), ($total / 1MB)) -PercentComplete $pct
+            }
+            else {
+                Write-Progress -Activity $activity -Status ($fmt -f ($done / 1MB), 0)
+            }
+        }
+    }
+    finally {
+        $fs.Close()
+        $in.Close()
+        $resp.Close()
+        Write-Progress -Activity $activity -Completed
+    }
+}
+
 $tmp = Join-Path $env:TEMP ('kit-update-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp -Force | Out-Null
 $zip = Join-Path $tmp 'kit.zip'
 
 Say ("downloading {0} ({1:N1} MB)..." -f $manifest.kit.url, ($manifest.kit.size / 1MB))
-Invoke-WebRequest -Uri $manifest.kit.url -OutFile $zip -TimeoutSec 300
+Download-FileWithProgress $manifest.kit.url $zip
 
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
 if ($hash -ne $manifest.kit.sha256) { throw ("sha256 mismatch: {0} != {1}" -f $hash, $manifest.kit.sha256) }
@@ -158,9 +201,13 @@ try {
 catch {
     Say ("FAILED: {0}; restoring backup" -f $_.Exception.Message)
     Stop-Kit
-    Get-ChildItem $KitDir -Force | Where-Object { $_.Name -ne 'configs' } | Remove-Item -Recurse -Force
-    Copy-Item (Join-Path $backup 'program\*') -Destination $KitDir -Recurse -Force
-    Say ("restored {0}" -f (Get-LocalVersion))
+    try {
+        Copy-Item (Join-Path $backup 'program\*') -Destination $KitDir -Recurse -Force -ErrorAction Stop
+        Say ("restored {0}" -f (Get-LocalVersion))
+    } catch {
+        Say ("restore FAILED: {0}" -f $_.Exception.Message)
+        Say ("backup kept: {0}" -f $backup)
+    }
     exit 1
 }
 finally {
