@@ -4,6 +4,7 @@
 rules:
   - DOMAIN-SUFFIX,opencode.ai,ChatGPT-Швеция
   - DOMAIN-SUFFIX,models.dev,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,hp.com,ChatGPT-Швеция
   - DOMAIN-SUFFIX,nails-mag.ru,DIRECT
   - DOMAIN-SUFFIX,fil.su,DIRECT
   - DOMAIN-SUFFIX,dzen.ru,DIRECT

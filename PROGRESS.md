@@ -489,6 +489,21 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Маршруты 22.11 — HP и принтеры
+
+- `support.hp.com`: TLS рвётся и на WARP, и напрямую с RU-IP; с VPS —
+  TLS 1.3, сертификат HP в порядке. Правило `DOMAIN-SUFFIX,hp.com,ChatGPT-Швеция`
+  добавлено в `rules/base.yaml` (375 правил), promote OK, живой профиль
+  пропатчен.
+- Fiery/EFI: `www.fiery.com` 200, `support.efi.com` 200,
+  `download.fiery.com` редиректит на страницу регистрации (403 у анонимного
+  curl) — это требование аккаунта, не маршрут.
+- Остальные бренды (Canon, Epson, Brother, Xerox, Kyocera, Ricoh, Lexmark,
+  OKI, Pantum, Konica Minolta) через кит отвечают 2xx/3xx; 403/406 — бот-стены
+  Akamai для curl. Массовые правила не нужны.
+- Применение правил: `Apply-routes.bat` (UAC) → `tools\apply_live.ps1`
+  (стоп GUI/ядра, рестарт службы, запуск, проверка URL через 7890).
+
 ## Этап 3.10.23 (21.11) — прямой опрос службы (helper-probe)
 
 - Написан `bin\helper-probe.ps1`: читает ключ из реестра службы, открывает
