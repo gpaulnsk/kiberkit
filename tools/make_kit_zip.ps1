@@ -33,7 +33,7 @@ if (-not (Test-Path (Join-Path $np 'profiles'))) { throw "noprofile not built: r
 Copy-Item $np -Destination $base -Recurse
 $bin = Join-Path $base 'bin'
 New-Item -ItemType Directory -Path $bin -Force | Out-Null
-foreach ($f in 'Start-All.ps1', 'Start.bat', 'unpack-profile.ps1', 'update-kit.ps1', 'uninstall.ps1', 'analyzer.ps1', 'tg-proxy.ps1', 'autostart-ask.txt', 'noprofile-warning.txt', 'Install-Autostart.bat', 'uninstall-ru.txt', 'ru.txt', 'ru-lib.ps1', 'msg.ps1', 'support-token.txt') {
+foreach ($f in 'Start-All.ps1', 'Start.bat', 'unpack-profile.ps1', 'update-kit.ps1', 'uninstall.ps1', 'analyzer.ps1', 'tg-proxy.ps1', 'helper-probe.ps1', 'autostart-ask.txt', 'noprofile-warning.txt', 'Install-Autostart.bat', 'uninstall-ru.txt', 'ru.txt', 'ru-lib.ps1', 'msg.ps1', 'support-token.txt') {
     $src = Join-Path (Join-Path $kit 'bin') $f
     if (Test-Path $src) { Copy-Item $src -Destination $bin }
 }
@@ -59,6 +59,13 @@ Put your clientN folder here and run Start.cmd again for the full mode.
 Get-ChildItem $OutDir -Filter 'kiberkit-*.zip' -ErrorAction SilentlyContinue | Remove-Item -Force
 $zip = Join-Path $OutDir ("kiberkit-$Version.zip")
 Compress-Archive -Path (Join-Path $base '*') -DestinationPath $zip -Force
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$za = [IO.Compression.ZipFile]::OpenRead($zip)
+$names = @($za.Entries | ForEach-Object { $_.FullName -replace '\\', '/' })
+$za.Dispose()
+foreach ($req in 'bin/Start-All.ps1', 'bin/helper-probe.ps1', 'bin/ru.txt', 'Start.cmd', 'Diagnostics.cmd', 'update.bat') {
+    if ($names -notcontains $req) { throw ("archive missing " + $req) }
+}
 Remove-Item $stage -Recurse -Force
 
 $size = [math]::Round((Get-Item $zip).Length / 1MB, 1)

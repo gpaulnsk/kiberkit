@@ -489,6 +489,20 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.24 (22.11) — probe не попадал в архив
+
+- Отчёты 3.10.23 с тестового ПК: `helper_env=True`, но `helper_probe` пустой.
+  Причина: `tools\make_kit_zip.ps1` собирает `bin\` по белому списку, и
+  `helper-probe.ps1` в нём не было. На клиенте проверка ping и авто-рестарт
+  службы не запускались вовсе.
+- Белый список дополнен; после сборки архив проверяется на обязательные файлы
+  (`bin/Start-All.ps1`, `bin/helper-probe.ps1`, `bin/ru.txt`, `Start.cmd`,
+  `Diagnostics.cmd`, `update.bat`) — иначе сборка падает.
+- `Start-All.ps1`: мьютекс `Global\KiberKitStartAll` — двойной запуск
+  (в логе видны два старта в 18:46:51 и 18:46:53) больше не копирует профиль
+  дважды; при отсутствии probe в отчёт пишется `helper probe script missing`.
+- Опубликован 3.10.24, sha256 `6DDB96AF…9205`.
+
 ## Маршруты 22.11 — HP и принтеры
 
 - `support.hp.com`: TLS рвётся и на WARP, и напрямую с RU-IP; с VPS —

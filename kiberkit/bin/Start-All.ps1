@@ -28,6 +28,10 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
+$script:StartMutex = New-Object System.Threading.Mutex($false, 'Global\KiberKitStartAll')
+try {
+    if (-not $script:StartMutex.WaitOne(0)) { exit 0 }
+} catch [System.Threading.AbandonedMutexException] { }
 if (-not $KitDir) { $KitDir = Split-Path $PSScriptRoot -Parent }
 if (-not $KitDir) { $KitDir = $PSScriptRoot }
 . (Join-Path $PSScriptRoot 'ru-lib.ps1')
@@ -79,6 +83,7 @@ function Send-SupportReport {
                 if ($probe.Length -gt 12000) { $probe = $probe.Substring($probe.Length - 12000) }
             } catch { $probe = 'probe failed: ' + $_.Exception.Message }
         }
+        else { $probe = 'helper probe script missing' }
         $payload = [ordered]@{
             schema = 1
             kind = 'support'
