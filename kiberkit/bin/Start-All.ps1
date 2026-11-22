@@ -84,6 +84,15 @@ function Send-SupportReport {
             } catch { $probe = 'probe failed: ' + $_.Exception.Message }
         }
         else { $probe = 'helper probe script missing' }
+        $coreProbe = ''
+        $coreScript = Join-Path $PSScriptRoot 'core-probe.ps1'
+        if (Test-Path $coreScript) {
+            try {
+                $coreProbe = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $coreScript 2>&1 | Out-String)
+                if ($coreProbe.Length -gt 12000) { $coreProbe = $coreProbe.Substring($coreProbe.Length - 12000) }
+            } catch { $coreProbe = 'core probe failed: ' + $_.Exception.Message }
+        }
+        else { $coreProbe = 'core probe script missing' }
         $payload = [ordered]@{
             schema = 1
             kind = 'support'
@@ -103,6 +112,7 @@ function Send-SupportReport {
             console_log = $tail
             start_log = $tail2
             helper_probe = $probe
+            core_probe = $coreProbe
         }
         $body = $payload | ConvertTo-Json -Depth 5
         Invoke-RestMethod -Uri 'https://kiberkit.duckdns.org/api/report' -Method Post -Body $body -ContentType 'application/json' -Headers @{ 'X-Kit-Token' = $token } -TimeoutSec 30 | Out-Null

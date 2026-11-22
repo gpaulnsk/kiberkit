@@ -489,6 +489,19 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.25 (22.11) — core-probe уходит в автоотчёте
+
+- Отчёт 3.10.24: ping службы ok, `helper_env` ok, служба получает
+  `core.start`, но ядро не стартует и в stderr ничего не пишет.
+- Добавлен `bin\core-probe.ps1`: находит сокет приложения в `%TEMP%`,
+  запускает `KiberportalXCore.exe` вручную на 6 с, снимает exit code и
+  хвосты stdout/stderr, читает Application-журнал за 2 дня и детекты Defender.
+- `Send-SupportReport` при сбое добавляет поле `core_probe`; запуск только
+  если ядро не запущено.
+- `tools\make_kit_zip.ps1`: `core-probe.ps1` в белом списке и в проверке
+  обязательных файлов архива.
+- Опубликован 3.10.25, sha256 `10DFC1AD…8A42`.
+
 ## Этап 3.10.24 (22.11) — probe не попадал в архив
 
 - Отчёты 3.10.23 с тестового ПК: `helper_env=True`, но `helper_probe` пустой.
