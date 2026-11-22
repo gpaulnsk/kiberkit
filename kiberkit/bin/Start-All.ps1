@@ -169,9 +169,21 @@ function Ensure-Service {
         $svc = Get-Service -Name $name -ErrorAction SilentlyContinue
     }
     $envChanged = Ensure-HelperEnv
-    if ($envChanged -and $svc -and $svc.Status -eq 'Running') {
+    $restart = [bool]$envChanged
+    if ($svc -and $svc.Status -eq 'Running' -and -not $restart) {
+        try {
+            $svcPid = (Get-CimInstance Win32_Service -Filter ("Name='" + $name + "'")).ProcessId
+            $proc = Get-Process -Id $svcPid -ErrorAction SilentlyContinue
+            $fileTime = (Get-Item $helper).LastWriteTime
+            if ($proc -and $proc.StartTime -lt $fileTime) {
+                $restart = $true
+                Log 'service binary is newer than process - restart needed'
+            }
+        } catch { Log ('service age check failed: ' + $_.Exception.Message) }
+    }
+    if ($restart -and $svc -and $svc.Status -eq 'Running') {
         Restart-Service -Name $name -Force -ErrorAction SilentlyContinue
-        Log 'service restarted (auth env)'
+        Log 'service restarted (auth env or new binary)'
     }
     if ($svc -and $svc.Status -ne 'Running') {
         & sc.exe start $name | Out-Null
