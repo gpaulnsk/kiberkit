@@ -1,8 +1,8 @@
 # HANDOFF — КИБЕРПОРТАЛ // X
 
 Дата: 21.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`,
-hub `kiberportal/main`). Версия кита: **3.10.25**. Сайт:
-`https://kiberkit.duckdns.org` (отдаёт 3.10.25).
+hub `kiberportal/main`). Версия кита: **3.10.26**. Сайт:
+`https://kiberkit.duckdns.org` (отдаёт 3.10.26).
 
 Это первое, что читать в новой сессии. Журнал — `PROGRESS.md`, план
 автоматизации — `docs\AUTOMATION-PLAN.md`, инструкция клиента —
@@ -12,7 +12,7 @@ hub `kiberportal/main`). Версия кита: **3.10.25**. Сайт:
 
 | Компонент | Состояние |
 |---|---|
-| Кит 3.10.25 | корень чистый: `KiberportalX`, `configs`, `noprofile`, `Start.cmd`, `Diagnostics.cmd`, `update.bat`, `Uninstall.bat`, `README.md`, `bin\` |
+| Кит 3.10.26 | корень чистый: `KiberportalX`, `configs`, `noprofile`, `Start.cmd`, `Diagnostics.cmd`, `update.bat`, `Uninstall.bat`, `README.md`, `bin\` |
 | Сайт | `https://kiberkit.duckdns.org` — 3.10.19, 374 правила, `/latest/`, `/archive/` |
 | Запуск | `Start.cmd` → `bin\Start-All.ps1` (UAC внутри Start-All), копирует профиль в `%APPDATA%`, запускает приложение через explorer; если службы нет — создаёт `sc create` и запускает с правами |
 | Обновление | `update.bat` (UAC): сайт → sha256 → резервная копия → замена (configs сохраняются) → запуск; **не откатывает файлы**, если кит не стартовал |
@@ -97,7 +97,7 @@ CONNECT ничего не делает, `core_running=False`.
 
 ## 3. Следующие шаги (по порядку)
 
-1. **Обновить тестовый ПК до 3.10.25** (`update.bat`): сброс флагов
+1. **Обновить тестовый ПК до 3.10.26** (`update.bat`): сброс флагов
    «VPN уже запущен», перезапуск приложения без туннеля, prefs больше
    не перезаписываются, в автоотчёт добавлен `core_running`.
 2. **Проверить с реальным профилем**: положить `client4` в `configs\`,
@@ -134,7 +134,7 @@ CONNECT ничего не делает, `core_running=False`.
 ```
 python tools\verify_kit.py            -> RESULT: PASS
 python tools\build_profiles.py --verify -> 20 built, 0 problem(s)
-https://kiberkit.duckdns.org/latest.json -> 3.10.25
+https://kiberkit.duckdns.org/latest.json -> 3.10.26
 support endpoint (тест)               -> 200, support-TEST-PC-*.json
 ```
 
