@@ -1,6 +1,7 @@
 # core-probe.ps1 - reproduce a core start and capture why it dies.
-# ASCII only. Runs the core with the newest app socket, waits, prints
-# exit code, stderr/stdout tails, port state, recent crash events, Defender.
+# ASCII only. Runs the core with the app socket, with a bogus path, with no
+# args and from a TEMP copy; prints exit codes, stderr/stdout tails, OS/CPU,
+# system DLL signatures, injection hooks, crash events and Defender.
 
 param(
     [int]$WaitSec = 6,
@@ -17,9 +18,42 @@ try {
     P ('os: ' + $os.Caption + ' build ' + $os.BuildNumber + ' ' + $os.Version)
 } catch { P ('os: query failed ' + $_.Exception.Message) }
 try {
+    $cpu = Get-CimInstance Win32_Processor -ErrorAction Stop | Select-Object -First 1
+    P ('cpu: ' + $cpu.Name.Trim())
+} catch { P ('cpu: query failed ' + $_.Exception.Message) }
+try {
     $av = @(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction Stop | ForEach-Object { $_.displayName })
     P ('av: ' + $(if ($av.Count) { $av -join ', ' } else { 'none reported' }))
 } catch { P ('av: query failed ' + $_.Exception.Message) }
+
+P '-- system dll signatures'
+foreach ($dll in 'ntdll.dll', 'kernel32.dll', 'bcryptprimitives.dll', 'advapi32.dll') {
+    $path = Join-Path $env:SystemRoot ('System32\' + $dll)
+    if (Test-Path $path) {
+        try {
+            $sig = Get-AuthenticodeSignature -FilePath $path -ErrorAction Stop
+            P ('  ' + $dll + ': ' + $sig.Status)
+        } catch { P ('  ' + $dll + ': check failed') }
+    } else { P ('  ' + $dll + ': missing') }
+}
+
+P '-- injection hooks'
+try {
+    $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\KiberportalXCore.exe'
+    if (Test-Path $ifeo) {
+        $props = Get-ItemProperty -Path $ifeo
+        $vals = @($props.PSObject.Properties | Where-Object { $_.Name -notlike 'PS*' } | ForEach-Object { $_.Name + '=' + $_.Value })
+        P ('  ifeo: ' + $(if ($vals.Count) { $vals -join '; ' } else { 'key exists, no values' }))
+    } else { P '  ifeo: none' }
+} catch { P ('  ifeo: query failed ' + $_.Exception.Message) }
+try {
+    $appinit = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows' -Name AppInit_DLLs -ErrorAction SilentlyContinue).AppInit_DLLs
+    P ('  appinit: ' + $(if ($appinit) { $appinit } else { 'empty' }))
+} catch { P '  appinit: query failed' }
+try {
+    $cert = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Name AppCertDlls -ErrorAction SilentlyContinue).AppCertDlls
+    P ('  appcert: ' + $(if ($cert) { ($cert -join '; ') } else { 'empty' }))
+} catch { P '  appcert: query failed' }
 
 $core = Join-Path $PSScriptRoot '..\KiberportalX\KiberportalXCore.exe'
 if (-not (Test-Path $core)) { $core = 'C:\Program Files\KiberportalX\KiberportalXCore.exe' }
@@ -31,56 +65,54 @@ if (-not $sock) {
     $sock = Get-ChildItem $env:TEMP -Filter 'Bettbox*.sock' -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
 }
-if (-not $sock) { P 'no app socket in TEMP' }
-else { P ('socket: ' + $sock.FullName) }
+if ($sock) { P ('socket: ' + $sock.FullName) } else { P 'socket: none in TEMP' }
+P ('core already running: ' + [bool](Get-Process KiberportalXCore -ErrorAction SilentlyContinue))
 
-$running = [bool](Get-Process KiberportalXCore -ErrorAction SilentlyContinue)
-P ('core already running: ' + $running)
-
-if ((-not $running) -and $sock -and (Test-Path $core)) {
-    $err = Join-Path $env:TEMP 'kx-core-probe.err'
-    $outf = Join-Path $env:TEMP 'kx-core-probe.out'
-    Remove-Item $err, $outf -ErrorAction SilentlyContinue
-    $p = Start-Process -FilePath $core -ArgumentList ('"' + $sock.FullName + '"') -PassThru -RedirectStandardError $err -RedirectStandardOutput $outf
-    Start-Sleep -Seconds $WaitSec
-    if ($p.HasExited) { P ('exited: True code: 0x' + ('{0:X8}' -f $p.ExitCode)) }
-    else { P 'exited: False (still running)'; $p.Kill() }
-    Start-Sleep -Milliseconds 500
+function Run-Core([string]$label, [string]$path, [string]$argText, [int]$sec) {
+    if (Get-Process KiberportalXCore -ErrorAction SilentlyContinue) { P ($label + ': skipped, core running'); return }
+    $e = Join-Path $env:TEMP ('kx-' + $label + '.err')
+    $o = Join-Path $env:TEMP ('kx-' + $label + '.out')
+    Remove-Item $e, $o -ErrorAction SilentlyContinue
+    try {
+        if ($argText) {
+            $p = Start-Process -FilePath $path -ArgumentList $argText -PassThru -RedirectStandardError $e -RedirectStandardOutput $o
+        } else {
+            $p = Start-Process -FilePath $path -PassThru -RedirectStandardError $e -RedirectStandardOutput $o
+        }
+    } catch { P ($label + ': start failed ' + $_.Exception.Message); return }
+    Start-Sleep -Seconds $sec
+    if ($p.HasExited) { P ('{0}: exit 0x{1:X8}' -f $label, $p.ExitCode) }
+    else { P ($label + ': still running'); $p.Kill() }
+    foreach ($pair in @(@($e, 'stderr'), @($o, 'stdout'))) {
+        if (Test-Path $pair[0]) {
+            $tail = @(Get-Content $pair[0] -Tail 6 -ErrorAction SilentlyContinue)
+            if ($tail.Count) {
+                P ('-- ' + $label + ' ' + $pair[1])
+                foreach ($l in $tail) { P ('  ' + $l) }
+            }
+        }
+    }
     P ('port7890: ' + [bool](Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue))
-    if (Test-Path $err) {
-        P '-- stderr'
-        Get-Content $err -Tail 30 -ErrorAction SilentlyContinue | ForEach-Object { P ('  ' + $_) }
-    }
-    if (Test-Path $outf) {
-        P '-- stdout'
-        Get-Content $outf -Tail 20 -ErrorAction SilentlyContinue | ForEach-Object { P ('  ' + $_) }
-    }
 }
 
-if ((-not (Get-Process KiberportalXCore -ErrorAction SilentlyContinue)) -and (Test-Path $core)) {
-    $bogus = Join-Path $env:TEMP 'kx-no-such-socket'
-    $err2 = Join-Path $env:TEMP 'kx-core-bogus.err'
-    $out2 = Join-Path $env:TEMP 'kx-core-bogus.out'
-    Remove-Item $err2, $out2 -ErrorAction SilentlyContinue
-    $p2 = Start-Process -FilePath $core -ArgumentList ('"' + $bogus + '"') -PassThru -RedirectStandardError $err2 -RedirectStandardOutput $out2
-    Start-Sleep -Seconds 3
-    if ($p2.HasExited) { P ('bogus arg exited: True code: 0x' + ('{0:X8}' -f $p2.ExitCode)) }
-    else { P 'bogus arg exited: False (still running)'; $p2.Kill() }
-    if (Test-Path $err2) {
-        $t2 = @(Get-Content $err2 -Tail 6 -ErrorAction SilentlyContinue)
-        if ($t2.Count) { P '-- bogus stderr'; foreach ($l in $t2) { P ('  ' + $l) } }
-    }
+if ($sock) { Run-Core 'socket' $core ('"' + $sock.FullName + '"') $WaitSec }
+Run-Core 'bogus' $core ('"' + (Join-Path $env:TEMP 'kx-no-such-socket') + '"') 3
+Run-Core 'noargs' $core '' 3
+$copy = Join-Path $env:TEMP 'kx-core-copy.exe'
+if (Test-Path $core) {
+    Copy-Item $core $copy -Force -ErrorAction SilentlyContinue
+    if (Test-Path $copy) { Run-Core 'copy' $copy ('"' + (Join-Path $env:TEMP 'kx-no-such-socket') + '"') 3 }
 }
 
 P '-- events (2 days)'
 try {
     $ev = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddDays(-2) } -ErrorAction SilentlyContinue |
-        Where-Object { $_.Message -match 'KiberportalX' } | Select-Object -First 5
+        Where-Object { $_.Message -match 'KiberportalX' } | Select-Object -First 3
     if ($ev) {
         foreach ($e in $ev) {
             P ('  {0} id={1} src={2}' -f $e.TimeCreated, $e.Id, $e.ProviderName)
             $msg = ($e.Message -replace '\s+', ' ')
-            if ($msg.Length -gt 700) { $msg = $msg.Substring(0, 700) }
+            if ($msg.Length -gt 500) { $msg = $msg.Substring(0, 500) }
             P ('    ' + $msg)
         }
     } else { P '  none' }
