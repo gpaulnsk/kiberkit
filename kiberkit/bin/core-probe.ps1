@@ -37,6 +37,24 @@ foreach ($dll in 'ntdll.dll', 'kernel32.dll', 'bcryptprimitives.dll', 'advapi32.
     } else { P ('  ' + $dll + ': missing') }
 }
 
+P '-- mitigations'
+$forceAslr = $null
+try {
+    $sys = Get-ProcessMitigation -System -ErrorAction Stop
+    $forceAslr = $sys.Aslr.ForceRelocateImages
+    P ('  system ForceRelocateImages: ' + $forceAslr)
+    P ('  system BottomUp: ' + $sys.Aslr.BottomUp)
+    P ('  system HighEntropy: ' + $sys.Aslr.HighEntropy)
+} catch { P ('  system mitigation query failed: ' + $_.Exception.Message) }
+try {
+    $app = Get-ProcessMitigation -Name 'KiberportalXCore.exe' -ErrorAction Stop
+    P ('  app ForceRelocateImages: ' + $app.Aslr.ForceRelocateImages)
+} catch { P ('  app mitigation query failed') }
+try {
+    $bcd = & bcdedit /enum '{current}' 2>&1 | Select-String -Pattern 'nx|hypervisor|vsmlaunchtype|tscsyncpolicy'
+    if ($bcd) { foreach ($l in $bcd) { P ('  bcd: ' + $l.ToString().Trim()) } }
+} catch { P '  bcdedit failed' }
+
 P '-- injection hooks'
 try {
     $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\KiberportalXCore.exe'
@@ -81,7 +99,12 @@ function Run-Core([string]$label, [string]$path, [string]$argText, [int]$sec) {
         }
     } catch { P ($label + ': start failed ' + $_.Exception.Message); return }
     Start-Sleep -Seconds $sec
-    if ($p.HasExited) { P ('{0}: exit 0x{1:X8}' -f $label, $p.ExitCode) }
+    if ($p.HasExited) {
+        $code = $null
+        try { $p.Refresh(); $code = $p.ExitCode } catch { $code = $null }
+        if ($null -ne $code) { P ('{0}: exit 0x{1:X8}' -f $label, $code) }
+        else { P ($label + ': exited, code unknown') }
+    }
     else { P ($label + ': still running'); $p.Kill() }
     foreach ($pair in @(@($e, 'stderr'), @($o, 'stdout'))) {
         if (Test-Path $pair[0]) {
@@ -102,6 +125,16 @@ $copy = Join-Path $env:TEMP 'kx-core-copy.exe'
 if (Test-Path $core) {
     Copy-Item $core $copy -Force -ErrorAction SilentlyContinue
     if (Test-Path $copy) { Run-Core 'copy' $copy ('"' + (Join-Path $env:TEMP 'kx-no-such-socket') + '"') 3 }
+}
+
+if (("$forceAslr" -eq 'ON') -or ("$forceAslr" -eq 'True') -or ($forceAslr -eq 1)) {
+    if ($sock) {
+        try {
+            Set-ProcessMitigation -Name 'KiberportalXCore.exe' -Disable ForceRelocateImages -ErrorAction Stop
+            P 'applied: ForceRelocateImages disabled for KiberportalXCore.exe'
+            Run-Core 'aslr-off' $core ('"' + $sock.FullName + '"') 5
+        } catch { P ('aslr-off apply failed: ' + $_.Exception.Message) }
+    }
 }
 
 P '-- events (2 days)'

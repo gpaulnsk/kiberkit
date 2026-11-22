@@ -556,6 +556,13 @@ if (-not $up) {
                 Log ('profile copy failed: ' + $_.Exception.Message)
             }
             $svcOk = Ensure-Service
+            try {
+                $sysm = Get-ProcessMitigation -System -ErrorAction Stop
+                if ("$($sysm.Aslr.ForceRelocateImages)" -match '^(ON|True|1)$') {
+                    Set-ProcessMitigation -Name 'KiberportalXCore.exe' -Disable ForceRelocateImages -ErrorAction Stop
+                    Log 'mitigation: force-relocate ASLR disabled for core'
+                }
+            } catch { Log ('mitigation check failed: ' + $_.Exception.Message) }
             if ($svcOk) {
                 Log 'app start: explorer (service running)'
                 Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')
