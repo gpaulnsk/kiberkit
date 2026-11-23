@@ -489,6 +489,17 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.39 (23.11) — лог приложения собирается автоматически
+
+- `bin\app-launch.ps1` + `bin\LaunchApp.vbs`: `Start-All` запускает приложение
+  через этот launcher (explorer → wscript → PowerShell без админа), который
+  стартует exe с перехватом stdout/stderr в `%TEMP%\kx-app-out.log`/`.err`
+  (предыдущий лог уходит в `.1`).
+- `Send-SupportReport` добавляет `app_stdout` (хвост 80 строк),
+  `Send-StartReport` — `app_log_bytes` (проверка, что перехват работает).
+- `App-log.cmd` остаётся ручным запасным вариантом.
+- Опубликован 3.10.39, sha256 `80419FB9…028A`.
+
 ## Этап 3.10.38 (23.11) — логи приложения уходят сами
 
 - `bin\app-log.ps1` + `App-log.cmd`: останавливает приложение, запускает его

@@ -99,6 +99,15 @@ function Send-SupportReport {
             } catch { $coreProbe = 'core probe failed: ' + $_.Exception.Message }
         }
         else { $coreProbe = 'core probe script missing' }
+        $appStdout = ''
+        foreach ($f in @('kx-app-out.log', 'kx-app-err.log')) {
+            $p = Join-Path $env:TEMP $f
+            if (Test-Path $p) {
+                $t = (Get-Content $p -Tail 80 -ErrorAction SilentlyContinue) -join "`n"
+                $appStdout += ('== ' + $f + "`n" + $t + "`n")
+            }
+        }
+        if ($appStdout.Length -gt 12000) { $appStdout = $appStdout.Substring($appStdout.Length - 12000) }
         $payload = [ordered]@{
             schema = 1
             kind = 'support'
@@ -119,6 +128,7 @@ function Send-SupportReport {
             start_log = $tail2
             helper_probe = $probe
             core_probe = $coreProbe
+            app_stdout = $appStdout
         }
         $body = $payload | ConvertTo-Json -Depth 5
         [System.Net.WebRequest]::DefaultWebProxy = $null
@@ -141,6 +151,9 @@ function Send-StartReport {
         $svcProcId = 0
         try { $svcProcId = (Get-CimInstance Win32_Service -Filter "Name='KiberportalXHelperService'").ProcessId } catch {}
         $svcProc = Get-Process -Id $svcProcId -ErrorAction SilentlyContinue
+        $appLogFile = Join-Path $env:TEMP 'kx-app-out.log'
+        $appLogBytes = 0
+        try { if (Test-Path $appLogFile) { $appLogBytes = (Get-Item $appLogFile).Length } } catch {}
         $payload = [ordered]@{
             schema = 1
             kind = 'start'
@@ -156,6 +169,7 @@ function Send-StartReport {
             port7890 = [bool](Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue)
             app_started = if ($appProc) { $appProc.StartTime.ToString('o') } else { '' }
             service_started = if ($svcProc) { $svcProc.StartTime.ToString('o') } else { '' }
+            app_log_bytes = $appLogBytes
         }
         [System.Net.WebRequest]::DefaultWebProxy = $null
         $body = $payload | ConvertTo-Json -Depth 5
@@ -631,7 +645,14 @@ if (-not $up) {
             } catch { Log ('mitigation check failed: ' + $_.Exception.Message) }
             if ($svcOk) { Log 'app start: explorer (service running)' }
             else { Log 'app start: explorer (service missing - the app may ask for UAC once)' }
-            Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')
+            $launcher = Join-Path $PSScriptRoot 'LaunchApp.vbs'
+            if (Test-Path $launcher) {
+                Start-Process -FilePath explorer.exe -ArgumentList ('"' + $launcher + '"')
+                Log 'app start: launcher with app log'
+            }
+            else {
+                Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')
+            }
         }
     }
     for ($i = 0; $i -lt 45; $i++) {
