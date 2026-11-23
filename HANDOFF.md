@@ -1,8 +1,8 @@
 # HANDOFF — КИБЕРПОРТАЛ // X
 
 Дата: 21.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`,
-hub `kiberportal/main`). Версия кита: **3.10.39**. Сайт:
-`https://kiberkit.duckdns.org` (отдаёт 3.10.39).
+hub `kiberportal/main`). Версия кита: **3.10.40**. Сайт:
+`https://kiberkit.duckdns.org` (отдаёт 3.10.40).
 
 Это первое, что читать в новой сессии. Журнал — `PROGRESS.md`, план
 автоматизации — `docs\AUTOMATION-PLAN.md`, инструкция клиента —
@@ -12,7 +12,7 @@ hub `kiberportal/main`). Версия кита: **3.10.39**. Сайт:
 
 | Компонент | Состояние |
 |---|---|
-| Кит 3.10.39 | корень чистый: `KiberportalX`, `configs`, `noprofile`, `Start.cmd`, `Diagnostics.cmd`, `update.bat`, `Uninstall.bat`, `README.md`, `bin\` |
+| Кит 3.10.40 | корень чистый: `KiberportalX`, `configs`, `noprofile`, `Start.cmd`, `Diagnostics.cmd`, `update.bat`, `Uninstall.bat`, `README.md`, `bin\` |
 | Сайт | `https://kiberkit.duckdns.org` — 3.10.19, 374 правила, `/latest/`, `/archive/` |
 | Запуск | `Start.cmd` → `bin\Start-All.ps1` (UAC внутри Start-All), копирует профиль в `%APPDATA%`, запускает приложение через explorer; если службы нет — создаёт `sc create` и запускает с правами |
 | Обновление | `update.bat` (UAC): сайт → sha256 → резервная копия → замена (configs сохраняются) → запуск; **не откатывает файлы**, если кит не стартовал |
@@ -134,7 +134,7 @@ CONNECT ничего не делает, `core_running=False`.
 ```
 python tools\verify_kit.py            -> RESULT: PASS
 python tools\build_profiles.py --verify -> 20 built, 0 problem(s)
-https://kiberkit.duckdns.org/latest.json -> 3.10.39
+https://kiberkit.duckdns.org/latest.json -> 3.10.40
 support endpoint (тест)               -> 200, support-TEST-PC-*.json
 ```
 

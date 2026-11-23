@@ -154,6 +154,15 @@ function Send-StartReport {
         $appLogFile = Join-Path $env:TEMP 'kx-app-out.log'
         $appLogBytes = 0
         try { if (Test-Path $appLogFile) { $appLogBytes = (Get-Item $appLogFile).Length } } catch {}
+        $appStdout = ''
+        foreach ($f in @('kx-app-out.log', 'kx-app-err.log')) {
+            $p = Join-Path $env:TEMP $f
+            if (Test-Path $p) {
+                $t = (Get-Content $p -Tail 80 -ErrorAction SilentlyContinue) -join "`n"
+                $appStdout += ('== ' + $f + "`n" + $t + "`n")
+            }
+        }
+        if ($appStdout.Length -gt 8000) { $appStdout = $appStdout.Substring($appStdout.Length - 8000) }
         $payload = [ordered]@{
             schema = 1
             kind = 'start'
@@ -170,6 +179,7 @@ function Send-StartReport {
             app_started = if ($appProc) { $appProc.StartTime.ToString('o') } else { '' }
             service_started = if ($svcProc) { $svcProc.StartTime.ToString('o') } else { '' }
             app_log_bytes = $appLogBytes
+            app_stdout = $appStdout
         }
         [System.Net.WebRequest]::DefaultWebProxy = $null
         $body = $payload | ConvertTo-Json -Depth 5
