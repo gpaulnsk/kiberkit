@@ -146,3 +146,4 @@ application is running without the tunnel - restarting it||Приложение 
 shortcut_name=Киберкит
 shortcut_desc=Запуск Киберкита
 service ready:||служба готова:
+unpacking...||распаковка...

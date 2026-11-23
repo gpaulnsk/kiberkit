@@ -31,7 +31,7 @@ if (-not $KitDir) {
     if ((Split-Path $PSScriptRoot -Leaf) -eq 'bin') { $KitDir = Split-Path $PSScriptRoot -Parent }
 }
 . (Join-Path $PSScriptRoot 'ru-lib.ps1')
-$ProgressPreference = 'Continue'
+$ProgressPreference = 'SilentlyContinue'
 [System.Net.WebRequest]::DefaultWebProxy = $null
 [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
 function Say($m) { Write-Host (RU $m) }
@@ -148,9 +148,9 @@ function Download-FileWithProgress([string]$Url, [string]$OutFile) {
     $fs = [IO.File]::Create($OutFile)
     $buf = New-Object byte[] 81920
     $done = 0
-    $next = 20
-    $activity = T 'dl_activity' 'Downloading update'
-    $fmt = T 'dl_mb' '{0:N1} / {1:N1} MB'
+    $next = 0
+    $label = T 'dl_activity' 'Downloading update'
+    $barWidth = 24
     try {
         while (($read = $in.Read($buf, 0, $buf.Length)) -gt 0) {
             $fs.Write($buf, 0, $read)
@@ -158,8 +158,11 @@ function Download-FileWithProgress([string]$Url, [string]$OutFile) {
             if ($total -gt 0) {
                 $pct = [int](100 * $done / $total)
                 if ($pct -ge $next) {
-                    Say ($activity + ': ' + ($fmt -f ($done / 1MB), ($total / 1MB)) + ' (' + $pct + '%)')
-                    while ($next -le $pct) { $next += 20 }
+                    $fill = [int]($barWidth * $pct / 100)
+                    $bar = '[' + ('#' * $fill) + ('-' * ($barWidth - $fill)) + ']'
+                    $line = "`r" + $label + ' ' + $bar + (' {0,3}%  {1:N1} / {2:N1} MB' -f $pct, ($done / 1MB), ($total / 1MB))
+                    Write-Host -NoNewline $line -ForegroundColor Cyan
+                    $next = $pct + 4
                 }
             }
         }
@@ -168,6 +171,7 @@ function Download-FileWithProgress([string]$Url, [string]$OutFile) {
         $fs.Close()
         $in.Close()
         $resp.Close()
+        Write-Host ''
     }
 }
 
@@ -200,6 +204,7 @@ if (Test-Path (Join-Path $KitDir 'configs')) {
 Say ("backup: {0}" -f $backup)
 
 try {
+    Say 'unpacking...'
     Expand-Archive -Path $zip -DestinationPath $tmp -Force
     Stop-Kit
     foreach ($item in Get-ChildItem $tmp -Force) {
