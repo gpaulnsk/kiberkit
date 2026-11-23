@@ -122,6 +122,42 @@ function Send-SupportReport {
     } catch { Log ('support report failed: ' + $_.Exception.Message) }
 }
 
+function Send-StartReport {
+    try {
+        $tokenFile = Join-Path $PSScriptRoot 'support-token.txt'
+        if (-not (Test-Path $tokenFile)) { return }
+        $token = (Get-Content $tokenFile -TotalCount 1).Trim()
+        if (-not $token) { return }
+        $exe = Join-Path $KitDir 'KiberportalX\KiberportalX.exe'
+        $portablePath = Join-Path (Split-Path $exe -Parent) 'portable'
+        $portable = [bool](Test-Path $portablePath)
+        $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
+        $appProc = Get-Process KiberportalX -ErrorAction SilentlyContinue | Select-Object -First 1
+        $svcProcId = 0
+        try { $svcProcId = (Get-CimInstance Win32_Service -Filter "Name='KiberportalXHelperService'").ProcessId } catch {}
+        $svcProc = Get-Process -Id $svcProcId -ErrorAction SilentlyContinue
+        $payload = [ordered]@{
+            schema = 1
+            kind = 'start'
+            generated_at = (Get-Date).ToUniversalTime().ToString('o')
+            host = $env:COMPUTERNAME
+            version = $localVersion
+            client = $client
+            degraded = $degraded
+            portable = $portable
+            service = if ($svc) { [string]$svc.Status } else { 'missing' }
+            app_running = [bool]$appProc
+            core_running = [bool](Get-Process KiberportalXCore -ErrorAction SilentlyContinue)
+            port7890 = [bool](Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue)
+            app_started = if ($appProc) { $appProc.StartTime.ToString('o') } else { '' }
+            service_started = if ($svcProc) { $svcProc.StartTime.ToString('o') } else { '' }
+        }
+        [System.Net.WebRequest]::DefaultWebProxy = $null
+        $body = $payload | ConvertTo-Json -Depth 5
+        Invoke-RestMethod -Uri 'https://kiberkit.duckdns.org/api/report' -Method Post -Body $body -ContentType 'application/json' -Headers @{ 'X-Kit-Token' = $token } -TimeoutSec 20 | Out-Null
+    } catch { }
+}
+
 function Show-Fatal($message) {
     if ($Quiet) { return }
     try {
@@ -606,6 +642,11 @@ Say ("route: {0}" -f $route)
 Log ("start client={0} version={1} port7890={2} route={3} degraded={4}" -f $client, $localVersion, $up, $route, $degraded)
 
 if ($up) {
+    $marker = Join-Path $PSScriptRoot ('.started-' + $localVersion)
+    if (-not (Test-Path $marker)) {
+        Send-StartReport
+        try { New-Item -ItemType File -Path $marker -Force | Out-Null } catch {}
+    }
     if ($degraded) {
         Say ("READY (NO PROFILE): kit {0}, WARP only" -f $localVersion)
         Say 'VPS lists (ChatGPT/Gemini) go via WARP and may be limited.'

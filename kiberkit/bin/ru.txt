@@ -142,8 +142,12 @@ p320=service created||служба создана
 p321=support report sent||отчёт о сбое отправлен владельцу
 p322=support report failed: ||не удалось отправить отчёт о сбое: 
 p200=application is already running - waiting for the tunnel (press Connect if needed)||приложение уже запущено — жду туннель (при необходимости нажмите CONNECT)
-application is running without the tunnel - restarting it||Приложение запущено, но туннель не поднят — перезапускаю
 shortcut_name=Киберкит
 shortcut_desc=Запуск Киберкита
-service ready:||служба готова:
-unpacking...||распаковка...
+p400=service ready:||служба готова:
+p401=unpacking...||распаковка...
+rep601=WARP only||только WARP
+p403=application is running without the tunnel - restarting it||Приложение запущено, но туннель не поднят — перезапускаю
+p402=ERROR: configs\ must contain exactly one client folder (found ||ОШИБКА: в configs\ должна быть ровно одна папка клиента (найдено 
+p404=restore FAILED: ||ВОССТАНОВЛЕНИЕ НЕ УДАЛОСЬ: 
+p405=backup kept: ||резервная копия сохранена: 

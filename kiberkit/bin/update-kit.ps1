@@ -171,6 +171,11 @@ function Download-FileWithProgress([string]$Url, [string]$OutFile) {
         $fs.Close()
         $in.Close()
         $resp.Close()
+        if ($total -gt 0) {
+            $bar = '[' + ('#' * $barWidth) + ']'
+            $line = "`r" + $label + ' ' + $bar + (' 100%  {0:N1} / {1:N1} MB' -f ($done / 1MB), ($total / 1MB))
+            Write-Host -NoNewline $line -ForegroundColor Cyan
+        }
         Write-Host ''
     }
 }
