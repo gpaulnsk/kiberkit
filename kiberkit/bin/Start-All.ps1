@@ -37,7 +37,12 @@ if (-not $KitDir) { $KitDir = $PSScriptRoot }
 . (Join-Path $PSScriptRoot 'ru-lib.ps1')
 try { Start-Transcript -Path (Join-Path $PSScriptRoot 'console.log') -Force | Out-Null } catch {}
 
-function Say($m) { if (-not $Quiet) { Write-Host (RU $m) } }
+function Say($m) {
+    if ($Quiet) { return }
+    $t = [string](RU $m)
+    if ($t.Length -gt 0) { $t = $t.Substring(0, 1).ToUpper() + $t.Substring(1) }
+    Write-Host $t
+}
 function Log($m) {
     $m = RU $m
     $line = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $m"

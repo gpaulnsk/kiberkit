@@ -34,7 +34,11 @@ if (-not $KitDir) {
 $ProgressPreference = 'SilentlyContinue'
 [System.Net.WebRequest]::DefaultWebProxy = $null
 [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
-function Say($m) { Write-Host (RU $m) }
+function Say($m) {
+    $t = [string](RU $m)
+    if ($t.Length -gt 0) { $t = $t.Substring(0, 1).ToUpper() + $t.Substring(1) }
+    Write-Host $t
+}
 
 $backupRoot = Join-Path $env:TEMP 'kiberkit-backups'
 New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
