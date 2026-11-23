@@ -137,6 +137,29 @@ function Send-SupportReport {
     } catch { Log ('support report failed: ' + $_.Exception.Message) }
 }
 
+function Enable-ProcAudit {
+    try { & auditpol.exe /set /subcategory:"{0CCE922B-69AE-11D9-BED3-505054503030}" /success:enable | Out-Null } catch {}
+    try { & reg.exe add 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit' /v ProcessCreationIncludeCmdLine_Enabled /t REG_DWORD /d 1 /f | Out-Null } catch {}
+}
+
+function Get-ProcEvents {
+    $out = ''
+    try {
+        $ev = Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4688; StartTime = (Get-Date).AddMinutes(-3) } -ErrorAction SilentlyContinue | Select-Object -First 80
+        $n = 0
+        foreach ($e in $ev) {
+            $m = ($e.Message -replace '\s+', ' ')
+            if (($m -match 'cmd\.exe|schtasks\.exe|powershell\.exe') -and ($m -match 'kiber|Kiber|schtasks')) {
+                if ($m.Length -gt 600) { $m = $m.Substring(0, 600) }
+                $out += ('{0} {1}' -f $e.TimeCreated, $m) + "`n"
+                $n++
+                if ($n -ge 8) { break }
+            }
+        }
+    } catch {}
+    return $out
+}
+
 function Send-StartReport {
     try {
         $tokenFile = Join-Path $PSScriptRoot 'support-token.txt'
@@ -185,6 +208,7 @@ function Send-StartReport {
             app_log_bytes = $appLogBytes
             app_stdout = $appStdout
             tasks = $tasks
+            proc_events = Get-ProcEvents
         }
         [System.Net.WebRequest]::DefaultWebProxy = $null
         $body = $payload | ConvertTo-Json -Depth 5
@@ -671,6 +695,7 @@ if (-not $up) {
             if ($svcOk) { Log 'app start: explorer (service running)' }
             else { Log 'app start: explorer (service missing - the app may ask for UAC once)' }
             $launcher = Join-Path $PSScriptRoot 'LaunchApp.vbs'
+            Enable-ProcAudit
             if (Test-Path $launcher) {
                 Start-Process -FilePath explorer.exe -ArgumentList ('"' + $launcher + '"')
                 Log 'app start: launcher with app log'
@@ -695,6 +720,7 @@ Log ("start client={0} version={1} port7890={2} route={3} degraded={4}" -f $clie
 if ($up) {
     $marker = Join-Path $PSScriptRoot ('.started-' + $localVersion)
     if (-not (Test-Path $marker)) {
+        Start-Sleep -Seconds 30
         Send-StartReport
         try { New-Item -ItemType File -Path $marker -Force | Out-Null } catch {}
     }
