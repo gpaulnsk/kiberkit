@@ -33,11 +33,11 @@ if (-not (Test-Path (Join-Path $np 'profiles'))) { throw "noprofile not built: r
 Copy-Item $np -Destination $base -Recurse
 $bin = Join-Path $base 'bin'
 New-Item -ItemType Directory -Path $bin -Force | Out-Null
-foreach ($f in 'Start-All.ps1', 'Start.bat', 'unpack-profile.ps1', 'update-kit.ps1', 'uninstall.ps1', 'analyzer.ps1', 'tg-proxy.ps1', 'helper-probe.ps1', 'core-probe.ps1', 'autostart-ask.txt', 'noprofile-warning.txt', 'Install-Autostart.bat', 'uninstall-ru.txt', 'ru.txt', 'ru-lib.ps1', 'msg.ps1', 'support-token.txt') {
+foreach ($f in 'Start-All.ps1', 'Start.bat', 'unpack-profile.ps1', 'update-kit.ps1', 'uninstall.ps1', 'analyzer.ps1', 'tg-proxy.ps1', 'helper-probe.ps1', 'core-probe.ps1', 'app-log.ps1', 'autostart-ask.txt', 'noprofile-warning.txt', 'Install-Autostart.bat', 'uninstall-ru.txt', 'ru.txt', 'ru-lib.ps1', 'msg.ps1', 'support-token.txt') {
     $src = Join-Path (Join-Path $kit 'bin') $f
     if (Test-Path $src) { Copy-Item $src -Destination $bin }
 }
-foreach ($f in 'Start.cmd', 'Diagnostics.cmd', 'update.bat', 'Uninstall.bat', 'README.md') {
+foreach ($f in 'Start.cmd', 'Diagnostics.cmd', 'update.bat', 'Uninstall.bat', 'App-log.cmd', 'README.md') {
     $src = Join-Path $kit $f
     if (Test-Path $src) { Copy-Item $src -Destination $base }
 }
@@ -63,7 +63,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $za = [IO.Compression.ZipFile]::OpenRead($zip)
 $names = @($za.Entries | ForEach-Object { $_.FullName -replace '\\', '/' })
 $za.Dispose()
-foreach ($req in 'bin/Start-All.ps1', 'bin/helper-probe.ps1', 'bin/core-probe.ps1', 'bin/ru.txt', 'Start.cmd', 'Diagnostics.cmd', 'update.bat') {
+foreach ($req in 'bin/Start-All.ps1', 'bin/helper-probe.ps1', 'bin/core-probe.ps1', 'bin/app-log.ps1', 'bin/ru.txt', 'Start.cmd', 'Diagnostics.cmd', 'App-log.cmd', 'update.bat') {
     if ($names -notcontains $req) { throw ("archive missing " + $req) }
 }
 Remove-Item $stage -Recurse -Force
