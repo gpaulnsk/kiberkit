@@ -1,114 +1,114 @@
 {
     "schema":  1,
-    "version":  "3.10.32",
+    "version":  "3.10.33",
     "rules":  375,
     "rules_sha256":  "118D2481080935A60189E4D6A20C72BC06246CC196830A810FB3444609CD527C",
-    "published_at":  "2026-11-23T04:50:36.9710918Z",
+    "published_at":  "2026-11-23T05:18:36.6604771Z",
     "guide":  "https://kiberkit.duckdns.org/guide.md",
     "kit":  {
-                "url":  "https://kiberkit.duckdns.org/latest/kiberkit-3.10.32.zip",
-                "file":  "kiberkit-3.10.32.zip",
-                "sha256":  "E883D1370A0090DF0B0F8074535A0FCF8B9CF6B7E9755358C444AF9D38F0068D",
+                "url":  "https://kiberkit.duckdns.org/latest/kiberkit-3.10.33.zip",
+                "file":  "kiberkit-3.10.33.zip",
+                "sha256":  "489B760B1E8D48CFC830291EC422CB9CD71DD057114BD01E3FA0426A96C13C19",
                 "size":  77740092
             },
     "profiles":  {
                      "client10":  {
-                                      "sha256":  "41228C3320B72221904353C54A53B67B866A345CE8A811A5DA178B2D3261BD31",
+                                      "sha256":  "902D337BE30C115FDA541568C926EBDD65CF980D1400D65927BE0156838A7475",
                                       "size":  252632,
                                       "delivery":  "private"
                                   },
                      "client11":  {
-                                      "sha256":  "B608A345B88FEA7E7A8207DECF89B8FC797BD192D71A89B888B3533B9AD45F8C",
+                                      "sha256":  "D1A1D4E567F1E1240B7FA98A9D473416C50879E3772C939ACB3D24FCED682224",
                                       "size":  252632,
                                       "delivery":  "private"
                                   },
                      "client12":  {
-                                      "sha256":  "669B08789D807D0CADE86726859C548E6D87F7BFD39A53A95A34158BE9559BCF",
+                                      "sha256":  "D2AFE7BCD3B5ED0D0D91C0642F939095A873477AD0C01B7089C0FC89EBF25668",
                                       "size":  252633,
                                       "delivery":  "private"
                                   },
                      "client13":  {
-                                      "sha256":  "11959DC883824FB9CB2CBF1B24C3D0421375F8FE966DAF7617B74F514A55AFFB",
+                                      "sha256":  "1FF7A9933919CCCE3E2227DFED43865BF609EBCB538F200A22B3E52207C6A54F",
                                       "size":  252632,
                                       "delivery":  "private"
                                   },
                      "client14":  {
-                                      "sha256":  "C0FE8EE261347D4DC7A1FC9A8E8F5E612055BF7D85BBE431BE7FE46BB92F91A3",
+                                      "sha256":  "F46503E52D1B5B57B399D23F183D5DE031BC7EE3B1D61CE68B6F4225D7D70B98",
                                       "size":  252631,
                                       "delivery":  "private"
                                   },
                      "client15":  {
-                                      "sha256":  "F582FD41E5A223B798BFAFF4397DB412C12092FFFA33BB8160E5A3C92633CDA4",
+                                      "sha256":  "BD981F5A2DCCE094863CEF2719F52B57BB00950B6ED204134190018DE62ABC84",
                                       "size":  252630,
                                       "delivery":  "private"
                                   },
                      "client16":  {
-                                      "sha256":  "1C53B7138A672EBDC0DF1AE34E68263DBA758009FE790BF1AC03209C761C7619",
+                                      "sha256":  "ED91287BD27B5BAEE8BCE0E3636AB4B8A357FB62916264FD68E0D980671D8503",
                                       "size":  252631,
                                       "delivery":  "private"
                                   },
                      "client17":  {
-                                      "sha256":  "2BDAFCB554CBD1383F7BC83F23E55EAF5907342861722867B1AC8B36D6E7BEAF",
+                                      "sha256":  "E11A88FDC772E7BBC9C24F2888611604571152BC87AE0E158B6A981E4AE0DA8F",
                                       "size":  252634,
                                       "delivery":  "private"
                                   },
                      "client18":  {
-                                      "sha256":  "DE42812D76BD976ABCB81EF665B3016B8D2D327E9E4A43C11D675CCE6F8A1361",
+                                      "sha256":  "79B4063F2985286E9A91F215C7471407D089AF12168ADB898F594B754A3CB20F",
                                       "size":  252632,
                                       "delivery":  "private"
                                   },
                      "client19":  {
-                                      "sha256":  "1A474E1DA06DF759D97E1DA0BB297BF4562FAA70219448E43B34E942FCEAB877",
+                                      "sha256":  "92958299061A3C4DE2F66911BC0CCC0C7469C2282F716DD92053AE5C4EE1463C",
                                       "size":  252635,
                                       "delivery":  "private"
                                   },
                      "client20":  {
-                                      "sha256":  "4B3F2D20CCC3132D857D42F8D1715B3232D9EDDA1730373B5B986222FC176552",
+                                      "sha256":  "E16DD8293C2190E435E689B205E709639ECAF70FBD159363D79C7F7C81CFA6E4",
                                       "size":  252632,
                                       "delivery":  "private"
                                   },
                      "client21":  {
-                                      "sha256":  "3480904F8DE8FD01CA370B72FB9748F5EF5B2EBD7D2D8272547F17C6CC887798",
+                                      "sha256":  "D7E9D184632D44420A63F9E142AA681CED03375BC632E3CA796150EB96E56FBC",
                                       "size":  252634,
                                       "delivery":  "private"
                                   },
                      "client22":  {
-                                      "sha256":  "8311289C51F437CDEB2B9C549E649809EAE746AF76CAE2DDB0C33FB4D24E50F4",
+                                      "sha256":  "324F6C519720FEF8B06BE1A9A846D78D27199A3BA4652E0F326055CBD7C0D971",
                                       "size":  252632,
                                       "delivery":  "private"
                                   },
                      "client3":  {
-                                     "sha256":  "4282043B4A3AB64080B94D72D28362D5B47A96926A600C92425F0D9586B29D6E",
+                                     "sha256":  "8D508F8BAB55E341C22D9AE85CE2BE7C10524F90FEA67FC5F8110E519CAD26EC",
                                      "size":  252503,
                                      "delivery":  "private"
                                  },
                      "client4":  {
-                                     "sha256":  "CFF7884BC424BA543C7C929CA530171CC98E5953458CE0198FC3D5B550D4C2CD",
+                                     "sha256":  "61F16D20671C08691E7A93CE4F4FC9E09727C6938EE33EBCBB21D95C00C7D19E",
                                      "size":  252505,
                                      "delivery":  "private"
                                  },
                      "client5":  {
-                                     "sha256":  "D372B18A9E4A8AE118529167592A9AAC8470C16D4454256F6CD588D0F0B19413",
+                                     "sha256":  "CEAB1B7345A273FB16B9BC30ED02DC54FD795248E30550051233948688304BE4",
                                      "size":  252506,
                                      "delivery":  "private"
                                  },
                      "client6":  {
-                                     "sha256":  "F60F913FBC9512E9A546D7BE9468DA5060143F35B20E7AF52E9E0B64AAA87FA9",
+                                     "sha256":  "5ABECEE02D4606739832ED882D4589B41D5F40533ED347A7147B2A8EB1455AB9",
                                      "size":  252505,
                                      "delivery":  "private"
                                  },
                      "client7":  {
-                                     "sha256":  "C3B4C31785DD3DE68E932FA5016BEAAAAFB9E732E8ED9D70C737932E3A16B05F",
+                                     "sha256":  "26816CE474AC1508BA53A1711A51D6B9BB1A3814F6B56DE7278B79DBC20A9D0E",
                                      "size":  252507,
                                      "delivery":  "private"
                                  },
                      "client8":  {
-                                     "sha256":  "0186027E6F82A5F0839F9FB0C6F476D2B1D0F57ADA2A06E7981FD24295AC17E7",
+                                     "sha256":  "83230F97895A8A5312C7BECB0799F2855CFCA3F588D859424A3529E8B10962B8",
                                      "size":  252506,
                                      "delivery":  "private"
                                  },
                      "client9":  {
-                                     "sha256":  "F86B8C5294B8E4E5E0E086D0DF859349849E5D186A597D0CD2F33ACBB50B4C74",
+                                     "sha256":  "6FBB8E9215115FFDBD1E345DAAD0AD0E3FBFF4248099E0DFAF106257A02790BF",
                                      "size":  252504,
                                      "delivery":  "private"
                                  }
