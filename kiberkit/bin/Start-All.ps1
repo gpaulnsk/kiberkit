@@ -115,6 +115,7 @@ function Send-SupportReport {
             core_probe = $coreProbe
         }
         $body = $payload | ConvertTo-Json -Depth 5
+        [System.Net.WebRequest]::DefaultWebProxy = $null
         Invoke-RestMethod -Uri 'https://kiberkit.duckdns.org/api/report' -Method Post -Body $body -ContentType 'application/json' -Headers @{ 'X-Kit-Token' = $token } -TimeoutSec 30 | Out-Null
         Log 'support report sent'
     } catch { Log ('support report failed: ' + $_.Exception.Message) }

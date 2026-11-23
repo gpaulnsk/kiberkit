@@ -156,6 +156,7 @@ if ($Send -and $Server -and $Token) {
     else {
         try {
             $body = Get-Content $path -Raw
+            [System.Net.WebRequest]::DefaultWebProxy = $null
             Invoke-RestMethod -Uri ($Server.TrimEnd('/') + '/api/report') -Method Post -Body $body `
                 -ContentType 'application/json' -Headers @{ 'X-Kit-Token' = $Token } -TimeoutSec 30 | Out-Null
             Write-Host (RU 'report sent')

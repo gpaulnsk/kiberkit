@@ -32,6 +32,8 @@ if (-not $KitDir) {
 }
 . (Join-Path $PSScriptRoot 'ru-lib.ps1')
 $ProgressPreference = 'Continue'
+[System.Net.WebRequest]::DefaultWebProxy = $null
+[System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
 function Say($m) { Write-Host (RU $m) }
 
 $backupRoot = Join-Path $env:TEMP 'kiberkit-backups'
@@ -137,6 +139,7 @@ if ($Check) {
 
 function Download-FileWithProgress([string]$Url, [string]$OutFile) {
     $req = [System.Net.HttpWebRequest]::Create($Url)
+    $req.Proxy = $null
     $req.Timeout = 60000
     $req.ReadWriteTimeout = 60000
     $resp = $req.GetResponse()
