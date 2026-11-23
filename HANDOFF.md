@@ -1,8 +1,8 @@
 # HANDOFF — КИБЕРПОРТАЛ // X
 
 Дата: 21.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git, ветка `main`,
-hub `kiberportal/main`). Версия кита: **3.10.30**. Сайт:
-`https://kiberkit.duckdns.org` (отдаёт 3.10.30).
+hub `kiberportal/main`). Версия кита: **3.10.31**. Сайт:
+`https://kiberkit.duckdns.org` (отдаёт 3.10.31).
 
 Это первое, что читать в новой сессии. Журнал — `PROGRESS.md`, план
 автоматизации — `docs\AUTOMATION-PLAN.md`, инструкция клиента —
@@ -12,7 +12,7 @@ hub `kiberportal/main`). Версия кита: **3.10.30**. Сайт:
 
 | Компонент | Состояние |
 |---|---|
-| Кит 3.10.30 | корень чистый: `KiberportalX`, `configs`, `noprofile`, `Start.cmd`, `Diagnostics.cmd`, `update.bat`, `Uninstall.bat`, `README.md`, `bin\` |
+| Кит 3.10.31 | корень чистый: `KiberportalX`, `configs`, `noprofile`, `Start.cmd`, `Diagnostics.cmd`, `update.bat`, `Uninstall.bat`, `README.md`, `bin\` |
 | Сайт | `https://kiberkit.duckdns.org` — 3.10.19, 374 правила, `/latest/`, `/archive/` |
 | Запуск | `Start.cmd` → `bin\Start-All.ps1` (UAC внутри Start-All), копирует профиль в `%APPDATA%`, запускает приложение через explorer; если службы нет — создаёт `sc create` и запускает с правами |
 | Обновление | `update.bat` (UAC): сайт → sha256 → резервная копия → замена (configs сохраняются) → запуск; **не откатывает файлы**, если кит не стартовал |
@@ -134,7 +134,7 @@ CONNECT ничего не делает, `core_running=False`.
 ```
 python tools\verify_kit.py            -> RESULT: PASS
 python tools\build_profiles.py --verify -> 20 built, 0 problem(s)
-https://kiberkit.duckdns.org/latest.json -> 3.10.30
+https://kiberkit.duckdns.org/latest.json -> 3.10.31
 support endpoint (тест)               -> 200, support-TEST-PC-*.json
 ```
 
@@ -191,10 +191,10 @@ python tools\clients.py share --slot N --ttl 7d --downloads 3 --apply
 - Через кит: `www.youtube.com` = 200, `opencode.ai`/`dzen.ru`/`ya.ru`/`vk.com`/
   `telegram.org`/`github.com` = 200. На рабочей машине страница видео YouTube
   через кит = 200 (1,5 МБ), превью = 200.
-- Не закрыто: **Chrome на тестовом ПК не открывает YouTube** при рабочем
-  прокси. Проверить системный прокси в Chrome, расширения/VPN, инкогнито,
-  Edge и текст ошибки `ERR_*`. Если WARP душит видео у её провайдера —
-  поставить client4 и перевести YouTube/`googlevideo.com` на VPS.
+- Chrome/YouTube: **решено 23.11** — в браузере стоял бесплатный неработающий
+  VPN; после удаления кит грузит YouTube через WARP нормально.
+- 3.10.31: обновление больше не запускает приложение само — запуск делает
+  один `Start-All` после проверки службы; UAC теперь один.
 - Бинарники `kiberkit\KiberportalX` (ядро v1 + патченный helper) в git не
   хранятся; актуальная пара — в опубликованном архиве 3.10.30.
 

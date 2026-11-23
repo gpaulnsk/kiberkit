@@ -145,3 +145,4 @@ p200=application is already running - waiting for the tunnel (press Connect if n
 application is running without the tunnel - restarting it||Приложение запущено, но туннель не поднят — перезапускаю
 shortcut_name=Киберкит
 shortcut_desc=Запуск Киберкита
+service ready:||служба готова:

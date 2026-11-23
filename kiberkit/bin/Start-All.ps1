@@ -575,14 +575,9 @@ if (-not $up) {
                     Log 'mitigation: force-relocate ASLR disabled for core'
                 }
             } catch { Log ('mitigation check failed: ' + $_.Exception.Message) }
-            if ($svcOk) {
-                Log 'app start: explorer (service running)'
-                Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')
-            }
-            else {
-                Log 'app start: elevated (service missing or stopped)'
-                Start-Process -FilePath $exe -Verb RunAs
-            }
+            if ($svcOk) { Log 'app start: explorer (service running)' }
+            else { Log 'app start: explorer (service missing - the app may ask for UAC once)' }
+            Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')
         }
     }
     for ($i = 0; $i -lt 45; $i++) {

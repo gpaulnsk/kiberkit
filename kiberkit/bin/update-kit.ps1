@@ -77,6 +77,7 @@ function Ensure-Service {
 }
 
 function Start-Kit {
+    param([bool]$Launch = $true)
     $exe = Join-Path $KitDir 'KiberportalX\KiberportalX.exe'
     if (-not (Test-Path $exe)) { throw "KiberportalX.exe not found in $KitDir" }
     $cfg = @(Get-ChildItem (Join-Path $KitDir 'configs') -Directory -ErrorAction SilentlyContinue |
@@ -92,12 +93,8 @@ function Start-Kit {
     New-Item -ItemType Directory -Path $app2 -Force | Out-Null
     Copy-Item (Join-Path $src 'shared_preferences.json') $app2 -Force
     $svcOk = Ensure-Service
-    if ($svcOk) {
-        Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')
-    }
-    else {
-        Start-Process -FilePath $exe -Verb RunAs
-    }
+    if (-not $Launch) { return $svcOk }
+    Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')
     for ($i = 0; $i -lt 45; $i++) {
         if (Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue) { return $true }
         Start-Sleep -Seconds 2
@@ -216,13 +213,8 @@ try {
     # configs are kept as-is; only the instruction file may come from the archive
     Say ("updated to {0}" -f (Get-LocalVersion))
 
-    $ok = Start-Kit
-    Say ("kit started: {0}" -f $ok)
-    if (-not $ok) {
-        Say 'kit did not start (port 7890) - files are updated; start it manually'
-        exit 0
-    }
-    Say 'UPDATE OK'
+    $ok = Start-Kit -Launch:$false
+    Say ("service ready: {0}" -f $ok)
     exit 0
 }
 catch {
