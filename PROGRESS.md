@@ -489,6 +489,18 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.43 (23.11) — applog сам собирает окружение
+
+- applog 3.10.42 снова показал `windows runas ... resultCode:42` даже без
+  автозапуска.
+- `bin\diag-env.ps1`: задачи планировщика (`kiber/portal`), System-события
+  7045/7036, журнал TaskScheduler Operational, времена старта службы и
+  приложения.
+- `App-log.cmd` и автоматический applog отправляют поля `tasks`,
+  `sys_events`, `ts_events`, `svc_started`, `app_started` — виновника
+  `runas` видно без чтения UAC.
+- Опубликован 3.10.43, sha256 `EC33560A…4D02`.
+
 ## 23.11 — лимит отчётов поднят до 30/час
 
 - applog 3.10.42 получил `429`: за час было 5 отчётов (start/applog на версию
