@@ -489,6 +489,20 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.35 (23.11) — portable-режим через junction, без службы и UAC
+
+- Второй UAC давало приложение: при старте ядра оно вызывает `registerService`
+  (проверка службы), и если ping не совпал — поднимает cmd с UAC. Патч хеша
+  в `app.so` не помог.
+- Решение: кит переводит приложение в **portable-режим** — рядом с exe
+  создаётся junction `portable` → `%APPDATA%\KiberportalX`. Приложение
+  считает себя portable, `usesHelper=false`, запускает ядро само; служба
+  и `registerService` не участвуют. Данные остаются в `%APPDATA%`.
+- Prefs для portable кладутся в `%APPDATA%\KiberportalX\shared_preferences.json`.
+- Uninstaller сначала удаляет junction (`rmdir`), потом папку кита — иначе
+  `Remove-Item -Recurse` мог зайти в цель.
+- Опубликован 3.10.35, sha256 `8F2BFA35…B9D1`.
+
 ## Этап 3.10.34 (23.11) — UAC от приложения и полоска прогресса
 
 - Причина оставшихся UAC: в `data/app.so` приложения **вшит** хеш

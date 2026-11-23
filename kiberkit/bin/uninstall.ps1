@@ -336,6 +336,16 @@ if ($hasUnins) {
         Log ("official uninstaller exit code: {0}" -f $p.ExitCode)
     } catch { Log "ERROR: $($_.Exception.Message)"; $fail = 1 }
 }
+$pj = Join-Path $InstallRoot 'KiberportalX\portable'
+if (Test-Path $pj) {
+    try {
+        $it = Get-Item $pj -Force -ErrorAction Stop
+        if ($it.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            & cmd.exe /c rmdir "$pj" | Out-Null
+            Log 'removed portable junction'
+        }
+    } catch {}
+}
 if ((Test-Path $InstallRoot) -and ($hasUnins -or $hasInst)) {
     try { Remove-Item $InstallRoot -Recurse -Force -ErrorAction Stop; Log "removed: $InstallRoot" }
     catch { Log "ERROR removing ${InstallRoot}: $($_.Exception.Message)"; $fail = 1 }

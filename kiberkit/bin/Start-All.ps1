@@ -66,7 +66,8 @@ function Send-SupportReport {
             }
         }
         $prefsInfo = ''
-        $prefsFile = Join-Path $env:APPDATA 'kiberportal\KiberportalX\shared_preferences.json'
+        $prefsFile = Join-Path $env:APPDATA 'KiberportalX\shared_preferences.json'
+        if (-not (Test-Path $prefsFile)) { $prefsFile = Join-Path $env:APPDATA 'kiberportal\KiberportalX\shared_preferences.json' }
         if (Test-Path $prefsFile) {
             try {
                 $j = Get-Content $prefsFile -Raw | ConvertFrom-Json
@@ -563,6 +564,17 @@ if (-not $up) {
                         [IO.File]::WriteAllText($prefsDst, $ptxt, (New-Object Text.UTF8Encoding($false)))
                         Log 'prefs: runtime flags reset'
                     } catch { Log ('prefs reset failed: ' + $_.Exception.Message) }
+                }
+                $appDir = Split-Path -Parent $exe
+                $portable = Join-Path $appDir 'portable'
+                if (-not (Test-Path $portable)) {
+                    & cmd.exe /c ('mklink /J "' + $portable + '" "' + $app1 + '"') | Out-Null
+                    Log 'portable junction created'
+                }
+                $prefsPortable = Join-Path $app1 'shared_preferences.json'
+                if (-not (Test-Path $prefsPortable)) {
+                    Copy-Item $prefsDst $prefsPortable -Force -ErrorAction SilentlyContinue
+                    Log 'portable prefs installed'
                 }
                 Log 'profile copied to APPDATA'
             } catch {
