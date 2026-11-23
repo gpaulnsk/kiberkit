@@ -163,6 +163,10 @@ function Send-StartReport {
             }
         }
         if ($appStdout.Length -gt 8000) { $appStdout = $appStdout.Substring($appStdout.Length - 8000) }
+        $tasks = ''
+        try {
+            $tasks = (@(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -match 'kiber|portal' } | ForEach-Object { $_.TaskName }) -join ',')
+        } catch {}
         $payload = [ordered]@{
             schema = 1
             kind = 'start'
@@ -180,6 +184,7 @@ function Send-StartReport {
             service_started = if ($svcProc) { $svcProc.StartTime.ToString('o') } else { '' }
             app_log_bytes = $appLogBytes
             app_stdout = $appStdout
+            tasks = $tasks
         }
         [System.Net.WebRequest]::DefaultWebProxy = $null
         $body = $payload | ConvertTo-Json -Depth 5
@@ -626,6 +631,7 @@ if (-not $up) {
                         $ptxt = [IO.File]::ReadAllText($prefsDst, [Text.Encoding]::UTF8)
                         $ptxt = [regex]::Replace($ptxt, '"flutter\.is_vpn_running"\s*:\s*true', '"flutter.is_vpn_running":false')
                         $ptxt = [regex]::Replace($ptxt, '"flutter\.is_tun_running"\s*:\s*true', '"flutter.is_tun_running":false')
+                        $ptxt = [regex]::Replace($ptxt, '"flutter\.autoLaunch"\s*:\s*true', '"flutter.autoLaunch":false')
                         [IO.File]::WriteAllText($prefsDst, $ptxt, (New-Object Text.UTF8Encoding($false)))
                         Log 'prefs: runtime flags reset'
                     } catch { Log ('prefs reset failed: ' + $_.Exception.Message) }
@@ -640,6 +646,15 @@ if (-not $up) {
                 if (-not (Test-Path $prefsPortable)) {
                     Copy-Item $prefsDst $prefsPortable -Force -ErrorAction SilentlyContinue
                     Log 'portable prefs installed'
+                }
+                if (Test-Path $prefsPortable) {
+                    try {
+                        $ptxt2 = [IO.File]::ReadAllText($prefsPortable, [Text.Encoding]::UTF8)
+                        $ptxt2 = [regex]::Replace($ptxt2, '"flutter\.autoLaunch"\s*:\s*true', '"flutter.autoLaunch":false')
+                        $ptxt2 = [regex]::Replace($ptxt2, '"flutter\.is_vpn_running"\s*:\s*true', '"flutter.is_vpn_running":false')
+                        [IO.File]::WriteAllText($prefsPortable, $ptxt2, (New-Object Text.UTF8Encoding($false)))
+                        Log 'portable prefs sanitized'
+                    } catch { Log ('portable prefs patch failed: ' + $_.Exception.Message) }
                 }
                 Log 'profile copied to APPDATA'
             } catch {

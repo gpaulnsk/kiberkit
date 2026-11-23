@@ -489,6 +489,19 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.42 (23.11) — автозапуск приложения отключён, задачи в отчёте
+
+- Лог 3.10.41: `windows runas ... resultCode:42` примерно через 20 с после
+  старта, при этом служба **не** перезапускалась (`service_started` раньше
+  `app_started`). Значит runas не про службу, а про задачу автозапуска
+  приложения (`schtasks`): в prefs стоял `flutter.autoLaunch=true`.
+- В 21 prefs-файле выключен `flutter.autoLaunch` — автозапуск делает кит
+  своим ярлыком, приложению задача не нужна.
+- `Start-All` чистит `autoLaunch` и в живых prefs (включая portable-копию).
+- Стартовый отчёт получил поле `tasks` — задачи планировщика с `kiber/portal`.
+- Пересобраны dist-профили (`package_client_profiles.ps1`), `verify_kit` PASS;
+  опубликован 3.10.42, sha256 `4920B600…A27B2`.
+
 ## Этап 3.10.41 (23.11) — автоматический лог через 25 с после старта
 
 - Стартовый отчёт 3.10.40 показал `[HelperAuth] Successfully synced auth key
