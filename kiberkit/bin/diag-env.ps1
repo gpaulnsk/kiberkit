@@ -11,7 +11,7 @@ function Get-EnvDiag {
     }
     try {
         $r.tasks = (@(Get-ScheduledTask -ErrorAction SilentlyContinue |
-                Where-Object { $_.TaskName -match 'kiber|portal' } |
+                Where-Object { $_.TaskName -match 'kiber|portal|\p{IsCyrillic}' } |
                 ForEach-Object { $_.TaskName }) -join ',')
     } catch {}
     try {
