@@ -1,9 +1,10 @@
 # lease.ps1 - claim this client profile on the server, so a second machine
 # with the same profile gets a warning instead of silently stealing the slot.
-# ASCII only. Exit 0 = free/claimed, 2 = in use by another computer.
+# ASCII only. Exit 0 = free/claimed, 2 = in use by another computer,
+# 3 = revoked/unknown token. -Release frees the lease (same machine only).
 # Override: create bin\allow-shared.txt (owner only).
 
-param([switch]$Quiet)
+param([switch]$Quiet, [switch]$Release)
 
 $ErrorActionPreference = 'Continue'
 $bin = $PSScriptRoot
@@ -47,18 +48,23 @@ $version = ''
 $vf = Join-Path $root 'VERSION'
 if (Test-Path $vf) { $version = (Get-Content $vf -TotalCount 1).Trim() }
 
-$url = 'https://kiberkit.duckdns.org/api/lease?client=' + [uri]::EscapeDataString($client) +
+$action = 'lease'
+if ($Release) { $action = 'lease/release' }
+$url = 'https://kiberkit.duckdns.org/api/' + $action +
+    '?client=' + [uri]::EscapeDataString($client) +
     '&machine=' + [uri]::EscapeDataString($machineId) +
     '&host=' + [uri]::EscapeDataString($env:COMPUTERNAME) +
     '&version=' + [uri]::EscapeDataString($version)
 
 [System.Net.WebRequest]::DefaultWebProxy = $null
 try {
-    $resp = Invoke-WebRequest -Uri $url -Method Post -Headers @{ 'X-Kit-Token' = $token } -TimeoutSec 15 -UseBasicParsing
+    Invoke-WebRequest -Uri $url -Method Post -Headers @{ 'X-Kit-Token' = $token } -TimeoutSec 15 -UseBasicParsing | Out-Null
     exit 0
 } catch {
     $r = $_.Exception.Response
-    if ($r -and [int]$r.StatusCode -eq 409) {
+    $code = 0
+    if ($r) { try { $code = [int]$r.StatusCode } catch {} }
+    if ($code -eq 409 -and -not $Release) {
         $who = '?'
         try {
             $sr = New-Object IO.StreamReader($r.GetResponseStream())
@@ -67,6 +73,10 @@ try {
         } catch {}
         if (-not $Quiet) { Write-Output ('IN_USE:' + $who) }
         exit 2
+    }
+    if (($code -eq 401 -or $code -eq 403) -and -not $Release) {
+        if (-not $Quiet) { Write-Output 'REVOKED' }
+        exit 3
     }
     exit 0
 }

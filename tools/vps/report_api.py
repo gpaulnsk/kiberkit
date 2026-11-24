@@ -159,6 +159,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.split("?", 1)[0] == "/api/lease":
             self._lease()
             return
+        if self.path.split("?", 1)[0] == "/api/lease/release":
+            self._lease_release()
+            return
         if self.path != "/api/report":
             self._json(404, {"error": "not found"})
             return
@@ -261,6 +264,31 @@ class Handler(BaseHTTPRequestHandler):
 
         self._json(200, {"url": "/p/%s/%s" % (token, item.get("file"))})
 
+
+    def _lease_release(self) -> None:
+        token = (self.headers.get("X-Kit-Token") or "").strip()
+        tokens = load_tokens()
+        client = next((c for c, t in tokens.items() if t == token), None)
+        is_support = bool(token) and hmac.compare_digest(token, support_token() or "\x00")
+        if not token or (client is None and not is_support):
+            self._json(401, {"error": "unknown token"})
+            return
+        from urllib.parse import urlparse, parse_qs
+        q = parse_qs(urlparse(self.path).query)
+        client = str((q.get("client") or [""])[0] or client or "").strip()
+        machine = str((q.get("machine") or [""])[0]).strip()
+        if not client or not machine:
+            self._json(400, {"error": "client and machine required"})
+            return
+        with _lock:
+            leases = load_json(LEASE_FILE, {})
+            entry = leases.get(client)
+            if isinstance(entry, dict) and entry.get("machine") == machine:
+                del leases[client]
+                save_json(LEASE_FILE, leases)
+                self._json(200, {"ok": True, "released": True})
+                return
+        self._json(200, {"ok": True, "released": False})
 
     def _lease(self) -> None:
         token = (self.headers.get("X-Kit-Token") or "").strip()

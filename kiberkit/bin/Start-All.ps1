@@ -715,6 +715,12 @@ if (-not $up) {
                         Show-Fatal ((T 'lease_in_use' 'Profile is already in use on another computer. Stop Kiberkit there and try again.'))
                         exit 1
                     }
+                    if ($LASTEXITCODE -eq 3) {
+                        Log 'lease revoked'
+                        Say 'profile is revoked or unknown - contact the owner'
+                        Show-Fatal ((T 'lease_revoked' 'This profile is revoked or unknown. Contact the owner.'))
+                        exit 1
+                    }
                 }
             }
             $svcOk = Ensure-Service

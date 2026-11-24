@@ -56,6 +56,7 @@ STATE = ROOT / "tools" / ".clients_state.json"
 VPS = "root@46.226.165.226"
 WG_CONF = "/opt/amnezia/wg0.conf"
 TOKENS_REMOTE = "/opt/kit-tokens.json"
+LEASE_REMOTE = "/opt/kit-leases.json"
 ADD_SCRIPT = "/opt/add_wg_client_nopsk.sh"
 PEER_CMD = "docker exec amnezia-wg awg show wg0"
 INBOX = "/opt/kit-inbox"
@@ -802,6 +803,39 @@ def cmd_add(args) -> int:
     return 0
 
 
+def cmd_unbind(args) -> int:
+    reg, _ = load()
+    c = find(reg, args.slot)
+    if not c:
+        print("слот %d: клиента нет" % args.slot)
+        return 1
+    client = c["id"]
+    leases = read_remote_json(LEASE_REMOTE)
+    if not isinstance(leases, dict):
+        leases = {}
+    entry = leases.get(client)
+    if not entry:
+        print("аренда %s не найдена (профиль свободен)" % client)
+        return 0
+    host = (entry or {}).get("host") or "?"
+    machine = (entry or {}).get("machine") or "?"
+    if not (args.apply and not args.dry_run):
+        print("ПЛАН: снять аренду %s (сейчас %s, machine %s...)" % (client, host, str(machine)[:8]))
+        print("[dry-run] применение: --apply")
+        return 0
+    del leases[client]
+    DATA.mkdir(parents=True, exist_ok=True)
+    tmp = DATA / "leases.tmp.json"
+    tmp.write_text(json.dumps(leases, ensure_ascii=False), encoding="utf-8")
+    scp_up(tmp, LEASE_REMOTE)
+    try:
+        tmp.unlink()
+    except OSError:
+        pass
+    print("аренда %s снята (была на %s) — профиль можно ставить на другой ПК" % (client, host))
+    return 0
+
+
 def cmd_revoke(args) -> int:
     reg, exists = load()
     c = find(reg, args.slot, active_only=True)
@@ -1479,6 +1513,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--keep-files", action="store_true", help="не убирать папку конфига")
     sp.add_argument("--skip-promote", action="store_true")
 
+    sp = base("unbind", "снять аренду профиля (перенос на другой ПК)")
+    sp.add_argument("--slot", type=int, required=True)
+
     sp = base("rotate", "перевыпустить токен или MTProto-секрет")
     sp.add_argument("--slot", type=int, required=True)
     sp.add_argument("--token", action="store_true")
@@ -1526,6 +1563,7 @@ def main(argv: list[str]) -> int:
         "add": cmd_add,
         "show": cmd_show,
         "revoke": cmd_revoke,
+        "unbind": cmd_unbind,
         "rotate": cmd_rotate,
         "export": cmd_export,
         "share": cmd_share,

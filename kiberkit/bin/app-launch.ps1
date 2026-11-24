@@ -58,4 +58,5 @@ while (Get-Process KiberportalX -ErrorAction SilentlyContinue) {
     Start-Sleep -Seconds 300
     try { & (Join-Path $bin 'lease.ps1') -Quiet | Out-Null } catch {}
 }
+try { & (Join-Path $bin 'lease.ps1') -Release -Quiet | Out-Null } catch {}
 exit 0
