@@ -433,6 +433,7 @@ if ($degraded -and -not $Quiet -and -not $DryRun) {
 
 
 # 3. update check
+[System.Net.WebRequest]::DefaultWebProxy = $null
 $localVersion = ''
 if (Test-Path (Join-Path $KitDir 'VERSION')) { $localVersion = (Get-Content (Join-Path $KitDir 'VERSION') -TotalCount 1).Trim() }
 Say ("version: {0}" -f $localVersion)

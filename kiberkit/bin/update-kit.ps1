@@ -86,6 +86,10 @@ function Start-Kit {
     param([bool]$Launch = $true)
     $exe = Join-Path $KitDir 'KiberportalX\KiberportalX.exe'
     if (-not (Test-Path $exe)) { throw "KiberportalX.exe not found in $KitDir" }
+    $unpacker = Join-Path $PSScriptRoot 'unpack-profile.ps1'
+    if (Test-Path $unpacker) {
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $unpacker -KitDir $KitDir -Quiet | Out-Null
+    }
     $cfg = @(Get-ChildItem (Join-Path $KitDir 'configs') -Directory -ErrorAction SilentlyContinue |
         Where-Object { Test-Path (Join-Path $_.FullName 'profiles') })
     $src = if ($cfg.Count -eq 1) { $cfg[0].FullName } else { Join-Path $KitDir 'noprofile' }
