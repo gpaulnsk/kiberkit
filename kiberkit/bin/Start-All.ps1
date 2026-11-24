@@ -604,7 +604,21 @@ if ($DryRun) {
 }
 
 # 5. start the kit
+$src = if ($configs.Count -eq 1) { $configs[0].FullName } else { Join-Path $KitDir 'noprofile' }
+$forceRestart = $false
+try {
+    $activeYaml = Get-ChildItem (Join-Path $env:APPDATA 'KiberportalX\profiles') -Filter *.yaml -ErrorAction SilentlyContinue | Select-Object -First 1
+    $srcYaml = Get-ChildItem (Join-Path $src 'profiles') -Filter *.yaml -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($srcYaml) {
+        if (-not $activeYaml) { $forceRestart = $true }
+        elseif ((Get-FileHash $activeYaml.FullName -Algorithm SHA256).Hash -ne (Get-FileHash $srcYaml.FullName -Algorithm SHA256).Hash) { $forceRestart = $true }
+    }
+} catch {}
 $up = [bool](Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue)
+if ($forceRestart) {
+    $up = $false
+    Log 'profile changed - restart required'
+}
 if (-not $up) {
     $exe = Join-Path $KitDir 'KiberportalX\KiberportalX.exe'
     if (-not (Test-Path $exe)) {
@@ -616,10 +630,12 @@ if (-not $up) {
         $needStart = $true
         $appProc = Get-Process KiberportalX -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($appProc) {
-            Say 'application is already running - waiting for the tunnel (press Connect if needed)'
-            for ($i = 0; $i -lt 10; $i++) {
-                if (Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue) { $up = $true; break }
-                Start-Sleep -Seconds 2
+            if (-not $forceRestart) {
+                Say 'application is already running - waiting for the tunnel (press Connect if needed)'
+                for ($i = 0; $i -lt 10; $i++) {
+                    if (Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue) { $up = $true; break }
+                    Start-Sleep -Seconds 2
+                }
             }
             if ($up) { $needStart = $false }
             else {
