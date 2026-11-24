@@ -151,3 +151,5 @@ p403=application is running without the tunnel - restarting it||Приложен
 p402=ERROR: configs\ must contain exactly one client folder (found ||ОШИБКА: в configs\ должна быть ровно одна папка клиента (найдено 
 p404=restore FAILED: ||ВОССТАНОВЛЕНИЕ НЕ УДАЛОСЬ: 
 p405=backup kept: ||резервная копия сохранена: 
+p406=profile is already in use on another computer: ||профиль уже используется на другом компьютере: 
+lease_in_use=Профиль уже используется на другом компьютере. Выключите Киберкит там и запустите снова.

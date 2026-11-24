@@ -28,6 +28,8 @@ from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TOKENS_FILE = "/opt/kit-tokens.json"
+LEASE_FILE = "/opt/kit-leases.json"
+LEASE_TTL = 900
 SUPPORT_FILE = "/opt/kit-support-token.txt"
 DELIVERY_FILE = "/opt/kit-delivery.json"
 STATE_FILE = "/opt/kit-delivery-state.json"
@@ -154,6 +156,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/claim":
             self._claim()
             return
+        if self.path.split("?", 1)[0] == "/api/lease":
+            self._lease()
+            return
         if self.path != "/api/report":
             self._json(404, {"error": "not found"})
             return
@@ -255,6 +260,39 @@ class Handler(BaseHTTPRequestHandler):
             save_json(STATE_FILE, state)
 
         self._json(200, {"url": "/p/%s/%s" % (token, item.get("file"))})
+
+
+    def _lease(self) -> None:
+        token = (self.headers.get("X-Kit-Token") or "").strip()
+        tokens = load_tokens()
+        client = next((c for c, t in tokens.items() if t == token), None)
+        is_support = bool(token) and hmac.compare_digest(token, support_token() or "\x00")
+        if not token or (client is None and not is_support):
+            self._json(401, {"error": "unknown token"})
+            return
+        try:
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(self.path).query)
+        except Exception:
+            q = {}
+        client = str((q.get("client") or [""])[0] or client or "").strip()
+        machine = str((q.get("machine") or [""])[0]).strip()
+        host = str((q.get("host") or [""])[0]).strip()[:64]
+        if not client or not machine:
+            self._json(400, {"error": "client and machine required"})
+            return
+        now = time.time()
+        with _lock:
+            leases = load_json(LEASE_FILE, {})
+            entry = leases.get(client)
+            if isinstance(entry, dict):
+                age = now - float(entry.get("ts") or 0)
+                if entry.get("machine") != machine and age < LEASE_TTL:
+                    self._json(409, {"in_use": True, "host": entry.get("host") or "?", "age": int(age)})
+                    return
+            leases[client] = {"machine": machine, "host": host, "ts": now, "ip": client_ip(self)}
+            save_json(LEASE_FILE, leases)
+        self._json(200, {"ok": True, "client": client})
 
 
 def main() -> None:
