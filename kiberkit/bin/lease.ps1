@@ -22,6 +22,17 @@ if (-not $machine) {
     $machine = [guid]::NewGuid().ToString()
     try { Set-Content -Path $idFile -Value $machine -Encoding ascii } catch {}
 }
+$raw = $machine
+try { $raw = $raw + '|' + $env:COMPUTERNAME } catch {}
+try {
+    $disk = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'" -ErrorAction SilentlyContinue
+    if ($disk -and $disk.VolumeSerialNumber) { $raw = $raw + '|' + $disk.VolumeSerialNumber }
+} catch {}
+$machineId = $machine
+try {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $machineId = -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($raw)) | ForEach-Object { $_.ToString('x2') })
+} catch {}
 
 $token = ''
 $tf = Join-Path $cfg[0].FullName 'token.txt'
@@ -37,7 +48,7 @@ $vf = Join-Path $root 'VERSION'
 if (Test-Path $vf) { $version = (Get-Content $vf -TotalCount 1).Trim() }
 
 $url = 'https://kiberkit.duckdns.org/api/lease?client=' + [uri]::EscapeDataString($client) +
-    '&machine=' + [uri]::EscapeDataString($machine) +
+    '&machine=' + [uri]::EscapeDataString($machineId) +
     '&host=' + [uri]::EscapeDataString($env:COMPUTERNAME) +
     '&version=' + [uri]::EscapeDataString($version)
 
