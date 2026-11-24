@@ -186,7 +186,9 @@ python tools\clients.py share --slot N --ttl 7d --downloads 3 --apply
 ## 9. Незакрытые хвосты
 
 - [x] Беспрофильный запуск: ядро v1 (ревизия вендора) запускается, порт 7890 открыт (3.10.30).
-- [ ] Проверить `client4` и handshake слота 4.
+- [ ] `client4` и handshake слота 4 — **подключён 24.11**, трафик 4,1 МБ.
+- [ ] Следующий билд: отвязка профиля (`clients.py unbind --slot N`) и
+  `release` при штатном выходе; админ-обход `bin\allow-shared.txt` уже есть.
 - [ ] Обкатать `Diagnostics.cmd` на живом клиенте после стабилизации.
 - [ ] `amnezia-dns` на VPS — `unhealthy` (на Clash не влияет).
 - [ ] Подпись exe (SmartScreen) — отложено, нужен бюджет.
