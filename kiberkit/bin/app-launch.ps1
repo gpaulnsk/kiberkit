@@ -65,6 +65,17 @@ if (-not (Test-Path $marker)) {
                     $pm = [regex]::Match($pt2, '\\"autoLaunch\\":(true|false)')
                     if ($pm.Success) { $pm.Groups[1].Value } else { '' }
                 } catch { '' })
+                helper_key_len = $(try {
+                    $raw = @((Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\KiberportalXHelperService' -Name Environment -ErrorAction SilentlyContinue).Environment)
+                    $items = @()
+                    foreach ($v in $raw) { $items += (([string]$v) -split "`0") }
+                    $key = ''
+                    foreach ($line in $items) {
+                        $s = ([string]$line).Trim()
+                        if ($s -like 'HELPER_AUTH_KEY=*') { $key = $s.Substring(16).Trim() }
+                    }
+                    $key.Length
+                } catch { -1 })
             }
             [System.Net.WebRequest]::DefaultWebProxy = $null
             $body = $payload | ConvertTo-Json -Depth 4

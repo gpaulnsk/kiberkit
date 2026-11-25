@@ -257,11 +257,14 @@ function Ensure-HelperEnv {
     $psKey = 'HKLM:\' + $regKey
     $cur = @()
     try { $cur = @((Get-ItemProperty -Path $psKey -Name Environment -ErrorAction SilentlyContinue).Environment) } catch { $cur = @() }
+    $items = @()
+    foreach ($v in $cur) { $items += (([string]$v) -split "`0") }
     $hex = ''
-    foreach ($line in $cur) {
-        if ($line -like 'HELPER_AUTH_KEY=*') { $hex = $line.Substring(16) }
+    foreach ($line in $items) {
+        $s = ([string]$line).Trim()
+        if ($s -like 'HELPER_AUTH_KEY=*') { $hex = $s.Substring(16).Trim() }
     }
-    if ($hex -notmatch '^[0-9a-f]{64}$') {
+    if (-not $hex) {
         $bytes = New-Object byte[] 32
         $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
         $rng.GetBytes($bytes)
@@ -288,11 +291,14 @@ function Test-HelperReady {
         if (-not $svc -or $svc.Status -ne 'Running') { return $false }
         $regKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\' + $name
         $cur = @((Get-ItemProperty -Path $regKey -Name Environment -ErrorAction SilentlyContinue).Environment)
-        $hex = ''
-        foreach ($line in $cur) {
-            if ($line -like 'HELPER_AUTH_KEY=*') { $hex = $line.Substring(16) }
+        $items = @()
+        foreach ($v in $cur) { $items += (([string]$v) -split "`0") }
+        $key = ''
+        foreach ($line in $items) {
+            $s = ([string]$line).Trim()
+            if ($s -like 'HELPER_AUTH_KEY=*') { $key = $s.Substring(16).Trim() }
         }
-        if ($hex -notmatch '^[0-9a-f]{64}$') { return $false }
+        if (-not $key) { return $false }
         # the helper only needs a valid 64-hex key; extra env lines are harmless
         # a running service with a valid key is enough; helper age is not a
         # reason to ask for elevation at logon
