@@ -73,6 +73,19 @@ function Ensure-Service {
     if (-not $svc) {
         & sc.exe create KiberportalXHelperService binPath= ('"' + $helper + '"') start= auto DisplayName= 'KiberportalX Helper Service' | Out-Null
     }
+    & sc.exe config KiberportalXHelperService start= auto | Out-Null
+    $taskFile = Join-Path $PSScriptRoot 'app-tasks.txt'
+    if (Test-Path $taskFile) {
+        foreach ($tn in @(Get-Content $taskFile -Encoding UTF8)) {
+            $tn = $tn.Trim()
+            if (-not $tn) { continue }
+            $t = Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue
+            if ($t) {
+                Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
+                Say ('removed app autostart task: ' + $tn)
+            }
+        }
+    }
     & sc.exe start KiberportalXHelperService | Out-Null
     for ($i = 0; $i -lt 10; $i++) {
         Start-Sleep -Seconds 1
@@ -102,6 +115,17 @@ function Start-Kit {
     Copy-Item (Join-Path $src 'profiles\*') (Join-Path $app1 'profiles') -Recurse -Force
     New-Item -ItemType Directory -Path $app2 -Force | Out-Null
     Copy-Item (Join-Path $src 'shared_preferences.json') $app2 -Force
+    $prefs = Join-Path $app2 'shared_preferences.json'
+    if (Test-Path $prefs) {
+        try {
+            $t = [IO.File]::ReadAllText($prefs, [Text.Encoding]::UTF8)
+            $t = [regex]::Replace($t, '\\"autoLaunch\\":true', '\"autoLaunch\":false')
+            $t = [regex]::Replace($t, '"flutter\.autoLaunch"\s*:\s*true', '"flutter.autoLaunch":false')
+            $t = [regex]::Replace($t, '\\"silentLaunch\\":false', '\"silentLaunch\":true')
+            $t = [regex]::Replace($t, '"flutter\.silentLaunch"\s*:\s*false', '"flutter.silentLaunch":true')
+            [IO.File]::WriteAllText($prefs, $t, (New-Object Text.UTF8Encoding($false)))
+        } catch {}
+    }
     $svcOk = Ensure-Service
     if (-not $Launch) { return $svcOk }
     Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')

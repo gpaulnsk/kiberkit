@@ -136,13 +136,13 @@ rem --- hidden autostart launcher + shortcut (as in Install-Autostart.bat) ---
 set "VBS=%KIT%bin\StartHidden.vbs"
 set "WSCRIPT=%SystemRoot%\System32\wscript.exe"
 >"%VBS%" echo ' KiberPortal Kit - hidden autostart launcher (created by Install-Autostart.bat)
->>"%VBS%" echo ' Runs Start.bat with no visible window; all messages go to start.log
+>>"%VBS%" echo ' Runs Start.cmd with no visible window; all messages go to start.log
 >>"%VBS%" echo Dim fso, kit, sh
 >>"%VBS%" echo Set fso = CreateObject^("Scripting.FileSystemObject"^)
 >>"%VBS%" echo Set sh = CreateObject^("WScript.Shell"^)
 >>"%VBS%" echo kit = fso.GetParentFolderName^(WScript.ScriptFullName^)
 >>"%VBS%" echo sh.CurrentDirectory = kit
->>"%VBS%" echo sh.Run """" ^& kit ^& "\Start.bat""", 0, False
+>>"%VBS%" echo sh.Run """" ^& kit ^& "\Start.cmd""", 0, False
 goto :eof
 
 :mklnk

@@ -489,6 +489,40 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.56 (25.11) — UAC при старте после перезагрузки
+
+- Причина: в упакованных prefs оставался `autoLaunch=true` (упаковка
+  затирала патч 3.10.53), приложение на старте пыталось создать задачу
+  автозапуска через `schtasks` → UAC. Плюс `Test-HelperReady` требовал
+  точного совпадения трёх env-строк и мог просить UAC из-за лишней строки.
+- `build_profiles.py` теперь при сборке принудительно ставит
+  `autoLaunch=false`, `silentLaunch=true`; пересобраны 21 профиль.
+- `Start-All`: ждёт службу до 40 с, проверяет только валидный 64-hex ключ
+  и актуальность helper; перед UAC пишет `bin\uac-last.txt`.
+- При elevated-запуске: `sc config ... start= auto`, удаление задач
+  «КИБЕРПОРТАЛ // X» и «... Portable» (`bin\app-tasks.txt`), чтобы
+  приложение не пыталось удалять/создавать их через UAC.
+- `update-kit.ps1`: то же для службы и задач + патч prefs после копирования.
+- `update.bat`: VBS автозапуска теперь запускает `Start.cmd` (было
+  несуществующее `Start.bat`); `uninstall.ps1` ищет `Start.cmd`.
+- Отчёты `start`/`support` дополнены `admin`, `helper_ready`,
+  `svc_start_mode`, `autostart_run`, `uac_last`, `prefs_auto/silent`.
+- Опубликован 3.10.56, sha256 `431F4AE1…5C7C`; в zip есть
+  `bin/app-tasks.txt`, prefs client4: autoLaunch=false, silentLaunch=true.
+
+## Этап 25.11 (продолжение) — проверка маршрутов, спецификация GUI
+
+- Проверки: `verify_kit` PASS, `verify_binaries` PASS, `latest.json` =
+  3.10.54, git чист. Тестовый ПК на 3.10.53 (applog 25.11 05:37Z, ошибок нет).
+- Маршрут сайта: tcpdump на wg0 VPS поймал SYN/ACK 10.8.2.1 →
+  104.21.32.39:443 при запросе rutracker.org через прокси (200, 96 КБ).
+  Значит сайт идёт через VPS.
+- Маршрут закачек: `cloudflare.com/cdn-cgi/trace` через прокси даёт
+  `ip=104.28.244.73`, `colo=HEL`, `warp=on` — WARP, не 46.226.165.226.
+  `RULE-SET,torrent,WARP` + `MATCH,WARP`; правил на VPS для пиров нет.
+- Спецификация панели: `docs\PROFILES-GUI-SPEC.md` (P1 read-only, P2
+  unbind/revoke, P3 выдача, P4 мониторинг; API на 127.0.0.1:8090).
+
 ## Этап 3.10.54 (25.11) — торренты: сайт на VPS, закачки — WARP
 
 - Уточнение: сайт `rutracker.org`/`rutracker.net` и `filmitorrent.net`

@@ -50,6 +50,19 @@ function Log($m) {
     Add-Content -Path (Join-Path $PSScriptRoot 'start.log') -Value $line -Encoding utf8
 }
 
+function Get-PrefsValue([string]$flag) {
+    try {
+        $p = Join-Path $env:APPDATA 'kiberportal\KiberportalX\shared_preferences.json'
+        if (-not (Test-Path $p)) { return '' }
+        $t = [IO.File]::ReadAllText($p, [Text.Encoding]::UTF8)
+        $m = [regex]::Match($t, '\\"' + $flag + '\\":(true|false)')
+        if ($m.Success) { return $m.Groups[1].Value }
+        $m = [regex]::Match($t, '"flutter\.' + $flag + '"\s*:\s*(true|false)')
+        if ($m.Success) { return $m.Groups[1].Value }
+    } catch {}
+    return ''
+}
+
 function Send-SupportReport {
     try {
         $tokenFile = Join-Path $PSScriptRoot 'support-token.txt'
@@ -121,6 +134,12 @@ function Send-SupportReport {
             app_running = [bool](Get-Process KiberportalX -ErrorAction SilentlyContinue)
             core_running = [bool](Get-Process KiberportalXCore -ErrorAction SilentlyContinue)
             helper_env = [bool]((Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\KiberportalXHelperService' -Name Environment -ErrorAction SilentlyContinue).Environment)
+            admin = [bool]$admin
+            helper_ready = [bool](Test-HelperReady)
+            autostart_run = [string](Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name Kiberkit -ErrorAction SilentlyContinue).Kiberkit
+            uac_last = if (Test-Path (Join-Path $PSScriptRoot 'uac-last.txt')) { ((Get-Content (Join-Path $PSScriptRoot 'uac-last.txt') -Raw) -replace "`r?`n", ' ').Trim() } else { '' }
+            prefs_auto = Get-PrefsValue 'autoLaunch'
+            prefs_silent = Get-PrefsValue 'silentLaunch'
             port7890 = [bool](Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue)
             profiles = @(Get-ChildItem (Join-Path $env:APPDATA 'KiberportalX\profiles') -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
             prefs = $prefsInfo
@@ -209,6 +228,13 @@ function Send-StartReport {
             app_log_bytes = $appLogBytes
             app_stdout = $appStdout
             tasks = $tasks
+            admin = [bool]$admin
+            helper_ready = [bool](Test-HelperReady)
+            svc_start_mode = if ($svc) { [string](Get-CimInstance Win32_Service -Filter ("Name='" + $svc.Name + "'") -ErrorAction SilentlyContinue).StartMode } else { '' }
+            autostart_run = [string](Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name Kiberkit -ErrorAction SilentlyContinue).Kiberkit
+            uac_last = if (Test-Path (Join-Path $PSScriptRoot 'uac-last.txt')) { ((Get-Content (Join-Path $PSScriptRoot 'uac-last.txt') -Raw) -replace "`r?`n", ' ').Trim() } else { '' }
+            prefs_auto = Get-PrefsValue 'autoLaunch'
+            prefs_silent = Get-PrefsValue 'silentLaunch'
             proc_events = Get-ProcEvents
         }
         [System.Net.WebRequest]::DefaultWebProxy = $null
@@ -267,12 +293,7 @@ function Test-HelperReady {
             if ($line -like 'HELPER_AUTH_KEY=*') { $hex = $line.Substring(16) }
         }
         if ($hex -notmatch '^[0-9a-f]{64}$') { return $false }
-        $want = @(
-            ('HELPER_AUTH_KEY=' + $hex),
-            ('HELPER_SERVICE_NAME=' + $name),
-            'HELPER_PIPE_NAME=\\.\pipe\KiberportalX.Helper'
-        )
-        if (($cur -join '|') -ne ($want -join '|')) { return $false }
+        # the helper only needs a valid 64-hex key; extra env lines are harmless
         $helper = Join-Path $KitDir 'KiberportalX\KiberportalXHelperService.exe'
         if (Test-Path $helper) {
             $svcPid = (Get-CimInstance Win32_Service -Filter ("Name='" + $name + "'")).ProcessId
@@ -295,6 +316,22 @@ function Ensure-Service {
     }
     $envChanged = Ensure-HelperEnv
     $restart = [bool]$envChanged
+    if ($admin) {
+        & sc.exe config $name start= auto | Out-Null
+        Log 'service start type: auto'
+        $taskFile = Join-Path $PSScriptRoot 'app-tasks.txt'
+        if (Test-Path $taskFile) {
+            foreach ($tn in @(Get-Content $taskFile -Encoding UTF8)) {
+                $tn = $tn.Trim()
+                if (-not $tn) { continue }
+                $t = Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue
+                if ($t) {
+                    Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
+                    Log ('removed app autostart task: ' + $tn)
+                }
+            }
+        }
+    }
     if ($svc -and $svc.Status -eq 'Running' -and -not $restart) {
         try {
             $svcPid = (Get-CimInstance Win32_Service -Filter ("Name='" + $name + "'")).ProcessId
@@ -369,9 +406,28 @@ Say '--- kiberkit launcher ---'
 # 1. elevation
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 $needAdmin = $false
-if (-not $admin) { $needAdmin = -not (Test-HelperReady) }
+$svcAtStart = ''
+if (-not $admin) {
+    $svcNow = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
+    if ($svcNow -and $svcNow.Status -ne 'Running') {
+        for ($i = 0; $i -lt 20; $i++) {
+            Start-Sleep -Seconds 2
+            $svcNow = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
+            if ($svcNow -and $svcNow.Status -eq 'Running') { break }
+        }
+    }
+    if ($svcNow) { $svcAtStart = [string]$svcNow.Status } else { $svcAtStart = 'missing' }
+    $readyNow = Test-HelperReady
+    Log ('startup: service={0} helper_ready={1}' -f $svcAtStart, $readyNow)
+    if (($svcAtStart -ne 'Running') -or (-not $readyNow)) { $needAdmin = $true }
+}
 if ($needAdmin -and -not $DryRun) {
+    try {
+        $line = 'ts=' + (Get-Date).ToString('o') + ' service=' + $svcAtStart + ' helper_ready=' + (Test-HelperReady)
+        Set-Content -Path (Join-Path $PSScriptRoot 'uac-last.txt') -Value $line -Encoding ASCII
+    } catch {}
     Say 'requesting administrator rights (UAC)...'
+    Log ('uac: requested service={0} helper_ready={1}' -f $svcAtStart, (Test-HelperReady))
     $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath)
     if ($Quiet) { $argList += '-Quiet' }
     if ($NoUpdate) { $argList += '-NoUpdate' }

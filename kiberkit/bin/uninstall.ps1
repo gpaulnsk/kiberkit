@@ -150,7 +150,7 @@ foreach ($rk in @('HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run',
     }
 }
 $isKit = Test-Path (Join-Path $KitRoot 'Start.cmd')
-if (-not $isKit) { $isKit = Test-Path (Join-Path $KitRoot 'Start.bat') }
+if (-not $isKit) { $isKit = Test-Path (Join-Path $KitRoot 'Start.cmd') }
 
 $profileDir = $null
 $cfgRoot = Join-Path $KitRoot 'configs'
@@ -207,7 +207,7 @@ $kitLeftovers += @(Get-ChildItem $KitRoot -Filter 'report-*.json' -File -ErrorAc
     ForEach-Object { $_.FullName })
 # pre-3.10 layout: scripts duplicated in the root while bin\ already exists
 if (Test-Path (Join-Path $KitRoot 'bin')) {
-    foreach ($n in 'Start-All.ps1', 'Start.bat', 'unpack-profile.ps1', 'update-kit.ps1',
+    foreach ($n in 'Start-All.ps1', 'Start.cmd', 'unpack-profile.ps1', 'update-kit.ps1',
                    'uninstall.ps1', 'analyzer.ps1', 'tg-proxy.ps1', 'autostart-ask.txt',
                    'noprofile-warning.txt', 'Install-Autostart.bat') {
         $p = Join-Path $KitRoot $n

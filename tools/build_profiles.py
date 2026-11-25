@@ -17,6 +17,8 @@ Usage:
 
 from __future__ import annotations
 
+import re
+
 import argparse
 import json
 import shutil
@@ -75,7 +77,18 @@ def build_one(folder: Path, rules: list[str], write: bool) -> dict:
         (dst / prof.name).write_text(text, encoding="utf-8", newline="")
         prefs = folder / "shared_preferences.json"
         if prefs.is_file():
-            shutil.copy2(prefs, OUT / folder.name / "shared_preferences.json")
+            dst_prefs = OUT / folder.name / "shared_preferences.json"
+            shutil.copy2(prefs, dst_prefs)
+            txt = dst_prefs.read_text(encoding="utf-8")
+            txt = re.sub(r'\\"autoLaunch\\"\s*:\s*true',
+                         lambda m: '\\"autoLaunch\\":false', txt)
+            txt = re.sub(r'\\"silentLaunch\\"\s*:\s*false',
+                         lambda m: '\\"silentLaunch\\":true', txt)
+            txt = re.sub(r'"flutter\.autoLaunch"\s*:\s*true',
+                         lambda m: '"flutter.autoLaunch":false', txt)
+            txt = re.sub(r'"flutter\.silentLaunch"\s*:\s*false',
+                         lambda m: '"flutter.silentLaunch":true', txt)
+            dst_prefs.write_text(txt, encoding="utf-8", newline="")
     return {"client": folder.name, "status": "built" if write else "dry-run",
             "rules": len(rules), **keys_before, "file": prof.name}
 
