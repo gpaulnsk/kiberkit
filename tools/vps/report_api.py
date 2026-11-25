@@ -156,6 +156,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/claim":
             self._claim()
             return
+        if self.path == "/api/rdp-key":
+            self._rdp_key()
+            return
         if self.path.split("?", 1)[0] == "/api/lease":
             self._lease()
             return
@@ -264,6 +267,40 @@ class Handler(BaseHTTPRequestHandler):
 
         self._json(200, {"url": "/p/%s/%s" % (token, item.get("file"))})
 
+
+    def _rdp_key(self) -> None:
+        ip = client_ip(self)
+        if not allow_claim(ip):
+            self._json(429, {"error": "too many attempts"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = 0
+        if length <= 0 or length > 4096:
+            self._json(400, {"error": "bad size"})
+            return
+        try:
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+        except Exception:
+            self._json(400, {"error": "bad json"})
+            return
+        if not isinstance(payload, dict):
+            self._json(400, {"error": "bad json"})
+            return
+        key = str(payload.get("key") or "").strip()
+        host = re.sub(r"[^A-Za-z0-9._-]", "_", str(payload.get("host") or "unknown"))[:40]
+        if not (key.startswith("ssh-ed25519 ") or key.startswith("ssh-rsa ") or key.startswith("ecdsa-sha2-")):
+            self._json(400, {"error": "bad key"})
+            return
+        if len(key) > 1000:
+            self._json(413, {"error": "key too long"})
+            return
+        stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime())
+        name = "rdp-%s-%s.json" % (host, stamp)
+        with open(os.path.join(INBOX, name), "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, ensure_ascii=False, indent=1)
+        self._json(200, {"ok": True, "saved": name})
 
     def _lease_release(self) -> None:
         token = (self.headers.get("X-Kit-Token") or "").strip()

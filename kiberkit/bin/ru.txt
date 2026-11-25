@@ -155,3 +155,5 @@ p406=profile is already in use on another computer: ||профиль уже ис
 lease_in_use=Профиль уже используется на другом компьютере. Выключите Киберкит там и запустите снова.
 p407=profile is revoked or unknown - contact the owner||профиль отозван или неизвестен — обратитесь к владельцу
 lease_revoked=Профиль отозван или неизвестен. Обратитесь к владельцу.
+p409=switching to WARP-only mode||перехожу в режим только WARP
+p410=profile is revoked or unknown - switching to WARP||профиль отозван или неизвестен — перехожу на WARP

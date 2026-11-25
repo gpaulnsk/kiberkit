@@ -652,6 +652,32 @@ if (-not $up) {
         }
         if ($needStart) {
             Say 'starting kit...'
+            $forceWarp = $false
+            $allowShared = Join-Path $PSScriptRoot 'allow-shared.txt'
+            if (-not (Test-Path $allowShared) -and $configs.Count -eq 1) {
+                $leaseScript = Join-Path $PSScriptRoot 'lease.ps1'
+                if (Test-Path $leaseScript) {
+                    $leaseOut = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $leaseScript 2>&1 | Out-String).Trim()
+                    if ($LASTEXITCODE -eq 2) {
+                        $who = ($leaseOut -replace '^IN_USE:', '').Trim()
+                        Log ('lease in use: ' + $who)
+                        Say ("profile is already in use on another computer: {0}" -f $who)
+                        Say 'switching to WARP-only mode'
+                        $forceWarp = $true
+                    }
+                    if ($LASTEXITCODE -eq 3) {
+                        Log 'lease revoked'
+                        Say 'profile is revoked or unknown - switching to WARP'
+                        $forceWarp = $true
+                    }
+                }
+            }
+            if ($forceWarp) {
+                $degraded = $true
+                $client = ''
+                $configs = @()
+                Log 'WARP fallback after profile check'
+            }
             $src = if ($configs.Count -eq 1) { $configs[0].FullName } else { Join-Path $KitDir 'noprofile' }
             $app1 = Join-Path $env:APPDATA 'KiberportalX'
             $app2 = Join-Path $env:APPDATA 'kiberportal\KiberportalX'
@@ -702,26 +728,6 @@ if (-not $up) {
                 Log 'profile copied to APPDATA'
             } catch {
                 Log ('profile copy failed: ' + $_.Exception.Message)
-            }
-            $allowShared = Join-Path $PSScriptRoot 'allow-shared.txt'
-            if (-not (Test-Path $allowShared) -and $configs.Count -eq 1) {
-                $leaseScript = Join-Path $PSScriptRoot 'lease.ps1'
-                if (Test-Path $leaseScript) {
-                    $leaseOut = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $leaseScript 2>&1 | Out-String).Trim()
-                    if ($LASTEXITCODE -eq 2) {
-                        $who = ($leaseOut -replace '^IN_USE:', '').Trim()
-                        Log ('lease in use: ' + $who)
-                        Say ("profile is already in use on another computer: {0}" -f $who)
-                        Show-Fatal ((T 'lease_in_use' 'Profile is already in use on another computer. Stop Kiberkit there and try again.'))
-                        exit 1
-                    }
-                    if ($LASTEXITCODE -eq 3) {
-                        Log 'lease revoked'
-                        Say 'profile is revoked or unknown - contact the owner'
-                        Show-Fatal ((T 'lease_revoked' 'This profile is revoked or unknown. Contact the owner.'))
-                        exit 1
-                    }
-                }
             }
             $svcOk = Ensure-Service
             try {
