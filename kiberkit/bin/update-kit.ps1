@@ -74,8 +74,9 @@ function Ensure-Service {
         & sc.exe create KiberportalXHelperService binPath= ('"' + $helper + '"') start= auto DisplayName= 'KiberportalX Helper Service' | Out-Null
     }
     & sc.exe config KiberportalXHelperService start= auto | Out-Null
+    $kitRun = [string](Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name Kiberkit -ErrorAction SilentlyContinue).Kiberkit
     $taskFile = Join-Path $PSScriptRoot 'app-tasks.txt'
-    if (Test-Path $taskFile) {
+    if ($kitRun -and (Test-Path $taskFile)) {
         foreach ($tn in @(Get-Content $taskFile -Encoding UTF8)) {
             $tn = $tn.Trim()
             if (-not $tn) { continue }
@@ -126,6 +127,9 @@ function Start-Kit {
             [IO.File]::WriteAllText($prefs, $t, (New-Object Text.UTF8Encoding($false)))
         } catch {}
     }
+    $runKey = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
+    $wantCmd = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $PSScriptRoot 'Start-All.ps1') + '" -Quiet'
+    try { New-ItemProperty -Path $runKey -Name Kiberkit -Value $wantCmd -PropertyType String -Force | Out-Null } catch {}
     $svcOk = Ensure-Service
     if (-not $Launch) { return $svcOk }
     Start-Process -FilePath explorer.exe -ArgumentList ('"' + $exe + '"')

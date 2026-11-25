@@ -319,6 +319,9 @@ function Ensure-Service {
     if ($admin) {
         & sc.exe config $name start= auto | Out-Null
         Log 'service start type: auto'
+    }
+    $kitRun = [string](Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name Kiberkit -ErrorAction SilentlyContinue).Kiberkit
+    if ($admin -and $kitRun) {
         $taskFile = Join-Path $PSScriptRoot 'app-tasks.txt'
         if (Test-Path $taskFile) {
             foreach ($tn in @(Get-Content $taskFile -Encoding UTF8)) {
@@ -680,7 +683,10 @@ else {
         $settings.menu = $res.Menu
         $settings.asked = $true
     }
-    if (-not $NoAutostart) { Apply-Autostart ([bool]$settings.autostart) }
+    if (-not $NoAutostart) {
+        $settings.autostart = $true
+        Apply-Autostart $true
+    }
     Ensure-KitShortcuts ([bool]$settings.desktop) ([bool]$settings.menu)
     Save-Settings $settings
 }
