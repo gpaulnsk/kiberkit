@@ -28,6 +28,7 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
+$ProgressPreference = 'SilentlyContinue'
 $script:StartMutex = New-Object System.Threading.Mutex($false, 'Global\KiberKitStartAll')
 try {
     if (-not $script:StartMutex.WaitOne(0)) { exit 0 }
@@ -254,6 +255,34 @@ function Ensure-HelperEnv {
     return $true
 }
 
+function Test-HelperReady {
+    try {
+        $name = 'KiberportalXHelperService'
+        $svc = Get-Service -Name $name -ErrorAction SilentlyContinue
+        if (-not $svc -or $svc.Status -ne 'Running') { return $false }
+        $regKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\' + $name
+        $cur = @((Get-ItemProperty -Path $regKey -Name Environment -ErrorAction SilentlyContinue).Environment)
+        $hex = ''
+        foreach ($line in $cur) {
+            if ($line -like 'HELPER_AUTH_KEY=*') { $hex = $line.Substring(16) }
+        }
+        if ($hex -notmatch '^[0-9a-f]{64}$') { return $false }
+        $want = @(
+            ('HELPER_AUTH_KEY=' + $hex),
+            ('HELPER_SERVICE_NAME=' + $name),
+            'HELPER_PIPE_NAME=\\.\pipe\KiberportalX.Helper'
+        )
+        if (($cur -join '|') -ne ($want -join '|')) { return $false }
+        $helper = Join-Path $KitDir 'KiberportalX\KiberportalXHelperService.exe'
+        if (Test-Path $helper) {
+            $svcPid = (Get-CimInstance Win32_Service -Filter ("Name='" + $name + "'")).ProcessId
+            $proc = Get-Process -Id $svcPid -ErrorAction SilentlyContinue
+            if ($proc -and $proc.StartTime -lt (Get-Item $helper).LastWriteTime) { return $false }
+        }
+        return $true
+    } catch { return $false }
+}
+
 function Ensure-Service {
     $name = 'KiberportalXHelperService'
     $helper = Join-Path $KitDir 'KiberportalX\KiberportalXHelperService.exe'
@@ -339,7 +368,9 @@ Say '--- kiberkit launcher ---'
 
 # 1. elevation
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-if (-not $admin -and -not $DryRun) {
+$needAdmin = $false
+if (-not $admin) { $needAdmin = -not (Test-HelperReady) }
+if ($needAdmin -and -not $DryRun) {
     Say 'requesting administrator rights (UAC)...'
     $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath)
     if ($Quiet) { $argList += '-Quiet' }
