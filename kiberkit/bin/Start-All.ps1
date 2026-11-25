@@ -731,6 +731,7 @@ if (-not $up) {
                         $ptxt = [regex]::Replace($ptxt, '"flutter\.is_tun_running"\s*:\s*true', '"flutter.is_tun_running":false')
                         $ptxt = [regex]::Replace($ptxt, '"flutter\.autoLaunch"\s*:\s*true', '"flutter.autoLaunch":false')
                         $ptxt = [regex]::Replace($ptxt, '\\"autoLaunch\\":true', '\"autoLaunch\":false')
+                        $ptxt = [regex]::Replace($ptxt, '\\"silentLaunch\\":false', '\"silentLaunch\":true')
                         [IO.File]::WriteAllText($prefsDst, $ptxt, (New-Object Text.UTF8Encoding($false)))
                         Log 'prefs: runtime flags reset'
                     } catch { Log ('prefs reset failed: ' + $_.Exception.Message) }
@@ -751,6 +752,7 @@ if (-not $up) {
                         $ptxt2 = [IO.File]::ReadAllText($prefsPortable, [Text.Encoding]::UTF8)
                         $ptxt2 = [regex]::Replace($ptxt2, '"flutter\.autoLaunch"\s*:\s*true', '"flutter.autoLaunch":false')
                         $ptxt2 = [regex]::Replace($ptxt2, '\\"autoLaunch\\":true', '\"autoLaunch\":false')
+                        $ptxt2 = [regex]::Replace($ptxt2, '\\"silentLaunch\\":false', '\"silentLaunch\":true')
                         $ptxt2 = [regex]::Replace($ptxt2, '"flutter\.is_vpn_running"\s*:\s*true', '"flutter.is_vpn_running":false')
                         [IO.File]::WriteAllText($prefsPortable, $ptxt2, (New-Object Text.UTF8Encoding($false)))
                         Log 'portable prefs sanitized'
