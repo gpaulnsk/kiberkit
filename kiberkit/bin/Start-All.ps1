@@ -294,12 +294,8 @@ function Test-HelperReady {
         }
         if ($hex -notmatch '^[0-9a-f]{64}$') { return $false }
         # the helper only needs a valid 64-hex key; extra env lines are harmless
-        $helper = Join-Path $KitDir 'KiberportalX\KiberportalXHelperService.exe'
-        if (Test-Path $helper) {
-            $svcPid = (Get-CimInstance Win32_Service -Filter ("Name='" + $name + "'")).ProcessId
-            $proc = Get-Process -Id $svcPid -ErrorAction SilentlyContinue
-            if ($proc -and $proc.StartTime -lt (Get-Item $helper).LastWriteTime) { return $false }
-        }
+        # a running service with a valid key is enough; helper age is not a
+        # reason to ask for elevation at logon
         return $true
     } catch { return $false }
 }

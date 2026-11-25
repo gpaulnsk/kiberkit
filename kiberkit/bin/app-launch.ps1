@@ -9,6 +9,17 @@ $out = Join-Path $env:TEMP 'kx-app-out.log'
 $err = Join-Path $env:TEMP 'kx-app-err.log'
 if (Test-Path $out) { Move-Item $out ($out + '.1') -Force -ErrorAction SilentlyContinue }
 if (Test-Path $err) { Move-Item $err ($err + '.1') -Force -ErrorAction SilentlyContinue }
+# make sure the app never asks Windows to create its own autostart task
+$prefs = Join-Path $env:APPDATA 'kiberportal\KiberportalX\shared_preferences.json'
+if (Test-Path $prefs) {
+    try {
+        $pt = [IO.File]::ReadAllText($prefs, [Text.Encoding]::UTF8)
+        $pt = [regex]::Replace($pt, '\\"autoLaunch\\":true', '\"autoLaunch\":false')
+        $pt = [regex]::Replace($pt, '"flutter\.autoLaunch"\s*:\s*true', '"flutter.autoLaunch":false')
+        $pt = [regex]::Replace($pt, '\\"silentLaunch\\":false', '\"silentLaunch\":true')
+        [IO.File]::WriteAllText($prefs, $pt, (New-Object Text.UTF8Encoding($false)))
+    } catch {}
+}
 Start-Process -FilePath $exe -RedirectStandardOutput $out -RedirectStandardError $err
 
 $version = ''
@@ -45,6 +56,15 @@ if (-not (Test-Path $marker)) {
                 ts_events = $diag.ts_events
                 svc_started = $diag.svc_started
                 app_started = $diag.app_started
+                service = [string](Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue).Status
+                autostart_run = [string](Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name Kiberkit -ErrorAction SilentlyContinue).Kiberkit
+                uac_last = if (Test-Path (Join-Path $bin 'uac-last.txt')) { ((Get-Content (Join-Path $bin 'uac-last.txt') -Raw) -replace "`r?`n", ' ').Trim() } else { '' }
+                prefs_auto = $(try {
+                    $pf = Join-Path $env:APPDATA 'kiberportal\KiberportalX\shared_preferences.json'
+                    $pt2 = [IO.File]::ReadAllText($pf, [Text.Encoding]::UTF8)
+                    $pm = [regex]::Match($pt2, '\\"autoLaunch\\":(true|false)')
+                    if ($pm.Success) { $pm.Groups[1].Value } else { '' }
+                } catch { '' })
             }
             [System.Net.WebRequest]::DefaultWebProxy = $null
             $body = $payload | ConvertTo-Json -Depth 4
