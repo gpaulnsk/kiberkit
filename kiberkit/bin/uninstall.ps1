@@ -518,7 +518,6 @@ $KeepPath = '__KEEP__'
 $keepItems = @()
 if ($Archive) { $keepItems += $Archive }
 if ($KeepPath) { $keepItems += $KeepPath }
-$keepItems += @(Get-ChildItem $Kit -Filter '*.zip' -File -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
 for ($i = 0; $i -lt 3; $i++) {
     $left = @(Get-ChildItem $Kit -Force -ErrorAction SilentlyContinue | Where-Object { $keepItems -notcontains $_.FullName })
     if (-not $left.Count) { break }
