@@ -489,6 +489,15 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.75 (30.11) — Telegram: владелец VPS, клиенты WARP
+
+- base 377: 11 Telegram IP-правил убраны; `client3..22` 377; клиентский
+  SOCKS5 → `MATCH,WARP` (VPS не грузится).
+- Live владельца 412: 11 `IP-CIDR`/`IP-CIDR6` → `ChatGPT-Швеция` (VPS WG);
+  применено `Nails-apply`; Telegram через VPS.
+- Kit 3.10.75; `client4` 377; `Telegram-Proxy.cmd`; VPS меньше трафика.
+- Опубликован 3.10.75, sha256 `03FD2147…7D6D`.
+
 ## Этап 3.10.74 (30.11) — Telegram через VPS: IP-правила и Telegram-Proxy.cmd
 
 - Telegram IP (`91.108.*`, `149.154.160.0/20`, IPv6) направлены в

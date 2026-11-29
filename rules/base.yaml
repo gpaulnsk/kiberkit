@@ -4,17 +4,6 @@
 rules:
   - DOMAIN-SUFFIX,opencode.ai,ChatGPT-Швеция
   - DOMAIN-SUFFIX,models.dev,ChatGPT-Швеция
-  - IP-CIDR,91.108.4.0/22,ChatGPT-Швеция,no-resolve
-  - IP-CIDR,91.108.8.0/22,ChatGPT-Швеция,no-resolve
-  - IP-CIDR,91.108.12.0/22,ChatGPT-Швеция,no-resolve
-  - IP-CIDR,91.108.16.0/22,ChatGPT-Швеция,no-resolve
-  - IP-CIDR,91.108.20.0/22,ChatGPT-Швеция,no-resolve
-  - IP-CIDR,91.108.56.0/22,ChatGPT-Швеция,no-resolve
-  - IP-CIDR,149.154.160.0/20,ChatGPT-Швеция,no-resolve
-  - IP-CIDR6,2001:b28:f23d::/48,ChatGPT-Швеция,no-resolve
-  - IP-CIDR6,2001:b28:f23f::/48,ChatGPT-Швеция,no-resolve
-  - IP-CIDR6,2001:b28:f240::/48,ChatGPT-Швеция,no-resolve
-  - IP-CIDR6,2001:67c:4e8::/48,ChatGPT-Швеция,no-resolve
   - DOMAIN-SUFFIX,splav.ru,DIRECT
   - DOMAIN-SUFFIX,technoavia.ru,DIRECT
   - DOMAIN-SUFFIX,hp.com,ChatGPT-Швеция

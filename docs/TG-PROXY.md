@@ -1,37 +1,35 @@
-# Telegram: SOCKS5 через ядро кита → VPS
+# Telegram: владелец — через VPS, клиенты — через WARP
 
-Рабочий маршрут (30.11.2026): **SOCKS5 127.0.0.1:7890** (mixed-port ядра) →
-группа `ChatGPT-Швеция` (VPS, WireGuard). В профиль добавлены диапазоны
-Telegram IP (`IP-CIDR`/`IP-CIDR6`, `no-resolve`); в профиле 388 правил.
+Разделение (30.11.2026):
+
+- **Владелец** (live-профиль, слот 1): 412 правил, 11 `IP-CIDR`/`IP-CIDR6`
+  Telegram → `ChatGPT-Швеция` (VPS, WireGuard). Telegram через SOCKS5
+  `127.0.0.1:7890` → VPS.
+- **Клиенты** (`client3..22`): 377 правил, Telegram IP-правил нет; SOCKS5
+  `127.0.0.1:7890` → `MATCH,WARP` → WARP. VPS не нагружается.
+- Кит **3.10.75**; клиентский профиль 377; `Telegram-Proxy.cmd` (SOCKS5).
 
 ## Клиенту
 
-1. Обновить кит до **3.10.74** (или новее) через `update.bat`.
-2. Запустить `Start.cmd`, дождаться значка в трее; порт 7890 должен слушать.
-3. В папке кита дважды кликнуть **`Telegram-Proxy.cmd`**
-   (то же, что `bin\tg-proxy.ps1 add`).
-4. В Telegram нажать **Add** для SOCKS5: server `127.0.0.1`, port `7890`,
-   без логина/пароля.
-5. Оставить только SOCKS5; MTProto/1443 клиенту не нужны.
+1. Кит 3.10.75 + профиль `clientN.zip` (377, без Telegram IP).
+2. `Start.cmd`; трей; порт 7890.
+3. `Telegram-Proxy.cmd`; в Telegram Add SOCKS5 `127.0.0.1:7890`.
+4. Трафик Telegram идёт через WARP; VPS — только AI/остальное.
 
-Трафик Telegram идёт: Telegram → ядро кита → WireGuard → VPS → Telegram.
-Проверка: `bin\tg-proxy.ps1 status` (SOCKS5/1443), на VPS — `wg show` и
-трафик слота clientN.
+## Владельцу
 
-## Fallback (только машина владельца)
+Live-профиль уже содержит 11 Telegram IP → VPS; применён через `Nails-apply`.
+Проверка: на VPS `wg show wg0` — трафик `10.8.2.1` при отправке в Telegram;
+`bin\tg-proxy.ps1 status` — SOCKS5.
 
-`TgWsProxy_windows.exe` → `127.0.0.1:1443`, запуск
-`tools\TgWsProxy-ViaKit.bat` (ставит `HTTPS_PROXY=127.0.0.1:7890`).
-В Telegram оставлен как резервный; клиентам не нужен.
+## Fallback / legacy
 
-## Legacy MTProto (не использовать)
-
-VPS `mtprotoproxy` на 2443/2053/10443 + fake-TLS: VPS до Telegram достаёт,
-но handshake с RU-сетей режется DPI на высоких портах.
-`clientN\mtproto.txt` и `tools\provision_tg_secrets.py` — legacy.
+- `127.0.0.1:1443` (`TgWsProxy` через `tools\TgWsProxy-ViaKit.bat`) —
+  fallback владельца; клиентам не нужен.
+- VPS `mtprotoproxy` 2443/2053/10443 — legacy/DPI; не использовать.
+- `clientN\mtproto.txt`/`provision_tg_secrets.py` — legacy.
 
 ## Проверка
 
-`bin\tg-proxy.ps1 status` — слушает ли 7890/1443 и какой прокси использует
-Telegram. В Telegram должны остаться SOCKS5 `127.0.0.1:7890` (основной) и,
-на машине владельца, fallback `127.0.0.1:1443`; три `46.226.165.226:*` — убрать.
+`bin\tg-proxy.ps1 status` — SOCKS5/1443. На VPS `wg show` — трафик слота
+клиента при Telegram. Клиенты не должны создавать Telegram-трафик на VPS.
