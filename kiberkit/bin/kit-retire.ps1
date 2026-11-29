@@ -32,6 +32,9 @@ function Save-KitProfile([string]$KitRoot, [string]$ProfileDir) {
         Select-Object -First 1
     if (-not $src) { return $null }
     $keep = Join-Path $KitRoot 'profiles'
+    if (Test-Path $keep) {
+        Remove-Item $keep -Recurse -Force -ErrorAction SilentlyContinue
+    }
     New-Item -ItemType Directory -Path $keep -Force | Out-Null
     Copy-Item $src.FullName (Join-Path $keep $src.Name) -Force -ErrorAction Stop
     return $keep

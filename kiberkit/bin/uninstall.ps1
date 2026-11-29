@@ -522,6 +522,8 @@ for ($i = 0; $i -lt 3; $i++) {
     foreach ($item in $left) { Remove-Item $item.FullName -Recurse -Force -ErrorAction SilentlyContinue }
     Start-Sleep -Milliseconds 500
 }
+$left = @(Get-ChildItem $Kit -Force -ErrorAction SilentlyContinue | Where-Object { $keepItems -notcontains $_.FullName })
+if ($left.Count) { try { Add-Content -Path (Join-Path $env:TEMP 'kiberkit-cleanup.log') -Value ("{0} left={1}" -f (Get-Date -Format o), ($left.Name -join ';')) -ErrorAction SilentlyContinue } catch {} }
 try { Add-Content -Path (Join-Path $env:TEMP 'kiberkit-cleanup.log') -Value ("{0} kept={1}" -f (Get-Date -Format o), ($keepItems -join ';')) -ErrorAction SilentlyContinue } catch {}
 Remove-Item $PSCommandPath -Force -ErrorAction SilentlyContinue
 '@
