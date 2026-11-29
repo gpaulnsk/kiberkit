@@ -489,6 +489,22 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.64 (29.11) — автозапуск по выбору, junction в обновлении
+
+- 3.10.57–3.10.62 принудительно включали автозапуск; теперь
+  `Apply-Autostart` получает `settings.autostart` из диалога. Снятая
+  галочка → Run-ключ удаляется, консоль «Автозапуск: выключен».
+- После обновления кит один раз переспрашивает настройки (`settings.version`
+  vs `VERSION`), чтобы выбор не потерялся после принудительного 3.10.62.
+- В `update-kit.ps1` перед бэкапом удаляется reparse-point
+  `KiberportalX\portable`; ошибка `Copy-Item ... DirectoryNotFoundException`
+  при обновлении устранена.
+- `Start-All` пересоздаёт висячий junction `portable` (`Get-Item` + `rmdir`
+  + `mklink`), иначе он оставался битым после удаления `%APPDATA%`.
+- При `autostart=off` удаляются и задачи автозапуска приложения.
+- Опубликован 3.10.64, sha256 `4377FC31…04C2`; zip-проверки: honor/ask,
+  junction в Start-All/update-kit, uninstaller-комплект; verify_kit PASS.
+
 ## Этап 3.10.62 (29.11) — деинсталлятор: подтверждения, архив, профиль
 
 - Причина старого поведения: MessageBox в elevated-процессе падал;

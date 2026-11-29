@@ -323,7 +323,11 @@ function Ensure-Service {
         Log 'service start type: auto'
     }
     $kitRun = [string](Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name Kiberkit -ErrorAction SilentlyContinue).Kiberkit
-    if ($admin -and $kitRun) {
+    $autoOff = $false
+    if (Get-Variable -Name settings -Scope Script -ErrorAction SilentlyContinue) {
+        $autoOff = -not [bool]$settings.autostart
+    }
+    if ($admin -and ($kitRun -or $autoOff)) {
         $taskFile = Join-Path $PSScriptRoot 'app-tasks.txt'
         if (Test-Path $taskFile) {
             foreach ($tn in @(Get-Content $taskFile -Encoding UTF8)) {
@@ -673,22 +677,23 @@ elseif (-not ($settings.PSObject.Properties.Name -contains 'asked')) {
 }
 if ($Autostart -eq 'on') { $settings.autostart = $true }
 elseif ($Autostart -eq 'off') { $settings.autostart = $false }
+$settingsVersion = ''
+if ($settings.PSObject.Properties.Name -contains 'version') { $settingsVersion = [string]$settings.version }
+$needAsk = (-not $settings.asked) -or ($settingsVersion -ne $localVersion)
 
 if ($DryRun) {
     Say 'autostart: dry run, nothing changed'
 }
 else {
-    if (-not $settings.asked -and -not $Quiet -and -not $NoAutostart) {
+    if ($needAsk -and -not $Quiet -and -not $NoAutostart -and -not $Autostart) {
         $res = Show-SetupDialog $settings
         $settings.autostart = $res.Autostart
         $settings.desktop = $res.Desktop
         $settings.menu = $res.Menu
         $settings.asked = $true
+        $settings | Add-Member -NotePropertyName version -NotePropertyValue $localVersion -Force
     }
-    if (-not $NoAutostart) {
-        $settings.autostart = $true
-        Apply-Autostart $true
-    }
+    if (-not $NoAutostart) { Apply-Autostart ([bool]$settings.autostart) }
     Ensure-KitShortcuts ([bool]$settings.desktop) ([bool]$settings.menu)
     Save-Settings $settings
 }
@@ -802,7 +807,12 @@ if (-not $up) {
                 }
                 $appDir = Split-Path -Parent $exe
                 $portable = Join-Path $appDir 'portable'
-                if (-not (Test-Path $portable)) {
+                $pjItem = Get-Item $portable -Force -ErrorAction SilentlyContinue
+                if ($pjItem -and ($pjItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                    & cmd.exe /c ('rmdir "' + $portable + '"') | Out-Null
+                    $pjItem = $null
+                }
+                if (-not $pjItem) {
                     & cmd.exe /c ('mklink /J "' + $portable + '" "' + $app1 + '"') | Out-Null
                     Log 'portable junction created'
                 }

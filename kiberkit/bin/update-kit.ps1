@@ -234,6 +234,11 @@ if ($DryRun) {
     exit 0
 }
 
+$kitPj = Join-Path $KitDir 'KiberportalX\portable'
+$pjItem = Get-Item $kitPj -Force -ErrorAction SilentlyContinue
+if ($pjItem -and ($pjItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+    & cmd.exe /c ('rmdir "' + $kitPj + '"') | Out-Null
+}
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $backup = Join-Path $backupRoot ("before-" + $stamp)
 New-Item -ItemType Directory -Path (Join-Path $backup 'program') -Force | Out-Null
