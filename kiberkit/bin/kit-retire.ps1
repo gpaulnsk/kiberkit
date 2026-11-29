@@ -36,7 +36,18 @@ function Save-KitProfile([string]$KitRoot, [string]$ProfileDir) {
         Remove-Item $keep -Recurse -Force -ErrorAction SilentlyContinue
     }
     New-Item -ItemType Directory -Path $keep -Force | Out-Null
-    Copy-Item $src.FullName (Join-Path $keep $src.Name) -Force -ErrorAction Stop
+    $name = Split-Path $ProfileDir -Leaf
+    if (-not $name) { $name = 'profile' }
+    $stage = Join-Path $env:TEMP ('kx-profile-' + [guid]::NewGuid().ToString('N'))
+    try {
+        $dir = Join-Path $stage $name
+        New-Item -ItemType Directory -Path (Join-Path $dir 'profiles') -Force | Out-Null
+        Copy-Item $src.FullName (Join-Path $dir 'profiles') -Force -ErrorAction Stop
+        $zip = Join-Path $keep ($name + '.zip')
+        Compress-Archive -Path $dir -DestinationPath $zip -Force -ErrorAction Stop
+    } finally {
+        Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
+    }
     return $keep
 }
 

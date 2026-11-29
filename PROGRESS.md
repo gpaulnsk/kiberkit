@@ -489,6 +489,18 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.69 (29.11) — профиль при «Нет» пакуется в client4.zip
+
+- Раньше при сохранении профиля в `C:\kiberkit\profiles` лежал raw yaml
+  (плюс старые папки). Теперь `Save-KitProfile` очищает `profiles` и
+  создаёт `profiles\client4.zip` со структурой `client4\profiles\<id>.yaml`
+  — как в раздаче, с номером профиля.
+- `profile_q` поясняет: «Нет» → `profiles\client4.zip`; «Да» → профиль
+  остаётся только внутри архива.
+- Тест: `profiles` = только `client4.zip`; внутри `client4\profiles\test.yaml`;
+  cleanup сохраняет папку; kit archive + profile zip.
+- Опубликован 3.10.69, sha256 `18F3A17D…B1AA`.
+
 ## Этап 3.10.68 (29.11) — профиль без старых папок, лог остатков
 
 - `Save-KitProfile` очищает `C:\kiberkit\profiles` перед копированием:

@@ -495,7 +495,10 @@ if ($isKit) {
     if ($keepProfile -and $profileDir) {
         try {
             $keepDir = Save-KitProfile -KitRoot $KitRoot -ProfileDir $profileDir.FullName
-            if ($keepDir) { Log ((T 'log_profile_kept' 'profile kept: {0}') -f $keepDir) }
+            if ($keepDir) {
+                $profileZip = Join-Path $keepDir ($profileDir.Name + '.zip')
+                Log ((T 'log_profile_kept' 'profile kept: {0}') -f $profileZip)
+            }
             else { Log 'profile copy failed'; $fail = 1 }
         } catch { Log ("profile copy failed: " + $_.Exception.Message); $fail = 1 }
     }
