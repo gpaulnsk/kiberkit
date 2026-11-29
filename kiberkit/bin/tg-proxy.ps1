@@ -1,72 +1,43 @@
-# tg-proxy.ps1 - Telegram proxy helper for the kit (client side).
-#
-# Reads configs\clientN\mtproto.txt (three tg:// links with the client's own
-# secret) and can:
-#   status  - show which proxy Telegram uses right now (by real sockets)
-#   add     - open all three links so Telegram offers to add them
-#   port N  - open the link for one port only
-#
-# Telegram stores several proxies and switches between them itself when
-# "Auto-switch proxy" is enabled; nothing else is needed.
-# ASCII only (PowerShell 5.1).
+# tg-proxy.ps1 - Telegram helper for the kit.
+# Primary: SOCKS5 via the kit core (127.0.0.1:7890).
+# Fallback: WS proxy 127.0.0.1:1443 (TgWsProxy, owner machine).
+# ASCII only.
 
 param(
-    [Parameter(Position = 0)][ValidateSet('status', 'add', 'port')][string]$Action = 'status',
-    [int]$Port = 0,
-    [string]$KitDir = '',
-    [string]$Vps = '46.226.165.226'
+    [Parameter(Position = 0)][ValidateSet('status', 'add')][string]$Action = 'status'
 )
 
 $ErrorActionPreference = 'Continue'
-if (-not $KitDir) {
-    $KitDir = $PSScriptRoot
-    if ((Split-Path $PSScriptRoot -Leaf) -eq 'bin') { $KitDir = Split-Path $PSScriptRoot -Parent }
+$corePort = 7890
+$fallbackPort = 1443
+
+function Port-Open([int]$port) {
+    return [bool](Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
 }
 
-$cfgDir = Get-ChildItem (Join-Path $KitDir 'configs') -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $cfgDir) { Write-Host 'ERROR: no client profile in configs\'; exit 1 }
-$links = Join-Path $cfgDir.FullName 'mtproto.txt'
-if (-not (Test-Path $links)) { Write-Host ('ERROR: {0} not found' -f $links); exit 1 }
-
-$rows = Get-Content $links | Where-Object { $_ -match 'tg://proxy' }
-if (-not $rows) { Write-Host 'ERROR: no tg:// links in mtproto.txt'; exit 1 }
-
 function Show-Status {
+    Write-Host ("kit core 127.0.0.1:{0} listening={1}" -f $corePort, (Port-Open $corePort))
+    Write-Host ("WS fallback 127.0.0.1:{0} listening={1}" -f $fallbackPort, (Port-Open $fallbackPort))
     $tg = Get-Process Telegram -ErrorAction SilentlyContinue
     if (-not $tg) { Write-Host 'Telegram is not running'; return }
     $s = Get-NetTCPConnection -OwningProcess $tg.Id -State Established -ErrorAction SilentlyContinue
-    $ws = @($s | Where-Object { $_.RemoteAddress -eq '127.0.0.1' -and $_.RemotePort -eq 1443 })
-    $vps = @($s | Where-Object { $_.RemoteAddress -eq $Vps })
-    if ($vps.Count -gt 0) {
-        foreach ($g in ($vps | Group-Object RemotePort | Sort-Object Count -Descending)) {
-            Write-Host ("mode: VPS proxy, port {0}, {1} socket(s)" -f $g.Name, $g.Count)
-        }
-    }
-    elseif ($ws.Count -gt 0) { Write-Host ("mode: tg-ws-proxy (127.0.0.1:1443), {0} socket(s)" -f $ws.Count) }
+    $socks = @($s | Where-Object { $_.RemoteAddress -eq '127.0.0.1' -and $_.RemotePort -eq $corePort })
+    $ws = @($s | Where-Object { $_.RemoteAddress -eq '127.0.0.1' -and $_.RemotePort -eq $fallbackPort })
+    if ($socks.Count) { Write-Host ("mode: SOCKS5 via kit core, {0} socket(s)" -f $socks.Count) }
+    elseif ($ws.Count) { Write-Host ("mode: WS fallback 127.0.0.1:{0}, {1} socket(s)" -f $fallbackPort, $ws.Count) }
     else { Write-Host 'mode: none of the known proxies is used' }
-
-    foreach ($p in 2443, 2053, 10443) {
-        $t = Test-NetConnection -ComputerName $Vps -Port $p -WarningAction SilentlyContinue -InformationLevel Quiet
-        Write-Host ("reach {0}:{1} = {2}" -f $Vps, $p, $t)
-    }
 }
 
-function Open-Link([string]$line) {
-    $m = [regex]::Match($line, 'tg://proxy\S+')
-    if (-not $m.Success) { return }
-    Start-Process $m.Value
-    Write-Host ('opened: ' + $m.Value.Substring(0, [Math]::Min(60, $m.Value.Length)) + '...')
+function Add-Proxy {
+    if (-not (Port-Open $corePort)) {
+        Write-Host ("WARNING: kit core 127.0.0.1:{0} is not listening - start Kiberkit first" -f $corePort)
+    }
+    Start-Process ("tg://socks?server=127.0.0.1&port={0}" -f $corePort)
+    Write-Host 'Opened SOCKS5 127.0.0.1:7890. Add it in Telegram.'
+    Write-Host 'Fallback 127.0.0.1:1443 (TgWsProxy) can stay as a backup.'
 }
 
 switch ($Action) {
     'status' { Show-Status }
-    'add' {
-        foreach ($r in $rows) { Open-Link $r; Start-Sleep -Seconds 2 }
-        Write-Host 'Add all three in Telegram and enable "Auto-switch proxy".'
-    }
-    'port' {
-        $hit = $rows | Where-Object { $_ -match ("port={0}&" -f $Port) }
-        if (-not $hit) { Write-Host ("no link for port {0}" -f $Port); exit 1 }
-        Open-Link $hit
-    }
+    'add' { Add-Proxy }
 }

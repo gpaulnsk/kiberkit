@@ -1,7 +1,7 @@
 # HANDOFF — КИБЕРПОРТАЛ // X (кит)
 
 Дата: 29.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git `main`, hub
-`kiberportal/main`). Кит: **3.10.72**, сайт `https://kiberkit.duckdns.org`.
+`kiberportal/main`). Кит: **3.10.73**, сайт `https://kiberkit.duckdns.org`.
 Журнал — `PROGRESS.md`; рецепт бинарников — `docs\BUILDS.md`; клиентская
 инструкция — `docs\CLIENT-GUIDE-RU.md`.
 
@@ -9,7 +9,7 @@
 
 | Компонент | Состояние |
 |---|---|
-| Кит | 3.10.72, 377 правил, архив 3.10.71/70/69 |
+| Кит | 3.10.73, 377 правил, архив 3.10.72/71/70 |
 | Запуск | `Start.cmd` → `bin\Start-All.ps1`; автозапуск по галочке (после обновления диалог один раз); UAC только если службу надо чинить; ждёт службу до 40 с; приложение в трее (`silentLaunch`) |
 | Обновление | `update.bat` (UAC): сайт → sha256 → бэкап → замена (configs сохраняются) → Start.cmd; прокси обходится |
 | Служба | `KiberportalXHelperService`, env `HELPER_AUTH_KEY/SERVICE_NAME/PIPE_NAME` пишет Ensure-Service |
@@ -17,6 +17,7 @@
 | Аренда | `/api/lease`; TTL 15 мин, heartbeat 5 мин, release при выходе; 409/401 → WARP-фолбэк |
 | Отчёты | `kind=start` раз в версию, `kind=applog` через 25 с, `kind=support` при сбое; лимит 30/час |
 | Деинсталлятор | этапы `[1/9]…[9/9]`, два GUI-окна (удаление / профиль), kit-архив `Киберкит-<version>-<time>.zip` без старых zip/`profiles`/`settings.json`, cleanup оставляет только последний kit-архив + `profiles\client4.zip` (`client4\profiles\<id>.yaml`), сбрасывает системный прокси `127.0.0.1:7890`; после распаковки архива Start снова показывает диалог галочек; cleanup-лог с `kept`/`left` |
+| Telegram | SOCKS5 `127.0.0.1:7890` через ядро (WARP); fallback `127.0.0.1:1443` (`TgWsProxy`); MTProto high ports — legacy/DPI |
 
 ## 2. Тестовый ПК
 
@@ -37,7 +38,9 @@
 Восстановление: снять прокси
 (`inetcpl.cpl` → Подключения → Настройка сети), профиль взять из
 `%TEMP%\kiberkit-backups\before-*` (`configs\client4`) или `client4.zip`;
-поставить 3.10.72.
+поставить 3.10.73.
+Telegram: SOCKS5 `127.0.0.1:7890` (ядро) + fallback `127.0.0.1:1443`
+(`TgWsProxy`); три MTProto `46.226.165.226:*` убрать (DPI).
 
 UAC при загрузке (3.10.56): причина — `autoLaunch=true` в упакованных prefs
 (приложение на старте зовёт `schtasks` → UAC) и строгая проверка env
@@ -87,8 +90,8 @@ UAC (3.10.59): `Test-HelperReady` не смотрит на возраст helper
 1. На тестовом ПК снять системный прокси (`inetcpl.cpl` → Подключения →
    Настройка сети → «Использовать прокси-сервер» выкл), иначе интернета нет.
 2. Восстановить профиль из `%TEMP%\kiberkit-backups\before-*` (`configs\client4`)
-   или из `client4.zip`; поставить 3.10.72.
-3. Тест 3.10.72: отказ (ничего не удалено); согласие, профиль «Нет» →
+   или из `client4.zip`; поставить 3.10.73.
+3. Тест 3.10.73: отказ (ничего не удалено); согласие, профиль «Нет» →
    только последний kit-архив (~82 МБ) + `profiles\client4.zip`; «Да» →
    только последний kit-архив; после удаления прокси сброшен, браузер
    работает. После распаковки архива Start снова показывает диалог
@@ -96,7 +99,10 @@ UAC (3.10.59): `Test-HelperReady` не смотрит на возраст helper
 4. Старые 159/319/82 МБ можно удалить; проверить `%TEMP%\kiberkit-cleanup.log`
    (`kept=`/`left=`); папка `kit` не должна оставаться. GUI — отложено;
    `docs\PROFILES-GUI-SPEC.md`.
-5. `amnezia-dns` на VPS `unhealthy`; подпись exe (SmartScreen) отложена.
+5. Telegram: SOCKS5 `127.0.0.1:7890` основной, `127.0.0.1:1443` fallback;
+   три VPS MTProto `46.226.165.226:*` убрать; `mtprotoproxy` на VPS можно
+   выключить (`systemctl disable --now ...`) — пока не трогал.
+6. `amnezia-dns` на VPS `unhealthy`; подпись exe (SmartScreen) отложена.
 
 ## 6. Команды
 

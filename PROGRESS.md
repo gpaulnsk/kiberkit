@@ -489,6 +489,20 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.73 (29.11) — Telegram: SOCKS5 через ядро, 1443 fallback
+
+- MTProto на высоких портах VPS режется DPI: VPS до Telegram достаёт
+  (`core.telegram.org` 200, DC 443), но handshake с RU-сетей не проходит;
+  Telegram держится за рабочий `127.0.0.1:1443` (TgWsProxy).
+- Основной маршрут: SOCKS5 `127.0.0.1:7890` (mixed-port ядра) → WARP;
+  проверено — работает хорошо.
+- Fallback: `127.0.0.1:1443` (TgWsProxy) оставлен на машине владельца.
+- `bin\tg-proxy.ps1` переписан: `add` → `tg://socks?server=127.0.0.1&port=7890`,
+  `status` → SOCKS5/1443; без VPS/MTProto; баг `$vps`/`$Vps` ушёл.
+- `docs\TG-PROXY.md` обновлён; `mtproto.txt`/`provision_tg_secrets.py` —
+  legacy; VPS-сервисы не останавливал.
+- Опубликован 3.10.73, sha256 `AF1418B1…A9E9`.
+
 ## Этап 3.10.72 (29.11) — диалог автозапуска после распаковки архива
 
 - Kit-архив включал `bin\settings.json` (`asked=true/autostart=true`),
