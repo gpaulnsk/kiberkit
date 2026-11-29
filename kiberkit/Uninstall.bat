@@ -27,6 +27,7 @@ if errorlevel 1 goto :elevate
 :run
 call :log "Uninstall.bat: starting uninstall.ps1 %*"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%bin\uninstall.ps1" %*
+if errorlevel 2 goto :cancelled
 if errorlevel 1 goto :failed
 
 call :log "Uninstall.bat: completed OK."
@@ -42,6 +43,13 @@ if errorlevel 1 goto :failed
 call :log "Uninstall.bat: check done."
 echo.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%bin\msg.ps1" -Key un_check -Arg "%LOG%"
+timeout /t 15 >nul
+exit /b 0
+
+:cancelled
+call :log "Uninstall.bat: cancelled by user, nothing changed."
+echo.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%bin\msg.ps1" -Key un_cancelled
 timeout /t 15 >nul
 exit /b 0
 

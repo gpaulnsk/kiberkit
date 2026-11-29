@@ -27,7 +27,7 @@
 [CmdletBinding()]
 param(
     [switch]$Check,
-    [switch]$Yes,            # no prompts: confirm=YES, backup=YES, kit delete=NO
+    [switch]$Yes,            # no prompts: confirm=YES, keep profile unless -DeleteProfile
     [switch]$KeepSettings,   # do not touch %APPDATA%/%LOCALAPPDATA% data
     [switch]$SkipRuntime,    # skip process/service steps (tests only)
     [string]$DataRoot = "$env:APPDATA\KiberportalX",
@@ -63,6 +63,7 @@ try {
     [Console]::OutputEncoding = [Text.Encoding]::UTF8
     $OutputEncoding = [Text.Encoding]::UTF8
 } catch {}
+Set-Location $env:TEMP
 
 function Log([string]$m) {
     $m = RU $m
@@ -77,6 +78,23 @@ function Prompt([string]$q, [string]$def, [string]$yesMode = '') {
     $a = Read-Host "$q [$def]"
     if (-not $a) { $a = $def }
     return ($a.Trim().ToLower().StartsWith('y'))
+}
+function Ask-Gui([string]$key, [string]$arg) {
+    # Separate process + WSH MsgBox: works in the elevated uninstaller and
+    # gives the client a mouse dialog instead of a console prompt.
+    $helper = Join-Path $PSScriptRoot 'ui-ask.ps1'
+    if (Test-Path $helper) {
+        $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $helper + '"'), '-Key', $key)
+        if ($arg) { $a += @('-Arg', ('"' + $arg + '"')) }
+        try {
+            $p = Start-Process -FilePath 'powershell.exe' -ArgumentList $a -Wait -PassThru -ErrorAction Stop
+            return ($p.ExitCode -eq 6)
+        } catch {}
+    }
+    $q = T $key 'Continue?'
+    $q = $q.Replace('\n', "`r`n")
+    if ($arg) { try { $q = $q -f $arg } catch {} }
+    return (Prompt $q 'N' 'N')
 }
 
 # ---- Russian messages (file is UTF-8; keeps this script ASCII) -----------
@@ -261,43 +279,45 @@ Write-Host ''
 
 if ($Check) { Log 'CHECK only - exiting.'; exit 0 }
 
-function Confirm-Warning {
-    try {
-        Add-Type -AssemblyName System.Windows.Forms | Out-Null
-        $text = T 'warn_text' 'This will remove the program, the service and all traces of Kiberkit. Continue?'
-        $title = T 'warn_title' 'Kiberkit - uninstall'
-        $r = [System.Windows.Forms.MessageBox]::Show($text, $title, 'YesNo', 'Warning', 'No')
-        return ($r -eq [System.Windows.Forms.DialogResult]::Yes)
-    } catch { return $true }
-}
-function Confirm-Profile([string]$name) {
-    try {
-        Add-Type -AssemblyName System.Windows.Forms | Out-Null
-        $text = (T 'profile_q' 'Delete the user profile ({0}) together with the kit folder?') -f $name
-        $title = T 'warn_title' 'Kiberkit - uninstall'
-        $r = [System.Windows.Forms.MessageBox]::Show($text, $title, 'YesNo', 'Question', 'No')
-        return ($r -eq [System.Windows.Forms.DialogResult]::Yes)
-    } catch { return (Prompt ((T 'profile_q' 'Delete the user profile ({0}) together with the kit folder?') -f $name) 'N' 'N') }
-}
 if (-not $Yes) {
-    if (-not (Confirm-Warning)) { Log 'cancelled by user.'; exit 0 }
-}
-
-# ---- 2. no extra questions: remove everything except the profile choice ----
-Log 'starting removal (no extra questions).'
-$backupPath = $null
-
-# stop the core before removal: it keeps *.control.sock open
-if (-not $SkipRuntime) {
-    $pre = Get-Process KiberportalX, KiberportalXCore -ErrorAction SilentlyContinue
-    if ($pre) {
-        Log 'stopping processes before backup...'
-        $pre | Stop-Process -Force -ErrorAction SilentlyContinue
-        Start-Sleep -Seconds 3
+    if (-not (Ask-Gui 'confirm_delete' $KitRoot)) {
+        Log 'aborted by user.'
+        Write-Host (T 'cancel_text' 'Cancelled. Nothing was changed.')
+        exit 2
     }
 }
 
-$backupPath = $null
+# ---- 2. archive first, then remove ----
+Log 'starting removal.'
+# The kit contains a junction KiberportalX\portable -> %APPDATA%\KiberportalX.
+# Remove the link itself so the archive/cleanup never follows it.
+if ($isKit) {
+    $kitPj = Join-Path $KitRoot 'KiberportalX\portable'
+    if (Test-Path $kitPj) {
+        try {
+            $it = Get-Item $kitPj -Force -ErrorAction Stop
+            if ($it.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                & cmd.exe /c rmdir "$kitPj" | Out-Null
+                Log 'removed portable junction'
+            }
+        } catch {}
+    }
+}
+$archivePath = $null
+if ($isKit) {
+    try {
+        . (Join-Path $PSScriptRoot 'kit-retire.ps1')
+        $version = Get-KitVersion $KitRoot
+        $product = T 'product' 'Kiberkit'
+        Log 'creating archive...'
+        $archivePath = New-KitArchive -KitRoot $KitRoot -Product $product -Version $version
+        Log ((T 'log_archive' 'archive created: {0}') -f $archivePath)
+    } catch {
+        Log ((T 'log_archive_failed' 'archive failed: {0}') -f $_.Exception.Message)
+        Write-Host (T 'archive_abort' 'Uninstall stopped: backup archive could not be created. Nothing was removed.')
+        exit 1
+    }
+}
 
 # ---- 3. stop runtime ---------------------------------------------------
 if (-not $SkipRuntime) {
@@ -367,7 +387,7 @@ if (-not $KeepSettings) {
 foreach ($s in $socks) {
     try { Remove-Item $s.FullName -Force -ErrorAction Stop } catch { Log "sock remove failed: $($s.Name)" }
 }
-if ($socks.Count) { Log ("removed {0} socket file(s)" -f $socks.Count) }
+if ($socks.Count) { Log ((T 'log_sockets' 'removed {0} socket file(s)') -f $socks.Count) }
 
 foreach ($l in $menuLnks) {
     try { Remove-Item $l.FullName -Force -ErrorAction Stop; Log "removed shortcut: $($l.FullName)" }
@@ -422,32 +442,51 @@ foreach ($p in $kitLeftovers) {
 }
 foreach ($a in $adapters) { Log "network adapter left (manual): $($a.Name) - $($a.InterfaceDescription)" }
 
-# ---- 5. the only question: delete the user profile? --------------------
+# ---- 5. keep the profile? then clean the kit folder -------------------
 if ($isKit) {
-    $deleteKit = $true
+    $keepProfile = $true
     if ($profileDir) {
-        if ($Yes) { $deleteKit = [bool]$DeleteProfile }
-        else { $deleteKit = Confirm-Profile $profileDir.Name }
+        if ($Yes) { $keepProfile = -not [bool]$DeleteProfile }
+        else { $keepProfile = -not (Ask-Gui 'profile_q' $profileDir.Name) }
     } else {
-        Log 'no profile in configs - kit folder will be removed'
+        Log 'no profile in configs - files will be removed'
     }
-    if ($deleteKit) {
-        $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-        $helper = Join-Path $TempRoot "kiber-uninstall-kit-$stamp.bat"
-        $lines = @('@echo off', 'chcp 65001 >nul',
-                   'ping 127.0.0.1 -n 6 >nul',
-                   ('rd /s /q "{0}"' -f $KitRoot),
-                   'del "%~f0"')
-        [IO.File]::WriteAllLines($helper, $lines, [Text.UTF8Encoding]::new($false))
+    $keepDir = $null
+    if ($keepProfile -and $profileDir) {
         try {
-            Start-Process -FilePath $helper -WindowStyle Hidden -ErrorAction Stop
-            Log "kit folder deletion scheduled (after exit): $KitRoot"
-        } catch { Log "ERROR scheduling kit delete: $($_.Exception.Message)"; $fail = 1 }
-    } else { Log "kit folder kept with profile: $KitRoot" }
+            $keepDir = Save-KitProfile -KitRoot $KitRoot -ProfileDir $profileDir.FullName
+            if ($keepDir) { Log ((T 'log_profile_kept' 'profile kept: {0}') -f $keepDir) }
+            else { Log 'profile copy failed'; $fail = 1 }
+        } catch { Log ("profile copy failed: " + $_.Exception.Message); $fail = 1 }
+    }
+    if ($archivePath) {
+        $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+        $cleanup = Join-Path $TempRoot ("kiberkit-cleanup-$stamp.ps1")
+        $code = @'
+param([string]$Kit,[string]$Archive,[string]$Keep)
+Start-Sleep -Seconds 20
+$keep = @($Archive)
+if ($Keep) { $keep += $Keep }
+for ($i = 0; $i -lt 3; $i++) {
+    $left = @(Get-ChildItem $Kit -Force -ErrorAction SilentlyContinue | Where-Object { $keep -notcontains $_.FullName })
+    if (-not $left.Count) { break }
+    foreach ($item in $left) { Remove-Item $item.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+    Start-Sleep -Milliseconds 500
+}
+Remove-Item $PSCommandPath -Force -ErrorAction SilentlyContinue
+'@
+        try {
+            [IO.File]::WriteAllText($cleanup, $code, (New-Object Text.UTF8Encoding($true)))
+            $a = @('-NoProfile','-ExecutionPolicy','Bypass','-File',('"' + $cleanup + '"'),'-Kit',('"' + $KitRoot + '"'),'-Archive',('"' + $archivePath + '"'))
+            if ($keepDir) { $a += @('-Keep',('"' + $keepDir + '"')) }
+            Start-Process -FilePath 'powershell.exe' -ArgumentList $a -WindowStyle Hidden -ErrorAction Stop
+            Log ((T 'log_cleanup' 'kit cleanup scheduled: {0}') -f $KitRoot)
+        } catch { Log ("ERROR scheduling kit cleanup: " + $_.Exception.Message); $fail = 1 }
+    }
 }
 
 # ---- 6. summary --------------------------------------------------------
-if ($backupPath) { Log "settings backup: $backupPath" }
+if ($archivePath) { Log ((T 'log_archive_kept' 'archive kept: {0}') -f $archivePath) }
 if ($fail) {
     Log '==== finished WITH ERRORS (see lines above) ===='
     Write-Host (T 'done_errors' 'Finished WITH ERRORS - see the log.')

@@ -4,6 +4,8 @@
 rules:
   - DOMAIN-SUFFIX,opencode.ai,ChatGPT-Швеция
   - DOMAIN-SUFFIX,models.dev,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,splav.ru,DIRECT
+  - DOMAIN-SUFFIX,technoavia.ru,DIRECT
   - DOMAIN-SUFFIX,hp.com,ChatGPT-Швеция
   - DOMAIN-SUFFIX,nails-mag.ru,DIRECT
   - DOMAIN-SUFFIX,fil.su,DIRECT
@@ -12,7 +14,7 @@ rules:
   - DOMAIN-SUFFIX,dzeninfra.ru,DIRECT
   - DOMAIN-SUFFIX,yandex.net,DIRECT
   - DOMAIN-SUFFIX,yastatic.net,DIRECT
-- DOMAIN-SUFFIX,rutracker.org,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,rutracker.org,ChatGPT-Швеция
   - DOMAIN-SUFFIX,myttk.ru,DIRECT
   - DOMAIN-SUFFIX,webcam.myttk.ru,DIRECT
   - DOMAIN-SUFFIX,egegesh.ru,DIRECT
@@ -121,7 +123,7 @@ rules:
   - DOMAIN-SUFFIX,fbcdn.net,ChatGPT-Швеция
   - DOMAIN-SUFFIX,fbsbx.com,ChatGPT-Швеция
   - DOMAIN-SUFFIX,filebin.net,ChatGPT-Швеция
-- DOMAIN-SUFFIX,filmitorrent.net,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,filmitorrent.net,ChatGPT-Швеция
   - DOMAIN-SUFFIX,findadiscord.com,ChatGPT-Швеция
   - DOMAIN-SUFFIX,fix-price.com,ChatGPT-Швеция
   - DOMAIN-SUFFIX,flir.com,ChatGPT-Швеция
@@ -197,7 +199,7 @@ rules:
   - DOMAIN-SUFFIX,rutor.info,ChatGPT-Швеция
   - DOMAIN-SUFFIX,rutor.is,ChatGPT-Швеция
   - DOMAIN-SUFFIX,rutor.org,ChatGPT-Швеция
-- DOMAIN-SUFFIX,rutracker.net,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,rutracker.net,ChatGPT-Швеция
   - RULE-SET,torrent,WARP
   - DOMAIN-SUFFIX,sketchup.com,ChatGPT-Швеция
   - DOMAIN-SUFFIX,spotify.com,ChatGPT-Швеция

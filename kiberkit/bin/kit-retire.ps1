@@ -1,0 +1,56 @@
+# kit-retire.ps1 - archive the kit folder and keep the active profile.
+# Dot-source from uninstall.ps1; ASCII only.
+# Functions touch only the folder passed in -KitRoot (safe to test).
+
+function Get-KitVersion([string]$KitRoot) {
+    $vf = Join-Path $KitRoot 'VERSION'
+    if (Test-Path $vf) {
+        $v = (Get-Content $vf -TotalCount 1 -ErrorAction SilentlyContinue)
+        if ($v) { return $v.Trim() }
+    }
+    return 'unknown'
+}
+
+function New-KitArchive([string]$KitRoot, [string]$Product, [string]$Version) {
+    if (-not (Test-Path $KitRoot)) { throw "kit folder not found: $KitRoot" }
+    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+    $name = $Product + '-' + $Version + '-' + $stamp + '.zip'
+    $dst = Join-Path $KitRoot $name
+    $items = @(Get-ChildItem $KitRoot -Force -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -ne $dst })
+    if (-not $items.Count) { throw 'kit folder is empty' }
+    Compress-Archive -Path $items.FullName -DestinationPath $dst `
+        -CompressionLevel Fastest -Force -ErrorAction Stop
+    return $dst
+}
+
+function Save-KitProfile([string]$KitRoot, [string]$ProfileDir) {
+    if (-not $ProfileDir) { return $null }
+    $srcDir = Join-Path $ProfileDir 'profiles'
+    if (-not (Test-Path $srcDir)) { return $null }
+    $src = Get-ChildItem $srcDir -Filter '*.yaml' -File -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+    if (-not $src) { return $null }
+    $keep = Join-Path $KitRoot 'profiles'
+    New-Item -ItemType Directory -Path $keep -Force | Out-Null
+    Copy-Item $src.FullName (Join-Path $keep $src.Name) -Force -ErrorAction Stop
+    return $keep
+}
+
+function Remove-KitContents([string]$KitRoot, [string]$Archive, [string]$KeepDir) {
+    if (-not (Test-Path $KitRoot)) { return @() }
+    $keep = @()
+    if ($Archive) { $keep += $Archive }
+    if ($KeepDir) { $keep += $KeepDir }
+    for ($i = 0; $i -lt 3; $i++) {
+        $left = @(Get-ChildItem $KitRoot -Force -ErrorAction SilentlyContinue |
+            Where-Object { $keep -notcontains $_.FullName })
+        if (-not $left.Count) { break }
+        foreach ($item in $left) {
+            Remove-Item $item.FullName -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        Start-Sleep -Milliseconds 400
+    }
+    return @(Get-ChildItem $KitRoot -Force -ErrorAction SilentlyContinue |
+        Where-Object { $keep -notcontains $_.FullName } | ForEach-Object { $_.Name })
+}
