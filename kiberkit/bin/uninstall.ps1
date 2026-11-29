@@ -71,6 +71,11 @@ function Log([string]$m) {
     try { Add-Content -Path $LOG -Value $line -Encoding UTF8 } catch {}
     Write-Host $line
 }
+function LogOnly([string]$m) {
+    $m = RU $m
+    $line = "{0} {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $m
+    try { Add-Content -Path $LOG -Value $line -Encoding UTF8 } catch {}
+}
 function Prompt([string]$q, [string]$def, [string]$yesMode = '') {
     # -Yes mode: answer as if user typed $yesMode ('Y'/'N'); no interactive prompt
     if ($Yes) { return ($yesMode -eq 'Y') }
@@ -289,6 +294,7 @@ if (-not $Yes) {
 
 # ---- 2. archive first, then remove ----
 Log 'starting removal.'
+Log (T 'stage_archive' 'stage: archive')
 # The kit contains a junction KiberportalX\portable -> %APPDATA%\KiberportalX.
 # Remove the link itself so the archive/cleanup never follows it.
 if ($isKit) {
@@ -321,6 +327,7 @@ if ($isKit) {
 }
 
 # ---- 3. stop runtime ---------------------------------------------------
+Log (T 'stage_processes' 'stage: processes')
 if (-not $SkipRuntime) {
     $procs = Get-Process KiberportalX, KiberportalXCore -ErrorAction SilentlyContinue
     if ($procs) {
@@ -334,6 +341,7 @@ if (-not $SkipRuntime) {
         }
     }
     if ($svc) {
+        Log (T 'stage_service' 'stage: service')
         Log 'stopping service...'
         Stop-Service -Name $SERVICE -Force -ErrorAction SilentlyContinue
         Start-Sleep -Seconds 2
@@ -350,6 +358,7 @@ if (-not $SkipRuntime) {
 }
 # official installed copy - own silent uninstaller
 # (outside -SkipRuntime: safe to exercise in tests via -InstallRoot override)
+if ($hasUnins -or $hasInst) { Log (T 'stage_installed' 'stage: installed copy') }
 if ($hasUnins) {
     Log 'running official uninstaller (silent)...'
     try {
@@ -368,12 +377,13 @@ if (Test-Path $pj) {
     } catch {}
 }
 if ((Test-Path $InstallRoot) -and ($hasUnins -or $hasInst)) {
-    try { Remove-Item $InstallRoot -Recurse -Force -ErrorAction Stop; Log "removed: $InstallRoot" }
+    try { Remove-Item $InstallRoot -Recurse -Force -ErrorAction Stop; Log ((T 'log_installed_removed' 'installed copy removed: {0}') -f $InstallRoot) }
     catch { Log "ERROR removing ${InstallRoot}: $($_.Exception.Message)"; $fail = 1 }
 }
 
 # the app can no longer restore the system proxy: do it here
 if (-not $SkipRuntime) {
+    Log (T 'stage_proxy' 'stage: system proxy')
     try {
         . (Join-Path $PSScriptRoot 'proxy-reset.ps1')
         if (Reset-SystemProxy) { Log 'system proxy reset' }
@@ -381,18 +391,31 @@ if (-not $SkipRuntime) {
 }
 
 # ---- 4. data, sockets, shortcuts, autostart ----------------------------
+Log (T 'stage_data' 'stage: settings and data')
 if (-not $KeepSettings) {
-    foreach ($d in @($DataRoot, $LocalRoot, (Join-Path $StoreRoot 'KiberportalX'))) {
+    $dataMap = @(
+        @{ Path = $DataRoot; Key = 'log_settings_removed'; Fallback = 'settings removed: {0}' },
+        @{ Path = $LocalRoot; Key = 'log_appdata_removed'; Fallback = 'app data removed: {0}' },
+        @{ Path = (Join-Path $StoreRoot 'KiberportalX'); Key = 'log_store_removed'; Fallback = 'settings store removed: {0}' }
+    )
+    $dataCount = 0
+    foreach ($item in $dataMap) {
+        $d = $item.Path
         if (Test-Path $d) {
-            try { Remove-Item $d -Recurse -Force -ErrorAction Stop; Log "removed: $d" }
-            catch { Log "ERROR removing ${d}: $($_.Exception.Message)"; $fail = 1 }
+            try {
+                Remove-Item $d -Recurse -Force -ErrorAction Stop
+                LogOnly ((T $item.Key $item.Fallback) -f $d)
+                $dataCount++
+            } catch { Log "ERROR removing ${d}: $($_.Exception.Message)"; $fail = 1 }
         }
     }
+    if ($dataCount) { Log ((T 'sum_data' 'settings and app data removed ({0})') -f $dataCount) }
     # drop the store parent folder too if it is now empty
     if ((Test-Path $StoreRoot) -and -not (Get-ChildItem $StoreRoot -Force -ErrorAction SilentlyContinue)) {
-        try { Remove-Item $StoreRoot -Recurse -Force -ErrorAction Stop; Log "removed (empty): $StoreRoot" } catch {}
+        try { Remove-Item $StoreRoot -Recurse -Force -ErrorAction Stop; LogOnly "removed (empty): $StoreRoot" } catch {}
     }
 }
+Log (T 'stage_shortcuts' 'stage: shortcuts and autostart')
 foreach ($s in $socks) {
     try { Remove-Item $s.FullName -Force -ErrorAction Stop } catch { Log "sock remove failed: $($s.Name)" }
 }
@@ -445,13 +468,21 @@ foreach ($f in $fwRules) {
     try { Remove-NetFirewallRule -Name $f.Name -ErrorAction Stop; Log "removed firewall rule: $($f.DisplayName)" }
     catch { Log "firewall rule remove failed: $($f.DisplayName)"; $fail = 1 }
 }
+Log (T 'stage_kitfiles' 'stage: kit files')
+$kitCount = 0
 foreach ($p in $kitLeftovers) {
-    try { Remove-Item $p -Recurse -Force -ErrorAction Stop; Log "removed kit leftover: $p" }
+    try {
+        Remove-Item $p -Recurse -Force -ErrorAction Stop
+        LogOnly "removed kit leftover: $p"
+        $kitCount++
+    }
     catch { Log "kit leftover remove failed: $p"; $fail = 1 }
 }
+if ($kitCount) { Log ((T 'sum_kitfiles' 'kit files removed ({0})') -f $kitCount) }
 foreach ($a in $adapters) { Log "network adapter left (manual): $($a.Name) - $($a.InterfaceDescription)" }
 
 # ---- 5. keep the profile? then clean the kit folder -------------------
+Log (T 'stage_profile' 'stage: profile and cleanup')
 if ($isKit) {
     $keepProfile = $true
     if ($profileDir) {
@@ -506,12 +537,12 @@ Remove-Item $PSCommandPath -Force -ErrorAction SilentlyContinue
 # ---- 6. summary --------------------------------------------------------
 if ($archivePath) { Log ((T 'log_archive_kept' 'archive kept: {0}') -f $archivePath) }
 if ($fail) {
-    Log '==== finished WITH ERRORS (see lines above) ===='
+    LogOnly '==== finished WITH ERRORS (see lines above) ===='
     Write-Host (T 'done_errors' 'Finished WITH ERRORS - see the log.')
     Write-Host ((T 'log_kept' 'Log saved: {0}') -f $LOG)
     exit 1
 }
-Log '==== uninstall finished successfully ===='
+LogOnly '==== uninstall finished successfully ===='
 Write-Host (T 'done' 'Done: uninstall finished.')
 if ($KeepLog) {
     Write-Host ((T 'log_kept' 'Log saved: {0}') -f $LOG)

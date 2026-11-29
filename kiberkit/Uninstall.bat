@@ -31,8 +31,6 @@ if errorlevel 2 goto :cancelled
 if errorlevel 1 goto :failed
 
 call :log "Uninstall.bat: completed OK."
-echo.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%bin\msg.ps1" -Key un_done -Arg "%LOG%"
 timeout /t 15 >nul
 exit /b 0
 
@@ -48,15 +46,11 @@ exit /b 0
 
 :cancelled
 call :log "Uninstall.bat: cancelled by user, nothing changed."
-echo.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%bin\msg.ps1" -Key un_cancelled
 timeout /t 15 >nul
 exit /b 0
 
 :failed
 call :log "Uninstall.bat: finished WITH ERRORS, see log."
-echo.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%KITDIR%bin\msg.ps1" -Key un_err -Arg "%LOG%"
 timeout /t 30 >nul
 exit /b 1
 
