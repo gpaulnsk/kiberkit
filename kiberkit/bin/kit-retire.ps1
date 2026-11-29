@@ -42,6 +42,8 @@ function Remove-KitContents([string]$KitRoot, [string]$Archive, [string]$KeepDir
     $keep = @()
     if ($Archive) { $keep += $Archive }
     if ($KeepDir) { $keep += $KeepDir }
+    $keep += @(Get-ChildItem $KitRoot -Filter '*.zip' -File -ErrorAction SilentlyContinue |
+        ForEach-Object { $_.FullName })
     for ($i = 0; $i -lt 3; $i++) {
         $left = @(Get-ChildItem $KitRoot -Force -ErrorAction SilentlyContinue |
             Where-Object { $keep -notcontains $_.FullName })

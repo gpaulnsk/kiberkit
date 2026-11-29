@@ -311,6 +311,7 @@ if ($isKit) {
         $product = T 'product' 'Kiberkit'
         Log 'creating archive...'
         $archivePath = New-KitArchive -KitRoot $KitRoot -Product $product -Version $version
+        if (-not (Test-Path $archivePath)) { throw 'archive file was not created' }
         Log ((T 'log_archive' 'archive created: {0}') -f $archivePath)
     } catch {
         Log ((T 'log_archive_failed' 'archive failed: {0}') -f $_.Exception.Message)
@@ -369,6 +370,14 @@ if (Test-Path $pj) {
 if ((Test-Path $InstallRoot) -and ($hasUnins -or $hasInst)) {
     try { Remove-Item $InstallRoot -Recurse -Force -ErrorAction Stop; Log "removed: $InstallRoot" }
     catch { Log "ERROR removing ${InstallRoot}: $($_.Exception.Message)"; $fail = 1 }
+}
+
+# the app can no longer restore the system proxy: do it here
+if (-not $SkipRuntime) {
+    try {
+        . (Join-Path $PSScriptRoot 'proxy-reset.ps1')
+        if (Reset-SystemProxy) { Log 'system proxy reset' }
+    } catch { Log ("proxy reset failed: " + $_.Exception.Message) }
 }
 
 # ---- 4. data, sockets, shortcuts, autostart ----------------------------
@@ -462,24 +471,33 @@ if ($isKit) {
     if ($archivePath) {
         $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
         $cleanup = Join-Path $TempRoot ("kiberkit-cleanup-$stamp.ps1")
+        $kitLit = $KitRoot.Replace("'", "''")
+        $archLit = $archivePath.Replace("'", "''")
+        $keepLit = ''
+        if ($keepDir) { $keepLit = $keepDir.Replace("'", "''") }
         $code = @'
-param([string]$Kit,[string]$Archive,[string]$Keep)
 Start-Sleep -Seconds 20
-$keep = @($Archive)
-if ($Keep) { $keep += $Keep }
+$Kit = '__KIT__'
+$Archive = '__ARCHIVE__'
+$Keep = '__KEEP__'
+$KeepPath = '__KEEP__'
+$keepItems = @()
+if ($Archive) { $keepItems += $Archive }
+if ($KeepPath) { $keepItems += $KeepPath }
+$keepItems += @(Get-ChildItem $Kit -Filter '*.zip' -File -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
 for ($i = 0; $i -lt 3; $i++) {
-    $left = @(Get-ChildItem $Kit -Force -ErrorAction SilentlyContinue | Where-Object { $keep -notcontains $_.FullName })
+    $left = @(Get-ChildItem $Kit -Force -ErrorAction SilentlyContinue | Where-Object { $keepItems -notcontains $_.FullName })
     if (-not $left.Count) { break }
     foreach ($item in $left) { Remove-Item $item.FullName -Recurse -Force -ErrorAction SilentlyContinue }
     Start-Sleep -Milliseconds 500
 }
+try { Add-Content -Path (Join-Path $env:TEMP 'kiberkit-cleanup.log') -Value ("{0} kept={1}" -f (Get-Date -Format o), ($keepItems -join ';')) -ErrorAction SilentlyContinue } catch {}
 Remove-Item $PSCommandPath -Force -ErrorAction SilentlyContinue
 '@
+        $code = $code.Replace('__KIT__', $kitLit).Replace('__ARCHIVE__', $archLit).Replace('__KEEP__', $keepLit)
         try {
             [IO.File]::WriteAllText($cleanup, $code, (New-Object Text.UTF8Encoding($true)))
-            $a = @('-NoProfile','-ExecutionPolicy','Bypass','-File',('"' + $cleanup + '"'),'-Kit',('"' + $KitRoot + '"'),'-Archive',('"' + $archivePath + '"'))
-            if ($keepDir) { $a += @('-Keep',('"' + $keepDir + '"')) }
-            Start-Process -FilePath 'powershell.exe' -ArgumentList $a -WindowStyle Hidden -ErrorAction Stop
+            Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',('"' + $cleanup + '"')) -WindowStyle Hidden -ErrorAction Stop
             Log ((T 'log_cleanup' 'kit cleanup scheduled: {0}') -f $KitRoot)
         } catch { Log ("ERROR scheduling kit cleanup: " + $_.Exception.Message); $fail = 1 }
     }
