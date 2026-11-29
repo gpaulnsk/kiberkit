@@ -16,15 +16,37 @@ function New-KitArchive([string]$KitRoot, [string]$Product, [string]$Version) {
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
     $name = $Product + '-' + $Version + '-' + $stamp + '.zip'
     $dst = Join-Path $KitRoot $name
-    $items = @(Get-ChildItem $KitRoot -Force -ErrorAction SilentlyContinue |
-        Where-Object {
-            $_.FullName -ne $dst -and
-            $_.Name -ne 'profiles' -and
-            -not ((-not $_.PSIsContainer) -and ($_.Extension -eq '.zip'))
-        })
-    if (-not $items.Count) { throw 'kit folder is empty' }
-    Compress-Archive -Path $items.FullName -DestinationPath $dst `
-        -CompressionLevel Fastest -Force -ErrorAction Stop
+    # settings.json is user state (autostart/asked); a restored archive must
+    # ask again, so keep it out of the kit backup.
+    $settingsFiles = @(
+        (Join-Path $KitRoot 'bin\settings.json'),
+        (Join-Path $KitRoot 'settings.json')
+    )
+    $moved = @()
+    foreach ($s in $settingsFiles) {
+        if (Test-Path $s) {
+            $bak = Join-Path $env:TEMP ('kx-settings-' + [guid]::NewGuid().ToString('N') + '.json')
+            Move-Item $s $bak -Force -ErrorAction Stop
+            $moved += [pscustomobject]@{ Orig = $s; Bak = $bak }
+        }
+    }
+    try {
+        $items = @(Get-ChildItem $KitRoot -Force -ErrorAction SilentlyContinue |
+            Where-Object {
+                $_.FullName -ne $dst -and
+                $_.Name -ne 'profiles' -and
+                -not ((-not $_.PSIsContainer) -and ($_.Extension -eq '.zip'))
+            })
+        if (-not $items.Count) { throw 'kit folder is empty' }
+        Compress-Archive -Path $items.FullName -DestinationPath $dst `
+            -CompressionLevel Fastest -Force -ErrorAction Stop
+    } finally {
+        foreach ($m in $moved) {
+            if (Test-Path $m.Bak) {
+                Move-Item $m.Bak $m.Orig -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
     return $dst
 }
 
