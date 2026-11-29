@@ -489,6 +489,17 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.74 (30.11) — Telegram через VPS: IP-правила и Telegram-Proxy.cmd
+
+- Telegram IP (`91.108.*`, `149.154.160.0/20`, IPv6) направлены в
+  `ChatGPT-Швеция` (VPS, WireGuard) с `no-resolve`; base 388, профили 388.
+- Клиенту: kit 3.10.74 → Start (трей) → `Telegram-Proxy.cmd` →
+  `tg://socks?server=127.0.0.1&port=7890` → Add SOCKS5. Трафик:
+  Telegram → ядро → WG → VPS → Telegram.
+- `Telegram-Proxy.cmd` добавлен в kit и в `make_kit_zip`; `docs\TG-PROXY.md`
+  обновлён; MTProto/1443 — legacy/fallback владельца.
+- Опубликован 3.10.74, sha256 `65D78954…1603` (zip с `Telegram-Proxy.cmd`).
+
 ## Этап 3.10.73 (29.11) — Telegram: SOCKS5 через ядро, 1443 fallback
 
 - MTProto на высоких портах VPS режется DPI: VPS до Telegram достаёт
