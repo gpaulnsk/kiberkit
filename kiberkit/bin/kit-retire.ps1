@@ -17,7 +17,11 @@ function New-KitArchive([string]$KitRoot, [string]$Product, [string]$Version) {
     $name = $Product + '-' + $Version + '-' + $stamp + '.zip'
     $dst = Join-Path $KitRoot $name
     $items = @(Get-ChildItem $KitRoot -Force -ErrorAction SilentlyContinue |
-        Where-Object { $_.FullName -ne $dst })
+        Where-Object {
+            $_.FullName -ne $dst -and
+            $_.Name -ne 'profiles' -and
+            -not ((-not $_.PSIsContainer) -and ($_.Extension -eq '.zip'))
+        })
     if (-not $items.Count) { throw 'kit folder is empty' }
     Compress-Archive -Path $items.FullName -DestinationPath $dst `
         -CompressionLevel Fastest -Force -ErrorAction Stop
