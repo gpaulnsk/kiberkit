@@ -489,6 +489,15 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.76 (2.12) — nskgortrans → DIRECT
+
+- `nskgortrans.ru`, `/site/rasp`, `map.nskgortrans.ru` шли через WARP
+  (0,7–1,5 с); напрямую 0,05–0,14 с. В live-профиле правила не было.
+- `DOMAIN-SUFFIX,nskgortrans.ru,DIRECT`: base 378; client3..22 378;
+  live 413; `Nails-apply` завершён 10:42:43.
+- Проверка через прокси после: 0,138/0,048/0,141 с, коды 200.
+- Kit 3.10.76, sha256 `F6D85922…5DDC`.
+
 ## Этап 3.10.75 (30.11) — Telegram: владелец VPS, клиенты WARP
 
 - base 377: 11 Telegram IP-правил убраны; `client3..22` 377; клиентский
