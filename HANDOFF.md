@@ -1,7 +1,7 @@
 # HANDOFF — КИБЕРПОРТАЛ // X (кит)
 
 Дата: 29.11.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git `main`, hub
-`kiberportal/main`). Кит: **3.10.76**, сайт `https://kiberkit.duckdns.org`.
+`kiberportal/main`). Кит: **3.10.77**, сайт `https://kiberkit.duckdns.org`.
 Журнал — `PROGRESS.md`; рецепт бинарников — `docs\BUILDS.md`; клиентская
 инструкция — `docs\CLIENT-GUIDE-RU.md`.
 
@@ -9,7 +9,7 @@
 
 | Компонент | Состояние |
 |---|---|
-| Кит | 3.10.76, 378 правил (клиенты), архив 3.10.75/74/73 |
+| Кит | 3.10.77, 390 правил (клиенты), архив 3.10.76/75/74 |
 | Запуск | `Start.cmd` → `bin\Start-All.ps1`; автозапуск по галочке (после обновления диалог один раз); UAC только если службу надо чинить; ждёт службу до 40 с; приложение в трее (`silentLaunch`) |
 | Обновление | `update.bat` (UAC): сайт → sha256 → бэкап → замена (configs сохраняются) → Start.cmd; прокси обходится |
 | Служба | `KiberportalXHelperService`, env `HELPER_AUTH_KEY/SERVICE_NAME/PIPE_NAME` пишет Ensure-Service |
@@ -38,10 +38,10 @@
 Восстановление: снять прокси
 (`inetcpl.cpl` → Подключения → Настройка сети), профиль взять из
 `%TEMP%\kiberkit-backups\before-*` (`configs\client4`) или `client4.zip`
-(378, без Telegram IP, с nskgortrans);
-поставить 3.10.76 + новый `client4.zip` (378).
-Telegram клиента: kit 3.10.76 → Start → `Telegram-Proxy.cmd` → SOCKS5
-`127.0.0.1:7890` → WARP (VPS не грузится). У владельца live 413 → VPS;
+(390, без Telegram IP, с nskgortrans/VK);
+поставить 3.10.77 + новый `client4.zip` (390).
+Telegram клиента: kit 3.10.77 → Start → `Telegram-Proxy.cmd` → SOCKS5
+`127.0.0.1:7890` → WARP (VPS не грузится). У владельца live 425 → VPS;
 fallback `127.0.0.1:1443` — владельцу; три MTProto убрать.
 
 UAC при загрузке (3.10.56): причина — `autoLaunch=true` в упакованных prefs
@@ -92,8 +92,8 @@ UAC (3.10.59): `Test-HelperReady` не смотрит на возраст helper
 1. На тестовом ПК снять системный прокси (`inetcpl.cpl` → Подключения →
    Настройка сети → «Использовать прокси-сервер» выкл), иначе интернета нет.
 2. Восстановить профиль из `%TEMP%\kiberkit-backups\before-*` (`configs\client4`)
-   или из `client4.zip`; поставить **3.10.76 + `client4.zip` (378)**.
-3. Тест 3.10.76: отказ (ничего не удалено); согласие, профиль «Нет» →
+   или из `client4.zip`; поставить **3.10.77 + `client4.zip` (390)**.
+3. Тест 3.10.77: отказ (ничего не удалено); согласие, профиль «Нет» →
    только последний kit-архив (~82 МБ) + `profiles\client4.zip`; «Да» →
    только последний kit-архив; после удаления прокси сброшен, браузер
    работает. После распаковки архива Start снова показывает диалог
@@ -101,11 +101,15 @@ UAC (3.10.59): `Test-HelperReady` не смотрит на возраст helper
 4. Старые 159/319/82 МБ можно удалить; проверить `%TEMP%\kiberkit-cleanup.log`
    (`kept=`/`left=`); папка `kit` не должна оставаться. GUI — отложено;
    `docs\PROFILES-GUI-SPEC.md`.
-5. Telegram: клиенты 378 → `Telegram-Proxy.cmd` → SOCKS5 `127.0.0.1:7890`
-   → WARP; владелец live 413 → SOCKS5 → VPS WG. Fallback `127.0.0.1:1443`
+5. Telegram: клиенты 390 → `Telegram-Proxy.cmd` → SOCKS5 `127.0.0.1:7890`
+   → WARP; владелец live 425 → SOCKS5 → VPS WG. Fallback `127.0.0.1:1443`
    — владельцу; три VPS MTProto убрать; `mtprotoproxy` — legacy.
-6. nskgortrans.ru — DIRECT в base/live (378/413); проверить карту и расписание.
-7. `amnezia-dns` на VPS `unhealthy`; подпись exe (SmartScreen) отложена.
+6. nskgortrans.ru — DIRECT (3.10.76); проверить карту и расписание.
+7. VK Video — DIRECT (3.10.77): `vkvideo.ru`, `vk.com`, `vk.ru`, `userapi.com`,
+   `vk-cdn.net`, `vkuservideo.net`, `mycdn.me`, `okcdn.ru`, `cdnvideo.ru`.
+   Страница может отдавать 302 на `login.vk.ru` — это нормально, в браузере
+   с сессией VK видео играет; CDN идёт напрямую.
+8. `amnezia-dns` на VPS `unhealthy`; подпись exe (SmartScreen) отложена.
 
 ## 6. Команды
 

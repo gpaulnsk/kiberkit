@@ -489,6 +489,18 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.77 (3.12) — VK Video → DIRECT
+
+- VK video был разнесён: `vkvideo.ru`/`userapi.com`/`vk.cc` → VPS,
+  `vk.com`/`vk.ru`/CDN → WARP. Страница отдавала 302 на `login.vk.ru`,
+  видео/CDN не грузились.
+- 12 `DOMAIN-SUFFIX` → DIRECT: `vkvideo.ru/.com`, `vk.com`, `vk.ru`,
+  `vk.me`, `vk.cc`, `userapi.com`, `vk-cdn.net`, `vkuservideo.net`,
+  `mycdn.me`, `okcdn.ru`, `cdnvideo.ru`.
+- base 390; clients 390; live 425; `Nails-apply` завершён 03:32:48;
+  kit 3.10.77. Проверка: `vkvideo` 302 на login за 0,27 с (было 1,0 с).
+- sha256 `430F8C00…77AC`.
+
 ## Этап 3.10.76 (2.12) — nskgortrans → DIRECT
 
 - `nskgortrans.ru`, `/site/rasp`, `map.nskgortrans.ru` шли через WARP

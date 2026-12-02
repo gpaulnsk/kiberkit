@@ -5,6 +5,18 @@ rules:
   - DOMAIN-SUFFIX,opencode.ai,ChatGPT-Швеция
   - DOMAIN-SUFFIX,models.dev,ChatGPT-Швеция
   - DOMAIN-SUFFIX,nskgortrans.ru,DIRECT
+  - DOMAIN-SUFFIX,vkvideo.ru,DIRECT
+  - DOMAIN-SUFFIX,vkvideo.com,DIRECT
+  - DOMAIN-SUFFIX,vk.com,DIRECT
+  - DOMAIN-SUFFIX,vk.ru,DIRECT
+  - DOMAIN-SUFFIX,vk.me,DIRECT
+  - DOMAIN-SUFFIX,vk.cc,DIRECT
+  - DOMAIN-SUFFIX,userapi.com,DIRECT
+  - DOMAIN-SUFFIX,vk-cdn.net,DIRECT
+  - DOMAIN-SUFFIX,vkuservideo.net,DIRECT
+  - DOMAIN-SUFFIX,mycdn.me,DIRECT
+  - DOMAIN-SUFFIX,okcdn.ru,DIRECT
+  - DOMAIN-SUFFIX,cdnvideo.ru,DIRECT
   - DOMAIN-SUFFIX,splav.ru,DIRECT
   - DOMAIN-SUFFIX,technoavia.ru,DIRECT
   - DOMAIN-SUFFIX,hp.com,ChatGPT-Швеция
