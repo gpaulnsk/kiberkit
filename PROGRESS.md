@@ -489,6 +489,25 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.80 (4.12) — hdd.by DIRECT, окно VBS, предупреждение без профиля
+
+- `hdd.by` явного правила не имел: через кит 2,6 с (WARP), напрямую 1,19 с,
+  с VPS 1,09 с. Добавлен `DOMAIN-SUFFIX,hdd.by,DIRECT`; через кит 0,84 с.
+- SAMDESK (кит без профиля, 3.10.78): support 15:50 — UAC был **один раз**
+  при установке службы (`service=missing`), позже Running и ключ 64.
+  Повторялось окно Windows «Открыть файл» для `bin\LaunchApp.vbs` — это
+  Mark-of-the-Web, не UAC.
+- `Start-All`: `Unblock-KitScripts` снимает `Zone.Identifier` с
+  `.vbs/.ps1/.cmd/.bat`; проверено `before=True → after=False`.
+- Предупреждение WARP-only без профиля показывается один раз
+  (`bin\noprofile-ack.txt`).
+- `noprofile` пересобран 392: `hdd.by,DIRECT`, `play.google.com` → WARP
+  (VPS в деградированном профиле нет).
+- base 392; clients 392; live 403. `Nails-apply` завершён 00:58:07.
+  Проверка: `hdd.by` 200/0,84 с, `play.google.com` 200/0,91 с.
+- Kit 3.10.80, sha `689B5CDC…4198`, сайт; архив 3.10.79/78/77;
+  `verify_kit`/`verify_binaries` PASS.
+
 ## Этап 3.10.79 (4.12) — play.google.com → VPS
 
 - `play.google.com` напрямую: TLS reset / таймаут 15–25 с; через кит тоже,

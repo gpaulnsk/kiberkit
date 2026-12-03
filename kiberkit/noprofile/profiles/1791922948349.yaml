@@ -286,6 +286,24 @@ rule-providers:
 rules:
 - DOMAIN-SUFFIX,opencode.ai,WARP
 - DOMAIN-SUFFIX,models.dev,WARP
+- DOMAIN-SUFFIX,play.google.com,WARP
+- DOMAIN-SUFFIX,hdd.by,DIRECT
+- DOMAIN-SUFFIX,nskgortrans.ru,DIRECT
+- DOMAIN-SUFFIX,vkvideo.ru,DIRECT
+- DOMAIN-SUFFIX,vkvideo.com,DIRECT
+- DOMAIN-SUFFIX,vk.com,DIRECT
+- DOMAIN-SUFFIX,vk.ru,DIRECT
+- DOMAIN-SUFFIX,vk.me,DIRECT
+- DOMAIN-SUFFIX,vk.cc,DIRECT
+- DOMAIN-SUFFIX,userapi.com,DIRECT
+- DOMAIN-SUFFIX,vk-cdn.net,DIRECT
+- DOMAIN-SUFFIX,vkuservideo.net,DIRECT
+- DOMAIN-SUFFIX,mycdn.me,DIRECT
+- DOMAIN-SUFFIX,okcdn.ru,DIRECT
+- DOMAIN-SUFFIX,cdnvideo.ru,DIRECT
+- DOMAIN-SUFFIX,splav.ru,DIRECT
+- DOMAIN-SUFFIX,technoavia.ru,DIRECT
+- DOMAIN-SUFFIX,hp.com,WARP
 - DOMAIN-SUFFIX,nails-mag.ru,DIRECT
 - DOMAIN-SUFFIX,fil.su,DIRECT
 - DOMAIN-SUFFIX,dzen.ru,DIRECT
@@ -479,6 +497,7 @@ rules:
 - DOMAIN-SUFFIX,rutor.is,WARP
 - DOMAIN-SUFFIX,rutor.org,WARP
 - DOMAIN-SUFFIX,rutracker.net,WARP
+- RULE-SET,torrent,WARP
 - DOMAIN-SUFFIX,sketchup.com,WARP
 - DOMAIN-SUFFIX,spotify.com,WARP
 - DOMAIN-SUFFIX,st.com,WARP
@@ -649,7 +668,6 @@ rules:
 - RULE-SET,twitter,WARP
 - RULE-SET,tiktok,WARP
 - RULE-SET,netflix,WARP
-- RULE-SET,torrent,WARP
 - RULE-SET,games,WARP
 - RULE-SET,HODCA,WARP
 - DOMAIN-SUFFIX,googleapis.com,DIRECT

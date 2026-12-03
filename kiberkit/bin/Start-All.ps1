@@ -50,6 +50,20 @@ function Log($m) {
     Add-Content -Path (Join-Path $PSScriptRoot 'start.log') -Value $line -Encoding utf8
 }
 
+function Unblock-KitScripts {
+    $dirs = @($PSScriptRoot, (Split-Path $PSScriptRoot -Parent))
+    $ext = @('.vbs', '.ps1', '.cmd', '.bat')
+    foreach ($dir in $dirs) {
+        try {
+            foreach ($f in @(Get-ChildItem -Path $dir -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() })) {
+                try { Unblock-File -Path $f.FullName -ErrorAction SilentlyContinue } catch {}
+                try { Remove-Item -Path $f.FullName -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue } catch {}
+            }
+        } catch {}
+    }
+}
+Unblock-KitScripts
+
 function Get-PrefsValue([string]$flag) {
     try {
         $p = Join-Path $env:APPDATA 'kiberportal\KiberportalX\shared_preferences.json'
@@ -483,6 +497,8 @@ else {
 }
 
 function Show-NoProfileWarning {
+    $ack = Join-Path $PSScriptRoot 'noprofile-ack.txt'
+    if (Test-Path $ack) { return $true }
     $file = Join-Path $PSScriptRoot 'noprofile-warning.txt'
     if (Test-Path $file) { $text = (Get-Content $file -Encoding UTF8) -join "`r`n" }
     else { $text = 'No client profile found. Kiberkit will run WARP-only: VPS lists may be limited.' }
@@ -516,6 +532,7 @@ function Show-NoProfileWarning {
         $timer.Stop()
         $form.Dispose()
     } catch {}
+    try { Set-Content -Path $ack -Value (Get-Date -Format 'o') -Encoding ASCII } catch {}
     return $true
 }
 if ($degraded -and -not $Quiet -and -not $DryRun) {

@@ -1,15 +1,15 @@
 # HANDOFF — КИБЕРПОРТАЛ // X (кит)
 
 Дата: 3.12.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git `main`, hub
-`kiberportal/main`). Кит: **3.10.79**, сайт `https://kiberkit.duckdns.org`.
-Журнал — `PROGRESS.md` (этапы 3.10.69–3.10.79); сборка — `docs\BUILDS.md`;
+`kiberportal/main`). Кит: **3.10.80**, сайт `https://kiberkit.duckdns.org`.
+Журнал — `PROGRESS.md` (этапы 3.10.69–3.10.80); сборка — `docs\BUILDS.md`;
 клиентская инструкция — `docs\CLIENT-GUIDE-RU.md`; Telegram — `docs\TG-PROXY.md`.
 
 ## 1. Что работает
 
 | Компонент | Состояние |
 |---|---|
-| Кит | 3.10.79; base 391, клиенты 391, live 402 (391 + 11 Telegram IP); архив 3.10.78/77/76 |
+| Кит | 3.10.80; base 392, клиенты 392, live 403 (392 + 11 Telegram IP); архив 3.10.79/78/77 |
 | Запуск | `Start.cmd` → `bin\Start-All.ps1`; автозапуск по галочке; UAC только при ремонте службы; трей (`silentLaunch`) |
 | Обновление | `update.bat` (UAC): сайт → sha256 → бэкап → замена (configs сохраняются) → Start.cmd |
 | Служба | `KiberportalXHelperService`, env `HELPER_AUTH_KEY/SERVICE_NAME/PIPE_NAME` |
@@ -30,7 +30,7 @@
 по журналу ожидается **3.10.73 / 377**, подтвердить при включении.
 Служба Running, ядро v1, 7890, трей, UAC при загрузке нет.
 
-Цель: **3.10.78 + `client4.zip` 390**; затем nskgortrans/карта и VK Video
+Цель: **3.10.80 + `client4.zip` 392**; затем nskgortrans/карта и VK Video
 напрямую, Telegram клиента — WARP, `.cmd` в ките.
 
 Песочница 3.12 (проверено): kit 3.10.77 + `client4.zip` (252 594 B,
@@ -44,12 +44,23 @@ sha `A891FD…B1B2`) → `client4`, 390 правил, 0 `IP-CIDR`,
 архива; 3.10.73 — Telegram SOCKS5; 3.10.74 — VK/VPS-эксперимент; 3.10.75 —
 владелец VPS/клиенты WARP; 3.10.76 — nskgortrans DIRECT; 3.10.77 — VK DIRECT.
 
+### SAMDESK (без профиля, 3.12)
+
+Кит `D:\торты\kiberkit`, 3.10.78, режим WARP-only. Support 15:50: UAC был
+**один раз** при установке службы (`22:41 service=missing`), позже служба
+Running, ключ 64. Повторялось окно Windows «Открыть файл» для
+`bin\LaunchApp.vbs` (Mark-of-the-Web). В 3.10.80 Start-All снимает
+`Zone.Identifier` со скриптов, а предупреждение «без профиля» показывается
+один раз (`bin\noprofile-ack.txt`).
+
 ## 3. Правила (3.12)
 
-- base 391; клиентские профили 391; live владельца 402 (391 + 11 Telegram IP).
+- base 392; клиентские профили 392; live владельца 403 (392 + 11 Telegram IP).
   Прежние «425» — подсчёт всех строк-списков YAML (прокси/группы), не правил.
 - `play.google.com` → `ChatGPT-Швеция` (VPS): напрямую TLS рвётся/таймаут,
   с VPS 200 за 0,17 с; остальные Google-хосты остаются DIRECT.
+- `hdd.by` → DIRECT (3.10.80): без правила шёл через WARP 2,6 с, напрямую
+  1,19 с, через VPS 1,09 с; с правилом 0,84 с.
 - Telegram: у владельца 11 `IP-CIDR` → `ChatGPT-Швеция` (VPS WG); у клиентов
   IP-правил нет; `RULE-SET,telegram,WARP` и `MATCH,WARP` → WARP.
 - `nskgortrans.ru` (3.10.76), VK video: `vkvideo.ru/.com`, `vk.com`, `vk.ru`,
@@ -84,13 +95,14 @@ sha `A891FD…B1B2`) → `client4`, 390 правил, 0 `IP-CIDR`,
 
 ## 5. Ближайшие шаги
 
-1. Тестовый ПК (офлайн): обновить до 3.10.79, заменить `configs\client4`
-   на `client4.zip` (391) — см. блок действий; проверить nskgortrans/карту,
+1. Тестовый ПК (офлайн): обновить до 3.10.80, заменить `configs\client4`
+   на `client4.zip` (392) — см. блок действий; проверить nskgortrans/карту,
    VK Video, Telegram WARP; деинсталлятор (отказ/профиль «Нет»/«Да»).
-2. Владелец: live 402 применён. Проверено 3.12: Telegram tcpdump на VPS —
+2. Владелец: live 403 применён. Проверено 3.12: Telegram tcpdump на VPS —
    `10.8.2.1 → 149.154.167.99:443` через wg0; nskgortrans DIRECT
    (`195.211.5.129`), VK (`87.240.132.78`, `userapi.com`) DIRECT;
-   `play.google.com` через кит 200 за 0,98 с (напрямую таймаут).
+   `play.google.com` через кит 200 за 0,91 с (напрямую таймаут);
+   `hdd.by` DIRECT 0,84 с.
    Осталось: VK Video в браузере с сессией VK.
 3. Диагностика клиента: `Check-Site.cmd` (3.10.78) — URL из буфера,
    авто-разбор поддоменов/зависимостей, отчёт `kind=resource` с временем
@@ -141,6 +153,11 @@ python tools\clients.py revoke --slot N --apply
 - После рестарта кита OpenCode — через `OpenCode-Kiberkit.bat` (иначе нет 7890).
 - PS 5.1: TLS 1.0 → явно `Tls12`; прогресс глушить `$ProgressPreference`.
 - Первый старт после обновления может один раз попросить UAC (служба).
+- `LaunchApp.vbs`: окно «Открыть файл» — Mark-of-the-Web, не UAC. Start-All
+  с 3.10.80 снимает `Zone.Identifier`; если осталось — `Unblock-File` или
+  снять галочку «Всегда спрашивать».
+- Без профиля предупреждение WARP-only показывается один раз
+  (`bin\noprofile-ack.txt`); удалить файл — показать снова.
 - `update.bat`/`Start.cmd` при работающем ките — только смена профиля.
 - `app-log`: `%TEMP%\kx-app-out.log`; `App-log.cmd` — ручной.
 
