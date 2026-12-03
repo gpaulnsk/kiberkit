@@ -59,6 +59,10 @@ sha `A891FD…B1B2`) → `client4`, 390 правил, 0 `IP-CIDR`,
 - Источник — `rules\base.yaml`; сборка/промоут; live — `add_live_rule.py`.
 - VK-страница может отдавать 302 на `login.vk.ru` — нормально; в браузере
   с сессией VK видео и CDN идут напрямую.
+- Ozon (3.12): `www/api/ws/seller/finance`, CDN `ozone.ru`/`ozonusercontent.com`
+  → DIRECT (ядро 185.73.x), WARP не участвует. Первый ответ `www.ozon.ru`
+  ~2,9 с, повторно 0,22 с (kit) / 0,24 с (direct) — anti-bot Озона, не кит.
+  VPS: 2,27 с, но `api` 000, `ws` 403 — маршрут на VPS не меняли.
 
 ## 4. Аренда профиля
 
