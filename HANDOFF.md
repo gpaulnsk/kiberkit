@@ -63,6 +63,13 @@ sha `A891FD…B1B2`) → `client4`, 390 правил, 0 `IP-CIDR`,
   → DIRECT (ядро 185.73.x), WARP не участвует. Первый ответ `www.ozon.ru`
   ~2,9 с, повторно 0,22 с (kit) / 0,24 с (direct) — anti-bot Озона, не кит.
   VPS: 2,27 с, но `api` 000, `ws` 403 — маршрут на VPS не меняли.
+- client5 (3.12, кит 3.10.78): отчёт по статье `dzen.ru/a/...` — target 500/502 мс,
+  `www.dzen.ru` 800/729, `zen.yandex.ru` 794/721, но `passport.yandex.ru`
+  1753/973, `yastatic.net` 1414/788, `sso.dzen.ru` 1021/278 (kit/direct).
+  Все ответы 200/404/410, вердикты `ok`; WARP нет. Похоже на холодный DNS
+  ядра/DoH: кит добавляет ~0,6–0,8 с только на незакэшированных хостах.
+  План: повторный отчёт; при повторе — `nameserver-policy` для
+  `+.dzen.ru`, `+.yandex.ru`, `+.yandex.net`, `+.yastatic.net` → `77.88.8.8`.
 
 ## 4. Аренда профиля
 
