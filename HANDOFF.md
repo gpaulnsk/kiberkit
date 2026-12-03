@@ -9,7 +9,7 @@
 
 | Компонент | Состояние |
 |---|---|
-| Кит | 3.10.77; base 390, клиенты 390, live 425; архив 3.10.76/75/74 |
+| Кит | 3.10.77; base 390, клиенты 390, live 401 (390 + 11 Telegram IP); архив 3.10.76/75/74 |
 | Запуск | `Start.cmd` → `bin\Start-All.ps1`; автозапуск по галочке; UAC только при ремонте службы; трей (`silentLaunch`) |
 | Обновление | `update.bat` (UAC): сайт → sha256 → бэкап → замена (configs сохраняются) → Start.cmd |
 | Служба | `KiberportalXHelperService`, env `HELPER_AUTH_KEY/SERVICE_NAME/PIPE_NAME` |
@@ -17,7 +17,7 @@
 | Аренда | `/api/lease`; TTL 15 мин, heartbeat 5 мин, release; 409/401 → WARP-фолбэк |
 | Отчёты | `kind=start/applog/support`; `uac_last`, `service`, `prefs_auto`; лимит 30/час |
 | Деинсталлятор | этапы `[1/9]…[9/9]`, два GUI-окна; kit-архив без старых zip/`profiles`/`settings.json`; cleanup оставляет только последний kit-архив + `profiles\client4.zip`; сброс прокси 7890; `kept`/`left` лог |
-| Telegram | владелец live 425: SOCKS5 `127.0.0.1:7890` → VPS WG (11 Telegram `IP-CIDR`); клиенты 390: SOCKS5 → WARP; `Telegram-Proxy.cmd`; fallback `127.0.0.1:1443` (владелец); MTProto — legacy/DPI |
+| Telegram | владелец live 401: SOCKS5 `127.0.0.1:7890` → VPS WG (11 Telegram `IP-CIDR`); клиенты 390: `RULE-SET,telegram,WARP` → WARP; `Telegram-Proxy.cmd`; fallback `127.0.0.1:1443` (владелец); MTProto — legacy/DPI |
 | Правила | nskgortrans.ru, VK video (12 доменов), splav.ru, technoavia.ru → DIRECT; rutracker sites → VPS; torrents/peers → WARP |
 
 ## 2. Тестовый ПК
@@ -25,12 +25,18 @@
 `DESKTOP-S89JN73`, Windows 10 LTSC 19044, Celeron G540 (**без AVX2**),
 кит в `C:\kiberkit`, профиль `client4` (WG 10.8.2.4).
 
-Сейчас: **3.10.73**, профиль 377; служба Running, ядро v1, 7890, трей,
-lease `client4`, UAC при загрузке нет; Telegram клиента — SOCKS5 7890 → WARP
-(в 3.10.73 `Telegram-Proxy.cmd` ещё нет).
+Последний отчёт: 29.11 11:50 (applog 3.10.71), lease `client4` 29.11;
+по журналу ожидается **3.10.73 / 377**, подтвердить при включении.
+Служба Running, ядро v1, 7890, трей, UAC при загрузке нет.
 
 Цель: **3.10.77 + `client4.zip` 390**; затем nskgortrans/карта и VK Video
 напрямую, Telegram клиента — WARP, `.cmd` в ките.
+
+Песочница 3.12 (проверено): kit 3.10.77 + `client4.zip` (252 594 B,
+sha `A891FD…B1B2`) → `client4`, 390 правил, 0 `IP-CIDR`,
+`RULE-SET,telegram,WARP`, `Start-All -DryRun` OK.
+Важно: старую папку `configs\client4` убрать **из** `configs` (например,
+в `C:\kiberkit\client4-377`): при любой папке с `profiles` zip не распакуется.
 
 История: 3.10.64 удалил профиль/архивы и оставил прокси (баг `$Keep/$keep`);
 исправлено 3.10.65–68; 3.10.72 — профиль `client4.zip`, `settings.json` вне
@@ -39,9 +45,10 @@ lease `client4`, UAC при загрузке нет; Telegram клиента —
 
 ## 3. Правила (3.12)
 
-- base 390; клиентские профили 390; live владельца 425.
+- base 390; клиентские профили 390; live владельца 401 (390 + 11 Telegram IP).
+  Прежние «425» — подсчёт всех строк-списков YAML (прокси/группы), не правил.
 - Telegram: у владельца 11 `IP-CIDR` → `ChatGPT-Швеция` (VPS WG); у клиентов
-  правил Telegram нет → `MATCH,WARP`.
+  IP-правил нет; `RULE-SET,telegram,WARP` и `MATCH,WARP` → WARP.
 - `nskgortrans.ru` (3.10.76), VK video: `vkvideo.ru/.com`, `vk.com`, `vk.ru`,
   `vk.me`, `vk.cc`, `userapi.com`, `vk-cdn.net`, `vkuservideo.net`,
   `mycdn.me`, `okcdn.ru`, `cdnvideo.ru` (3.10.77) → DIRECT.
@@ -63,10 +70,13 @@ lease `client4`, UAC при загрузке нет; Telegram клиента —
 
 ## 5. Ближайшие шаги
 
-1. Тестовый ПК: 3.10.77 + `client4.zip` (390); проверить nskgortrans/карту,
+1. Тестовый ПК (офлайн): обновить до 3.10.77, заменить `configs\client4`
+   на `client4.zip` (390) — см. блок действий; проверить nskgortrans/карту,
    VK Video, Telegram WARP; деинсталлятор (отказ/профиль «Нет»/«Да»).
-2. Владелец: live 425 уже применён; проверить Telegram через VPS (`wg show`
-   на VPS), nskgortrans/карту, VK Video; клиенты должны оставаться на WARP.
+2. Владелец: live 401 применён. Проверено 3.12: Telegram tcpdump на VPS —
+   `10.8.2.1 → 149.154.167.99:443` через wg0; nskgortrans DIRECT
+   (`195.211.5.129`), VK (`87.240.132.78`, `userapi.com`) DIRECT.
+   Осталось: VK Video в браузере с сессией VK.
 3. GUI — отложено (`docs\PROFILES-GUI-SPEC.md`); деинсталлятор — вариант C.
 4. `amnezia-dns` на VPS `unhealthy`; подпись exe (SmartScreen) отложена.
 5. VPS MTProto 2443/2053/10443 — legacy/DPI; 1443 — только fallback владельца.

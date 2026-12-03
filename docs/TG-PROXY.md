@@ -2,10 +2,10 @@
 
 Актуально для кита **3.10.77** (3.12.2026).
 
-- **Владелец** (live, 425 правил): 11 `IP-CIDR`/`IP-CIDR6` Telegram →
+- **Владелец** (live, 401 правило): 11 `IP-CIDR`/`IP-CIDR6` Telegram →
   `ChatGPT-Швеция` (VPS, WireGuard). Telegram → SOCKS5 `127.0.0.1:7890` → VPS.
 - **Клиенты** (`client3..22`, 390 правил): Telegram IP-правил нет;
-  SOCKS5 `127.0.0.1:7890` → `MATCH,WARP` → WARP. VPS не грузится.
+  `RULE-SET,telegram,WARP` → WARP (иначе `MATCH,WARP`). VPS не грузится.
 - `Telegram-Proxy.cmd` в ките; `bin\tg-proxy.ps1 add` — то же.
 
 ## Клиенту
@@ -17,7 +17,7 @@
 
 ## Владельцу
 
-Live 425 уже применён (`Nails-apply`). Проверка: на VPS `wg show wg0` —
+Live 401 уже применён (`Nails-apply`). Проверка: на VPS `wg show wg0` —
 трафик `10.8.2.1` при отправке в Telegram; `bin\tg-proxy.ps1 status` — SOCKS5.
 
 ## Fallback / legacy

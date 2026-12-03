@@ -497,8 +497,10 @@ python tools\test_xray_client.py
 - 12 `DOMAIN-SUFFIX` → DIRECT: `vkvideo.ru/.com`, `vk.com`, `vk.ru`,
   `vk.me`, `vk.cc`, `userapi.com`, `vk-cdn.net`, `vkuservideo.net`,
   `mycdn.me`, `okcdn.ru`, `cdnvideo.ru`.
-- base 390; clients 390; live 425; `Nails-apply` завершён 03:32:48;
+- base 390; clients 390; live 401 (390 + 11 Telegram IP); `Nails-apply` завершён 03:32:48;
   kit 3.10.77. Проверка: `vkvideo` 302 на login за 0,27 с (было 1,0 с).
+- Уточнение (3.12): прежние «425/413/412» считали все строки-списки YAML
+  (прокси и группы), а не секцию `rules:`. Реальные: 401 / 389 / 388.
 - sha256 `430F8C00…77AC`.
 
 ## Этап 3.10.76 (2.12) — nskgortrans → DIRECT
@@ -506,7 +508,7 @@ python tools\test_xray_client.py
 - `nskgortrans.ru`, `/site/rasp`, `map.nskgortrans.ru` шли через WARP
   (0,7–1,5 с); напрямую 0,05–0,14 с. В live-профиле правила не было.
 - `DOMAIN-SUFFIX,nskgortrans.ru,DIRECT`: base 378; client3..22 378;
-  live 413; `Nails-apply` завершён 10:42:43.
+  live 389; `Nails-apply` завершён 10:42:43.
 - Проверка через прокси после: 0,138/0,048/0,141 с, коды 200.
 - Kit 3.10.76, sha256 `F6D85922…5DDC`.
 
@@ -514,7 +516,7 @@ python tools\test_xray_client.py
 
 - base 377: 11 Telegram IP-правил убраны; `client3..22` 377; клиентский
   SOCKS5 → `MATCH,WARP` (VPS не грузится).
-- Live владельца 412: 11 `IP-CIDR`/`IP-CIDR6` → `ChatGPT-Швеция` (VPS WG);
+- Live владельца 388: 11 `IP-CIDR`/`IP-CIDR6` → `ChatGPT-Швеция` (VPS WG);
   применено `Nails-apply`; Telegram через VPS.
 - Kit 3.10.75; `client4` 377; `Telegram-Proxy.cmd`; VPS меньше трафика.
 - Опубликован 3.10.75, sha256 `03FD2147…7D6D`.
