@@ -1,15 +1,15 @@
 # HANDOFF — КИБЕРПОРТАЛ // X (кит)
 
 Дата: 3.12.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git `main`, hub
-`kiberportal/main`). Кит: **3.10.78**, сайт `https://kiberkit.duckdns.org`.
-Журнал — `PROGRESS.md` (этапы 3.10.69–3.10.78); сборка — `docs\BUILDS.md`;
+`kiberportal/main`). Кит: **3.10.79**, сайт `https://kiberkit.duckdns.org`.
+Журнал — `PROGRESS.md` (этапы 3.10.69–3.10.79); сборка — `docs\BUILDS.md`;
 клиентская инструкция — `docs\CLIENT-GUIDE-RU.md`; Telegram — `docs\TG-PROXY.md`.
 
 ## 1. Что работает
 
 | Компонент | Состояние |
 |---|---|
-| Кит | 3.10.78; base 390, клиенты 390, live 401 (390 + 11 Telegram IP); архив 3.10.77/76/75 |
+| Кит | 3.10.79; base 391, клиенты 391, live 402 (391 + 11 Telegram IP); архив 3.10.78/77/76 |
 | Запуск | `Start.cmd` → `bin\Start-All.ps1`; автозапуск по галочке; UAC только при ремонте службы; трей (`silentLaunch`) |
 | Обновление | `update.bat` (UAC): сайт → sha256 → бэкап → замена (configs сохраняются) → Start.cmd |
 | Служба | `KiberportalXHelperService`, env `HELPER_AUTH_KEY/SERVICE_NAME/PIPE_NAME` |
@@ -46,8 +46,10 @@ sha `A891FD…B1B2`) → `client4`, 390 правил, 0 `IP-CIDR`,
 
 ## 3. Правила (3.12)
 
-- base 390; клиентские профили 390; live владельца 401 (390 + 11 Telegram IP).
+- base 391; клиентские профили 391; live владельца 402 (391 + 11 Telegram IP).
   Прежние «425» — подсчёт всех строк-списков YAML (прокси/группы), не правил.
+- `play.google.com` → `ChatGPT-Швеция` (VPS): напрямую TLS рвётся/таймаут,
+  с VPS 200 за 0,17 с; остальные Google-хосты остаются DIRECT.
 - Telegram: у владельца 11 `IP-CIDR` → `ChatGPT-Швеция` (VPS WG); у клиентов
   IP-правил нет; `RULE-SET,telegram,WARP` и `MATCH,WARP` → WARP.
 - `nskgortrans.ru` (3.10.76), VK video: `vkvideo.ru/.com`, `vk.com`, `vk.ru`,
@@ -82,17 +84,19 @@ sha `A891FD…B1B2`) → `client4`, 390 правил, 0 `IP-CIDR`,
 
 ## 5. Ближайшие шаги
 
-1. Тестовый ПК (офлайн): обновить до 3.10.78, заменить `configs\client4`
-   на `client4.zip` (390) — см. блок действий; проверить nskgortrans/карту,
+1. Тестовый ПК (офлайн): обновить до 3.10.79, заменить `configs\client4`
+   на `client4.zip` (391) — см. блок действий; проверить nskgortrans/карту,
    VK Video, Telegram WARP; деинсталлятор (отказ/профиль «Нет»/«Да»).
-2. Владелец: live 401 применён. Проверено 3.12: Telegram tcpdump на VPS —
+2. Владелец: live 402 применён. Проверено 3.12: Telegram tcpdump на VPS —
    `10.8.2.1 → 149.154.167.99:443` через wg0; nskgortrans DIRECT
-   (`195.211.5.129`), VK (`87.240.132.78`, `userapi.com`) DIRECT.
+   (`195.211.5.129`), VK (`87.240.132.78`, `userapi.com`) DIRECT;
+   `play.google.com` через кит 200 за 0,98 с (напрямую таймаут).
    Осталось: VK Video в браузере с сессией VK.
 3. Диагностика клиента: `Check-Site.cmd` (3.10.78) — URL из буфера,
    авто-разбор поддоменов/зависимостей, отчёт `kind=resource` с временем
-   и DNS. Проверено на `dzen.ru`: 8 хостов, kit 486 мс / direct 517 мс.
-   Ждём отчёт client5 (FISHERMINI, 3.10.76 → обновится на старте).
+   и DNS. Отчёт client5 получен: dzen target 500/502 мс, `passport.yandex.ru`
+   1753/973, `yastatic.net` 1414/788; все `ok`. Нужен второй прогон, чтобы
+   отличить холодный DNS от постоянной задержки.
 4. GUI — отложено (`docs\PROFILES-GUI-SPEC.md`); деинсталлятор — вариант C.
 5. `amnezia-dns` на VPS `unhealthy`; подпись exe (SmartScreen) отложена.
 6. VPS MTProto 2443/2053/10443 — legacy/DPI; 1443 — только fallback владельца.

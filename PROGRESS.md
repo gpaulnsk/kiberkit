@@ -489,6 +489,17 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.79 (4.12) — play.google.com → VPS
+
+- `play.google.com` напрямую: TLS reset / таймаут 15–25 с; через кит тоже,
+  потому что `google.com` был `DIRECT`. С VPS — 200 за 0,17 с.
+- Правило `DOMAIN-SUFFIX,play.google.com,ChatGPT-Швеция` в начало base,
+  после `models.dev`; остальные Google-хосты — по-прежнему `DIRECT`.
+- base 391; clients 391; live 402. `Nails-apply` завершён 23:59:28.
+- Проверка: через кит 200 за 0,98 с (1,3 МБ), напрямую — таймаут.
+- Kit 3.10.79, sha `1721D77A…B1ED`, сайт; архив 3.10.78/77/76;
+  `verify_kit`/`verify_binaries` PASS.
+
 ## Этап 3.10.78 (3.12) — диагностика по URL из буфера
 
 - `Check-Site.cmd`: клиент копирует адрес страницы (Ctrl+C) и запускает файл;
