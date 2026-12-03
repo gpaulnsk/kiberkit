@@ -1,21 +1,22 @@
 # HANDOFF — КИБЕРПОРТАЛ // X (кит)
 
 Дата: 3.12.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git `main`, hub
-`kiberportal/main`). Кит: **3.10.77**, сайт `https://kiberkit.duckdns.org`.
-Журнал — `PROGRESS.md` (этапы 3.10.69–3.10.77); сборка — `docs\BUILDS.md`;
+`kiberportal/main`). Кит: **3.10.78**, сайт `https://kiberkit.duckdns.org`.
+Журнал — `PROGRESS.md` (этапы 3.10.69–3.10.78); сборка — `docs\BUILDS.md`;
 клиентская инструкция — `docs\CLIENT-GUIDE-RU.md`; Telegram — `docs\TG-PROXY.md`.
 
 ## 1. Что работает
 
 | Компонент | Состояние |
 |---|---|
-| Кит | 3.10.77; base 390, клиенты 390, live 401 (390 + 11 Telegram IP); архив 3.10.76/75/74 |
+| Кит | 3.10.78; base 390, клиенты 390, live 401 (390 + 11 Telegram IP); архив 3.10.77/76/75 |
 | Запуск | `Start.cmd` → `bin\Start-All.ps1`; автозапуск по галочке; UAC только при ремонте службы; трей (`silentLaunch`) |
 | Обновление | `update.bat` (UAC): сайт → sha256 → бэкап → замена (configs сохраняются) → Start.cmd |
 | Служба | `KiberportalXHelperService`, env `HELPER_AUTH_KEY/SERVICE_NAME/PIPE_NAME` |
 | Ядро | v1 (GOAMD64=v1, `appshubcc/Bettbox@714130a`); helper и `app.so` пропатчены; `verify_binaries` PASS |
 | Аренда | `/api/lease`; TTL 15 мин, heartbeat 5 мин, release; 409/401 → WARP-фолбэк |
 | Отчёты | `kind=start/applog/support`; `uac_last`, `service`, `prefs_auto`; лимит 30/час |
+| Диагностика | `Check-Site.cmd`: URL из буфера, kit/direct время+DNS, поддомены и зависимости; `kind=resource`; `ingest_reports.py` показывает `slow` |
 | Деинсталлятор | этапы `[1/9]…[9/9]`, два GUI-окна; kit-архив без старых zip/`profiles`/`settings.json`; cleanup оставляет только последний kit-архив + `profiles\client4.zip`; сброс прокси 7890; `kept`/`left` лог |
 | Telegram | владелец live 401: SOCKS5 `127.0.0.1:7890` → VPS WG (11 Telegram `IP-CIDR`); клиенты 390: `RULE-SET,telegram,WARP` → WARP; `Telegram-Proxy.cmd`; fallback `127.0.0.1:1443` (владелец); MTProto — legacy/DPI |
 | Правила | nskgortrans.ru, VK video (12 доменов), splav.ru, technoavia.ru → DIRECT; rutracker sites → VPS; torrents/peers → WARP |
@@ -29,7 +30,7 @@
 по журналу ожидается **3.10.73 / 377**, подтвердить при включении.
 Служба Running, ядро v1, 7890, трей, UAC при загрузке нет.
 
-Цель: **3.10.77 + `client4.zip` 390**; затем nskgortrans/карта и VK Video
+Цель: **3.10.78 + `client4.zip` 390**; затем nskgortrans/карта и VK Video
 напрямую, Telegram клиента — WARP, `.cmd` в ките.
 
 Песочница 3.12 (проверено): kit 3.10.77 + `client4.zip` (252 594 B,
@@ -70,16 +71,17 @@ sha `A891FD…B1B2`) → `client4`, 390 правил, 0 `IP-CIDR`,
 
 ## 5. Ближайшие шаги
 
-1. Тестовый ПК (офлайн): обновить до 3.10.77, заменить `configs\client4`
+1. Тестовый ПК (офлайн): обновить до 3.10.78, заменить `configs\client4`
    на `client4.zip` (390) — см. блок действий; проверить nskgortrans/карту,
    VK Video, Telegram WARP; деинсталлятор (отказ/профиль «Нет»/«Да»).
 2. Владелец: live 401 применён. Проверено 3.12: Telegram tcpdump на VPS —
    `10.8.2.1 → 149.154.167.99:443` через wg0; nskgortrans DIRECT
    (`195.211.5.129`), VK (`87.240.132.78`, `userapi.com`) DIRECT.
    Осталось: VK Video в браузере с сессией VK.
-3. Диагностика клиента: `Check-Site.cmd` — вставка URL из буфера,
-   авто-разбор хоста/поддоменов/зависимостей; отчёт `kind=resource`
-   (время, DNS, коды), приём через `/api/report`.
+3. Диагностика клиента: `Check-Site.cmd` (3.10.78) — URL из буфера,
+   авто-разбор поддоменов/зависимостей, отчёт `kind=resource` с временем
+   и DNS. Проверено на `dzen.ru`: 8 хостов, kit 486 мс / direct 517 мс.
+   Ждём отчёт client5 (FISHERMINI, 3.10.76 → обновится на старте).
 4. GUI — отложено (`docs\PROFILES-GUI-SPEC.md`); деинсталлятор — вариант C.
 5. `amnezia-dns` на VPS `unhealthy`; подпись exe (SmartScreen) отложена.
 6. VPS MTProto 2443/2053/10443 — legacy/DPI; 1443 — только fallback владельца.
@@ -102,9 +104,18 @@ python tools\clients.py revoke --slot N --apply
 `127.0.0.1:7890`. Владельцу fallback `127.0.0.1:1443` через
 `tools\TgWsProxy-ViaKit.bat`.
 
+Клиенту диагностика: скопировать адрес страницы в браузере (Ctrl+C),
+запустить `Check-Site.cmd`; URL берётся из буфера, отчёт уходит сам.
+Если отчёт не ушёл: `bin\reports\report-*.json` передать владельцу.
+
 ## 7. Грабли
 
 - `.ps1` только ASCII, русский — в `bin\*.txt` (UTF-8); `.bat` только CRLF.
+- `Check-Site.cmd`: URL из `Get-Clipboard`; fallback — InputBox. Ввод домена
+  вручную не требуется. Зависимости с 4xx на корне (`404/410`) — `ok`,
+  это не ошибка маршрута; `antibot` ставится только целевому URL.
+- `analyzer` отчёт обязан иметь `schema=1` (проверка `/api/report`);
+  `kind=resource/analyzer` — свободное поле.
 - `kiberkit\KiberportalX` и `configs` — gitignore; бинарники только в архивах.
 - Сайт хранит 3 версии; больше не расширять.
 - `update.bat` профиль не трогает: клиенту нужен новый `clientN.zip`.

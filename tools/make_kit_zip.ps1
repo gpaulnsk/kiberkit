@@ -37,7 +37,7 @@ foreach ($f in 'Start-All.ps1', 'Start.bat', 'unpack-profile.ps1', 'update-kit.p
     $src = Join-Path (Join-Path $kit 'bin') $f
     if (Test-Path $src) { Copy-Item $src -Destination $bin }
 }
-foreach ($f in 'Start.cmd', 'Diagnostics.cmd', 'update.bat', 'Uninstall.bat', 'App-log.cmd', 'README.md', 'Telegram-Proxy.cmd') {
+foreach ($f in 'Start.cmd', 'Diagnostics.cmd', 'Check-Site.cmd', 'update.bat', 'Uninstall.bat', 'App-log.cmd', 'README.md', 'Telegram-Proxy.cmd') {
     $src = Join-Path $kit $f
     if (Test-Path $src) { Copy-Item $src -Destination $base }
 }
@@ -63,7 +63,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $za = [IO.Compression.ZipFile]::OpenRead($zip)
 $names = @($za.Entries | ForEach-Object { $_.FullName -replace '\\', '/' })
 $za.Dispose()
-foreach ($req in 'bin/Start-All.ps1', 'bin/helper-probe.ps1', 'bin/core-probe.ps1', 'bin/app-log.ps1', 'bin/app-launch.ps1', 'bin/diag-env.ps1', 'bin/lease.ps1', 'bin/LaunchApp.vbs', 'bin/ru.txt', 'bin/app-tasks.txt', 'bin/uninstall.ps1', 'bin/ui-ask.ps1', 'bin/kit-retire.ps1', 'bin/proxy-reset.ps1', 'bin/uninstall-ru.txt', 'Start.cmd', 'Diagnostics.cmd', 'App-log.cmd', 'update.bat', 'Telegram-Proxy.cmd') {
+foreach ($req in 'bin/Start-All.ps1', 'bin/helper-probe.ps1', 'bin/core-probe.ps1', 'bin/app-log.ps1', 'bin/app-launch.ps1', 'bin/diag-env.ps1', 'bin/lease.ps1', 'bin/LaunchApp.vbs', 'bin/ru.txt', 'bin/app-tasks.txt', 'bin/uninstall.ps1', 'bin/ui-ask.ps1', 'bin/kit-retire.ps1', 'bin/proxy-reset.ps1', 'bin/uninstall-ru.txt', 'Start.cmd', 'Diagnostics.cmd', 'Check-Site.cmd', 'App-log.cmd', 'update.bat', 'Telegram-Proxy.cmd') {
     if ($names -notcontains $req) { throw ("archive missing " + $req) }
 }
 Remove-Item $stage -Recurse -Force

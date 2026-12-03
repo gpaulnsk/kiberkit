@@ -489,6 +489,23 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.78 (3.12) — диагностика по URL из буфера
+
+- `Check-Site.cmd`: клиент копирует адрес страницы (Ctrl+C) и запускает файл;
+  URL читается из буфера (`Get-Clipboard`, fallback InputBox). Ввод домена
+  вручную не нужен.
+- `analyzer` v2: kit/direct код + время + байты, DNS мс/IP, ошибка curl;
+  вердикты `ok/slow/needs-direct/needs-vps/dead/antibot`.
+- Для `dzen.ru` автоматически: `sso.dzen.ru`, `sso.passport.yandex.ru`,
+  `passport.yandex.ru`, `yastatic.net`, `avatars.mds.yandex.net`,
+  `zen.yandex.ru`; остальные поддомены/зависимости — из HTML страницы.
+- Отчёт `kind=resource`; `ingest_reports.py` показывает max kit/direct ms
+  и таблицу `slow`.
+- Проверено: `dzen.ru` — 8 хостов, kit 486 мс / direct 517 мс; sso 404,
+  avatars 410 → `ok`.
+- Kit 3.10.78, sha `D0A464F3…0333`, сайт; архив 3.10.77/76/75;
+  `verify_kit`/`verify_binaries` PASS.
+
 ## Этап 3.10.77 (3.12) — VK Video → DIRECT
 
 - VK video был разнесён: `vkvideo.ru`/`userapi.com`/`vk.cc` → VPS,

@@ -55,26 +55,38 @@ def main() -> int:
             if not host:
                 continue
             entry = by_host.setdefault(host, {"clients": set(), "verdicts": collections.Counter(),
-                                              "kit": set(), "direct": set(), "vps": set()})
+                                              "kit": set(), "direct": set(), "vps": set(),
+                                              "kit_ms": [], "direct_ms": []})
             entry["clients"].add(data.get("client", "?"))
             entry["verdicts"][verdict] += 1
             entry["kit"].add(str(r.get("kit")))
             entry["direct"].add(str(r.get("direct")))
             entry["vps"].add(str(r.get("vps")))
+            for key in ("kit_ms", "direct_ms"):
+                try:
+                    if r.get(key) is not None:
+                        entry[key].append(int(r[key]))
+                except Exception:
+                    pass
             verdicts[verdict] += 1
+
+    def max_ms(values: list[int]) -> str:
+        return str(max(values)) if values else "—"
 
     def table(title: str, want: str) -> list[str]:
         rows = sorted(((h, e) for h, e in by_host.items()
                        if e["verdicts"][want] > 0),
                       key=lambda kv: -len(kv[1]["clients"]))
         lines = [("## " + title), "",
-                 "| домен | клиентов | kit | direct | vps |", "|---|---|---|---|---|"]
+                 "| домен | клиентов | kit | direct | vps | kit ms | direct ms | slow |",
+                 "|---|---|---|---|---|---|---|---|"]
         for h, e in rows[:40]:
-            lines.append("| `%s` | %d | %s | %s | %s |" % (
+            lines.append("| `%s` | %d | %s | %s | %s | %s | %s | %d |" % (
                 h, len(e["clients"]), ",".join(sorted(e["kit"])),
-                ",".join(sorted(e["direct"])), ",".join(sorted(e["vps"]))))
+                ",".join(sorted(e["direct"])), ",".join(sorted(e["vps"])),
+                max_ms(e["kit_ms"]), max_ms(e["direct_ms"]), e["verdicts"]["slow"]))
         if not rows:
-            lines.append("| — | — | — | — | — |")
+            lines.append("| — | — | — | — | — | — | — | — |")
         lines.append("")
         return lines
 
@@ -84,6 +96,7 @@ def main() -> int:
              "Вердикты: " + ", ".join("%s=%d" % (k, v) for k, v in verdicts.most_common()), ""]
     lines += table("Кандидаты в DIRECT (работают только напрямую)", "needs-direct")
     lines += table("Кандидаты в VPS (работают только через VPS)", "needs-vps")
+    lines += table("Медленные через кит (slow)", "slow")
     lines += table("Мёртвые (не отвечают нигде)", "dead")
 
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
