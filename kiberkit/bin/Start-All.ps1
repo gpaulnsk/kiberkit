@@ -575,6 +575,28 @@ if (-not $NoUpdate -and -not $DryRun) {
     }
 }
 
+# 3b. refresh the client profile when the kit version changes (rules may change)
+try {
+    $cfgs = @(Get-ChildItem (Join-Path $KitDir 'configs') -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path (Join-Path $_.FullName 'profiles') })
+    if ($cfgs.Count -eq 1) {
+        $cfgDir = $cfgs[0]
+        $marker = Join-Path $cfgDir.FullName 'profile-version.txt'
+        $have = if (Test-Path $marker) { (Get-Content $marker -TotalCount 1).Trim() } else { '' }
+        $tokFile = Join-Path $cfgDir.FullName 'token.txt'
+        if ($have -ne $localVersion -and -not $DryRun -and (Test-Path $tokFile)) {
+            $upd = Join-Path $PSScriptRoot 'update-kit.ps1'
+            if (Test-Path $upd) {
+                Say 'refreshing client profile...'
+                & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $upd -ProfileOnly | Out-Null
+                if ($LASTEXITCODE -eq 0) { Log 'client profile refreshed' }
+                else { Log ('client profile refresh failed rc=' + $LASTEXITCODE) }
+            }
+        }
+    }
+}
+catch { Log ('profile refresh skipped: ' + $_.Exception.Message) }
+
 # 4. autostart (opt-in, asked once with buttons)
 $runKey = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
 $settingsFile = Join-Path $PSScriptRoot 'settings.json'

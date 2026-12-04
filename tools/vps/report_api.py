@@ -18,10 +18,12 @@ Runs on 127.0.0.1:8099 behind Caddy. Stdlib only.
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import json
 import os
 import re
+import shutil
 import threading
 import time
 from collections import defaultdict, deque
@@ -34,6 +36,8 @@ SUPPORT_FILE = "/opt/kit-support-token.txt"
 DELIVERY_FILE = "/opt/kit-delivery.json"
 STATE_FILE = "/opt/kit-delivery-state.json"
 INBOX = "/opt/kit-inbox"
+PROFILE_DIR = "/opt/kit-profiles"
+PROFILE_LIMIT = 20
 MAX_BODY = 200 * 1024
 MAX_CLAIM_BODY = 4 * 1024
 RATE_LIMIT = 30
@@ -123,11 +127,55 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/health":
             self._json(200, {"ok": True})
             return
+        if self.path.split("?", 1)[0] == "/api/profile":
+            self._profile()
+            return
         match = AUTH_RE.match(self.path)
         if match:
             self._auth(match.group(1), match.group(2))
             return
         self._json(404, {"error": "not found"})
+
+    def _profile(self) -> None:
+        token = (self.headers.get("X-Kit-Token") or "").strip()
+        tokens = load_tokens()
+        client = next((c for c, t in tokens.items() if t == token), None)
+        if not token or client is None:
+            self._json(401, {"error": "unknown token"})
+            return
+        if not re.fullmatch(r"client[0-9]+", client):
+            self._json(404, {"error": "no profile"})
+            return
+        manifest = load_json("/var/www/kit/latest.json", {})
+        version = str(manifest.get("version") or "")
+        if not version:
+            self._json(404, {"error": "no manifest"})
+            return
+        path = os.path.join(PROFILE_DIR, version, client + ".zip")
+        if not os.path.isfile(path):
+            self._json(404, {"error": "no profile"})
+            return
+        now = time.time()
+        with _lock:
+            q = _hits["profile:" + client]
+            while q and q[0] < now - RATE_WINDOW:
+                q.popleft()
+            if len(q) >= PROFILE_LIMIT:
+                self._json(429, {"error": "too many downloads"})
+                return
+            q.append(now)
+        entry = (manifest.get("profiles") or {}).get(client) or {}
+        size = os.path.getsize(path)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/zip")
+        self.send_header("Content-Length", str(size))
+        self.send_header("X-Profile-Sha256", str(entry.get("sha256") or ""))
+        self.send_header("X-Profile-Version", version)
+        self.send_header("Content-Disposition", 'attachment; filename="%s.zip"' % client)
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        with open(path, "rb") as fh:
+            shutil.copyfileobj(fh, self.wfile)
 
     def _auth(self, token: str, filename: str) -> None:
         delivery = load_json(DELIVERY_FILE, {})

@@ -100,6 +100,13 @@ if (Test-Path (Join-Path $stage 'guide.md')) {
 }
 & scp -q $manifestPath "root@${Vps}:$RemoteDir/latest.json" | Out-Null
 
+# private per-client profiles for update-kit (served by /api/profile with X-Kit-Token)
+& ssh -T root@$Vps "mkdir -p /opt/kit-profiles/$short; chmod 700 /opt/kit-profiles /opt/kit-profiles/$short" | Out-Null
+foreach ($p in $profiles) {
+    & scp -q $p.FullName "root@${Vps}:/opt/kit-profiles/$short/" | Out-Null
+}
+& ssh -T root@$Vps "ls -1dt /opt/kit-profiles/*/ 2>/dev/null | tail -n +4 | xargs -r rm -rf" | Out-Null
+
 # logo (site header + favicon) and the one-time code page
 foreach ($asset in 'kit-logo.png', 'kit-logo-64.png') {
     $p = Join-Path $Root ("assets\" + $asset)

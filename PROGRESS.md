@@ -489,6 +489,41 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.86 (5.12) — финальный профильный апдейтер
+
+- `Start-All` не обновляет профиль в `-DryRun`; в обычном старте после
+  обновления кита вызывает `update-kit -ProfileOnly`, если маркер версии
+  профиля старый.
+- Kit 3.10.86, sha `7B49A481…DC80`, сайт; архив 3.10.85/84/83; `verify` PASS.
+- API `GET /api/profile` проверен: `client5.zip` 252 621 B, sha совпал,
+  чужой токен — 401; `Diagnostics.cmd` в архиве отсутствует.
+
+## Этап 3.10.85 (5.12) — фикс ProfileOnly
+
+- `-ProfileOnly` упирался в проверку `already up to date` и выходил без
+  обновления профиля, если версия кита уже совпадала. Теперь проверка
+  пропускается при `-ProfileOnly`; `Start-All` догоняет профиль.
+- Kit 3.10.85, sha `57C55F4E…B2B2`; архив 3.10.84/83/82; `verify` PASS.
+
+## Этап 3.10.84 (5.12) — автообновление профиля, удаление Diagnostics
+
+- API: `GET /api/profile` с `X-Kit-Token` отдаёт приватный
+  `/opt/kit-profiles/<version>/clientN.zip`; чужой токен — 401.
+- Публикация: 20 профилей загружаются в `/opt/kit-profiles/<version>`
+  (chmod 700), хранятся 3 версии; в веб-корень не попадают.
+- `update-kit`: после замены программы скачивает профиль по токену,
+  сверяет sha256 с `latest.json`, делает бэкап и заменяет `configs\clientN`;
+  пишет `profile-version.txt`. Ключи сохраняются. Режим `-ProfileOnly`.
+- `Start-All`: после обновления кита догоняет профиль через
+  `update-kit -ProfileOnly`, если маркер версии старый (нужно для клиентов
+  со старым updater).
+- `Diagnostics.cmd` удалён из кита; `update-kit` удаляет его у клиентов.
+- Проверено: `client5.zip` 252 621 B, sha совпал с манифестом; `-ProfileOnly`
+  на временной копии — 394 правила, private-key на месте, маркер 3.10.84;
+  чужой токен — 401.
+- Kit 3.10.84, sha `FFC74F41…D156`, сайт; архив 3.10.83/82/81;
+  `verify_kit`/`verify_binaries` PASS.
+
 ## Этап 3.10.81 (5.12) — YouTube: владелец VPS, клиенты WARP
 
 - Владелец: весь YouTube через VPS (`youtube.com`, `youtubei`, `googlevideo`,

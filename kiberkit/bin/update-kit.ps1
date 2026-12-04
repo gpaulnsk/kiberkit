@@ -22,7 +22,8 @@ param(
     [switch]$Check,
     [switch]$Force,
     [switch]$Rollback,
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$ProfileOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -164,11 +165,11 @@ $json = $resp.Content.TrimStart([char]0xFEFF, [char]0x20, [char]0x0A, [char]0x0D
 $manifest = $json | ConvertFrom-Json
 Say ("site version : {0} ({1} rules)" -f $manifest.version, $manifest.rules)
 
-if (-not $Check -and -not $Force -and $local -eq $manifest.version) {
+if (-not $Check -and -not $Force -and -not $ProfileOnly -and $local -eq $manifest.version) {
     Say 'already up to date'
     exit 0
 }
-if ($Check) {
+if ($Check -and -not $ProfileOnly) {
     if ($local -eq $manifest.version) { Say 'up to date' } else { Say 'update available' }
     exit 0
 }
@@ -216,9 +217,87 @@ function Download-FileWithProgress([string]$Url, [string]$OutFile) {
     }
 }
 
+function Download-Profile([string]$token, [string]$outFile) {
+    $req = [System.Net.HttpWebRequest]::Create(($Server.TrimEnd('/') + '/api/profile'))
+    $req.Proxy = $null
+    $req.Timeout = 60000
+    $req.ReadWriteTimeout = 60000
+    $req.Headers.Add('X-Kit-Token', $token)
+    $resp = $req.GetResponse()
+    try {
+        $in = $resp.GetResponseStream()
+        $fs = [IO.File]::Create($outFile)
+        try { $in.CopyTo($fs) }
+        finally { $fs.Close(); $in.Close() }
+    }
+    finally { $resp.Close() }
+}
+
+function Update-ClientProfile($Manifest) {
+    $cfgs = @(Get-ChildItem (Join-Path $KitDir 'configs') -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path (Join-Path $_.FullName 'profiles') })
+    if ($cfgs.Count -ne 1) { Say 'profile update skipped: no single client profile'; return }
+    $src = $cfgs[0]
+    $client = $src.Name
+    $entry = $null
+    try { $entry = $Manifest.profiles.$client } catch { $entry = $null }
+    if (-not $entry) { Say ('profile update skipped: no manifest for ' + $client); return }
+    $tokFile = Join-Path $src.FullName 'token.txt'
+    if (-not (Test-Path $tokFile)) { Say 'profile update skipped: no token'; return }
+    $token = (Get-Content $tokFile -TotalCount 1).Trim()
+    if (-not $token) { Say 'profile update skipped: empty token'; return }
+
+    $pzip = Join-Path $tmp ('profile-' + $client + '.zip')
+    $pexp = Join-Path $tmp ('profile-' + $client)
+    Say ('updating profile: ' + $client)
+    Download-Profile $token $pzip
+    $hash = (Get-FileHash $pzip -Algorithm SHA256).Hash
+    if ($entry.sha256 -and $hash -ne [string]$entry.sha256) { throw 'profile sha256 mismatch' }
+    if (Test-Path $pexp) { Remove-Item $pexp -Recurse -Force }
+    New-Item -ItemType Directory -Path $pexp -Force | Out-Null
+    Expand-Archive -Path $pzip -DestinationPath $pexp -Force
+    $new = Join-Path $pexp $client
+    if (-not (Test-Path (Join-Path $new 'profiles'))) { throw 'profile archive has no profiles folder' }
+
+    $pbak = Join-Path $backup ('profile-' + $client)
+    if (Test-Path $pbak) { Remove-Item $pbak -Recurse -Force }
+    Copy-Item $src.FullName $pbak -Recurse -Force
+    try {
+        Remove-Item $src.FullName -Recurse -Force
+        Move-Item $new $src.FullName
+        if (-not (Test-Path (Join-Path $src.FullName 'token.txt'))) {
+            Set-Content -Path (Join-Path $src.FullName 'token.txt') -Value $token -Encoding ASCII
+        }
+        Set-Content -Path (Join-Path $src.FullName 'profile-version.txt') -Value ([string]$Manifest.version) -Encoding ASCII
+        Say ('profile updated: ' + $client)
+    }
+    catch {
+        if (Test-Path $src.FullName) { Remove-Item $src.FullName -Recurse -Force }
+        Copy-Item $pbak $src.FullName -Recurse -Force
+        throw
+    }
+}
+
 $tmp = Join-Path $env:TEMP ('kit-update-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp -Force | Out-Null
 $zip = Join-Path $tmp 'kit.zip'
+
+if ($ProfileOnly) {
+    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+    $backup = Join-Path $backupRoot ('profileonly-' + $stamp)
+    New-Item -ItemType Directory -Path $backup -Force | Out-Null
+    try {
+        Update-ClientProfile $manifest
+        exit 0
+    }
+    catch {
+        Say ('profile update failed: ' + $_.Exception.Message)
+        exit 1
+    }
+    finally {
+        Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
 
 Say ("updating to {0}" -f $manifest.version)
 Say ("downloading {0} ({1:N1} MB)..." -f $manifest.kit.url, ($manifest.kit.size / 1MB))
@@ -265,6 +344,13 @@ try {
         }
     }
     # configs are kept as-is; only the instruction file may come from the archive
+    $oldDiag = Join-Path $KitDir 'Diagnostics.cmd'
+    if (Test-Path $oldDiag) {
+        Remove-Item $oldDiag -Force -ErrorAction SilentlyContinue
+        Say 'removed old Diagnostics.cmd'
+    }
+    try { Update-ClientProfile $manifest }
+    catch { Say ('profile update failed: ' + $_.Exception.Message) }
     Say ("updated to {0}" -f (Get-LocalVersion))
 
     $ok = Start-Kit -Launch:$false

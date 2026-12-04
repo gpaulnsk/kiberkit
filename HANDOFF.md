@@ -1,22 +1,22 @@
 # HANDOFF — КИБЕРПОРТАЛ // X (кит)
 
 Дата: 3.12.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git `main`, hub
-`kiberportal/main`). Кит: **3.10.81**, сайт `https://kiberkit.duckdns.org`.
-Журнал — `PROGRESS.md` (этапы 3.10.69–3.10.81); сборка — `docs\BUILDS.md`;
+`kiberportal/main`). Кит: **3.10.86**, сайт `https://kiberkit.duckdns.org`.
+Журнал — `PROGRESS.md` (этапы 3.10.69–3.10.86); сборка — `docs\BUILDS.md`;
 клиентская инструкция — `docs\CLIENT-GUIDE-RU.md`; Telegram — `docs\TG-PROXY.md`.
 
 ## 1. Что работает
 
 | Компонент | Состояние |
 |---|---|
-| Кит | 3.10.81; base 394, клиенты 394, live 408 (YouTube VPS override); архив 3.10.80/79/78 |
+| Кит | 3.10.86; base 394, клиенты 394, live 408 (YouTube VPS override); архив 3.10.85/84/83 |
 | Запуск | `Start.cmd` → `bin\Start-All.ps1`; автозапуск по галочке; UAC только при ремонте службы; трей (`silentLaunch`) |
-| Обновление | `update.bat` (UAC): сайт → sha256 → бэкап → замена (configs сохраняются) → Start.cmd |
+| Обновление | `update.bat` (UAC): kit + профиль по токену (`/api/profile`), бэкап, `profile-version.txt`; ключи сохраняются |
 | Служба | `KiberportalXHelperService`, env `HELPER_AUTH_KEY/SERVICE_NAME/PIPE_NAME` |
 | Ядро | v1 (GOAMD64=v1, `appshubcc/Bettbox@714130a`); helper и `app.so` пропатчены; `verify_binaries` PASS |
 | Аренда | `/api/lease`; TTL 15 мин, heartbeat 5 мин, release; 409/401 → WARP-фолбэк |
 | Отчёты | `kind=start/applog/support`; `uac_last`, `service`, `prefs_auto`; лимит 30/час |
-| Диагностика | `Check-Site.cmd`: URL из буфера, kit/direct время+DNS, поддомены и зависимости; `kind=resource`; `ingest_reports.py` показывает `slow` |
+| Диагностика | `Check-Site.cmd`: URL из буфера, kit/direct время+DNS, поддомены и зависимости; `kind=resource`; `ingest_reports.py` показывает `slow`. Старый `Diagnostics.cmd` удалён |
 | Деинсталлятор | этапы `[1/9]…[9/9]`, два GUI-окна; kit-архив без старых zip/`profiles`/`settings.json`; cleanup оставляет только последний kit-архив + `profiles\client4.zip`; сброс прокси 7890; `kept`/`left` лог |
 | Telegram | владелец live 401: SOCKS5 `127.0.0.1:7890` → VPS WG (11 Telegram `IP-CIDR`); клиенты 390: `RULE-SET,telegram,WARP` → WARP; `Telegram-Proxy.cmd`; fallback `127.0.0.1:1443` (владелец); MTProto — legacy/DPI |
 | Правила | nskgortrans.ru, VK video (12 доменов), splav.ru, technoavia.ru → DIRECT; rutracker sites → VPS; torrents/peers → WARP |
@@ -30,7 +30,7 @@
 по журналу ожидается **3.10.73 / 377**, подтвердить при включении.
 Служба Running, ядро v1, 7890, трей, UAC при загрузке нет.
 
-Цель: **3.10.81 + `client4.zip` 394**; затем nskgortrans/карта и VK Video
+Цель: **3.10.86 + `client4.zip` 394**; затем nskgortrans/карта и VK Video
 напрямую, Telegram клиента — WARP, `.cmd` в ките.
 
 Песочница 3.12 (проверено): kit 3.10.77 + `client4.zip` (252 594 B,
@@ -103,7 +103,7 @@ Running, ключ 64. Повторялось окно Windows «Открыть �
 
 ## 5. Ближайшие шаги
 
-1. Тестовый ПК (офлайн): обновить до 3.10.81, заменить `configs\client4`
+1. Тестовый ПК (офлайн): обновить до 3.10.86, заменить `configs\client4`
    на `client4.zip` (394) — см. блок действий; проверить nskgortrans/карту,
    VK Video, Telegram WARP; деинсталлятор (отказ/профиль «Нет»/«Да»).
 2. Владелец: live 408 (эксперимент YouTube через VPS). Проверено 3.12: Telegram tcpdump на VPS —
@@ -153,7 +153,12 @@ python tools\clients.py revoke --slot N --apply
   `kind=resource/analyzer` — свободное поле.
 - `kiberkit\KiberportalX` и `configs` — gitignore; бинарники только в архивах.
 - Сайт хранит 3 версии; больше не расширять.
-- `update.bat` профиль не трогает: клиенту нужен новый `clientN.zip`.
+- `update.bat` обновляет профиль по токену: `GET /api/profile` из
+  `/opt/kit-profiles/<version>/clientN.zip`; профиль заменяется с бэкапом,
+  ключи остаются; `profile-version.txt` предотвращает повторную загрузку.
+  Старый updater (до 3.10.84) профиль не меняет — новый `Start-All` догоняет
+  его через `update-kit -ProfileOnly`.
+- `Diagnostics.cmd` удалён из кита; `update-kit` удаляет старый файл у клиента.
 - Деинсталлятор: PowerShell не различает `$Keep`/`$keep`; `$vps`/`$Vps` в
   `tg-proxy.ps1`; `settings.json` исключён из kit-архива; cleanup — 20 с;
   после распаковки архива диалог галочек показывается заново.
