@@ -1,0 +1,12 @@
+Kiberkit Mini core: mihomo (Clash.Meta)
+Version: v1.19.34
+Project: https://github.com/MetaCubeX/mihomo
+Source:  https://github.com/MetaCubeX/mihomo/tree/v1.19.34
+License: GNU General Public License v3.0
+License text: https://github.com/MetaCubeX/mihomo/blob/v1.19.34/LICENSE
+Binary: mihomo-windows-amd64-compatible-v1.19.34.zip
+SHA256: CD6738D4648CC1A5F48049A1343B697AB510889D648F045C5C780FC1AB443A79
+
+The core is distributed unmodified under GPL-3.0. Source code for this
+exact version is available at the URL above. A written offer to provide
+the corresponding source is included with the distribution.

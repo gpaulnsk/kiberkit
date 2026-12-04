@@ -78,3 +78,14 @@ report-*.json
 
 # Mini PoC binaries/configs (contain client keys)
 poc/
+
+# Kiberkit Mini runtime (client keys, core binary, logs)
+mini/configs/
+mini/data/
+mini/logs/
+mini/backups/
+mini/settings.json
+mini/core/*.exe
+mini/bin/machine-id.txt
+mini/bin/reports/
+mini/bin/allow-shared.txt
