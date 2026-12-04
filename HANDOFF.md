@@ -9,7 +9,7 @@
 
 | Компонент | Состояние |
 |---|---|
-| Кит | 3.10.80; base 392, клиенты 392, live 405 (392 + 11 Telegram + 2 YouTube live); архив 3.10.79/78/77 |
+| Кит | 3.10.80; base 392, клиенты 392, live 408 (392 + 11 Telegram + 5 YouTube live); архив 3.10.79/78/77 |
 | Запуск | `Start.cmd` → `bin\Start-All.ps1`; автозапуск по галочке; UAC только при ремонте службы; трей (`silentLaunch`) |
 | Обновление | `update.bat` (UAC): сайт → sha256 → бэкап → замена (configs сохраняются) → Start.cmd |
 | Служба | `KiberportalXHelperService`, env `HELPER_AUTH_KEY/SERVICE_NAME/PIPE_NAME` |
@@ -55,8 +55,8 @@ Running, ключ 64. Повторялось окно Windows «Открыть �
 
 ## 3. Правила (3.12)
 
-- base 392; клиентские профили 392; live владельца 405 (392 + 11 Telegram IP
-  + 2 live-правила YouTube).
+- base 392; клиентские профили 392; live владельца 408 (392 + 11 Telegram IP
+  + 5 live-правил YouTube).
   Прежние «425» — подсчёт всех строк-списков YAML (прокси/группы), не правил.
 - `play.google.com` → `ChatGPT-Швеция` (VPS): напрямую TLS рвётся/таймаут,
   с VPS 200 за 0,17 с; остальные Google-хосты остаются DIRECT.
@@ -78,11 +78,13 @@ Running, ключ 64. Повторялось окно Windows «Открыть �
   ~2,9 с, повторно 0,22 с (kit) / 0,24 с (direct) — anti-bot Озона, не кит.
   VPS: 2,27 с, но `api` 000, `ws` 403 — маршрут на VPS не меняли.
 - YouTube (04.12): `youtube.com`/`youtubei` шли через VPS, а `googlevideo.com`,
-  `ytimg.com` и остальной `RULE-SET,youtube` — через WARP. На live добавлены
-  `DOMAIN-SUFFIX,youtube.com,WARP` и `youtubei.googleapis.com,WARP` (live 405),
-  чтобы страница, API и видео были на одном IP. WARP ~5,2 МБ/с, VPS ~22 МБ/с,
-  но видео-CDN с VPS отдавал 403. Ждём проверку воспроизведения; если стабильно —
-  перенести в base и выпустить 3.10.81.
+  `ytimg.com` и `RULE-SET,youtube` — через WARP. Сначала live выровняли на WARP
+  (`youtube.com`, `youtubei` → WARP): 15–20 мин нормально, потом снова просадки.
+  WARP — MASQUE/UDP к `162.159.198.2` (6 портов), похоже на троттлинг UDP.
+  Затем live переведён на VPS целиком: `youtube.com`, `youtubei`, `googlevideo`,
+  `ytimg`, `ggpht`, `youtube-nocookie` (live 408). VPS ~23 МБ/с, но прямой
+  `googlevideo`-URL с VPS отдаёт 403 — проверяем воспроизведение в браузере.
+  Если видео не пойдёт — вернуть WARP; если пойдёт — перенести в base/3.10.81.
 - client5 (3.12, кит 3.10.78): отчёт по статье `dzen.ru/a/...` — target 500/502 мс,
   `www.dzen.ru` 800/729, `zen.yandex.ru` 794/721, но `passport.yandex.ru`
   1753/973, `yastatic.net` 1414/788, `sso.dzen.ru` 1021/278 (kit/direct).
@@ -105,7 +107,7 @@ Running, ключ 64. Повторялось окно Windows «Открыть �
 1. Тестовый ПК (офлайн): обновить до 3.10.80, заменить `configs\client4`
    на `client4.zip` (392) — см. блок действий; проверить nskgortrans/карту,
    VK Video, Telegram WARP; деинсталлятор (отказ/профиль «Нет»/«Да»).
-2. Владелец: live 405 (эксперимент YouTube). Проверено 3.12: Telegram tcpdump на VPS —
+2. Владелец: live 408 (эксперимент YouTube через VPS). Проверено 3.12: Telegram tcpdump на VPS —
    `10.8.2.1 → 149.154.167.99:443` через wg0; nskgortrans DIRECT
    (`195.211.5.129`), VK (`87.240.132.78`, `userapi.com`) DIRECT;
    `play.google.com` через кит 200 за 0,91 с (напрямую таймаут);
