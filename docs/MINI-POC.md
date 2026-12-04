@@ -1,7 +1,7 @@
 # Киберкит Мини — PoC и рамки продукта
 
 Дата: 05.12.2026. Ветка: `feat/kiberkit-mini`, worktree
-`C:\Temp\!OpenCode-Киберпортал-mini`. Старый продукт «Киберкит» 3.10.86
+`C:\Temp\!OpenCode-Kiberkit-Mini`. Старый продукт «Киберкит» 3.10.86
 остаётся в `main` и поддерживается отдельно.
 
 ## 1. Цель
@@ -121,3 +121,24 @@ mihomo. В режиме system proxy без TUN не нужны GUI Киберп
 - `feat/kiberkit-mini` — только «Мини».
 - Секреты, профили и `configs\` в git не попадают.
 - Перед изменениями старого продукта — отдельная ветка/сессия.
+
+## 10. PoC-данные в папке
+
+`poc\` перенесён из временной папки и в git не попадает (содержит ключи):
+
+```
+poc\bin\mihomo-windows-amd64-compatible.exe
+poc\data\config.yaml          client5, 7891 / DNS 1054 / API 9091
+poc\data-live\config.yaml     live владельца, 7892 / 1055 / 9092
+poc\data-noprofile\config.yaml noprofile, 7893 / 1056 / 9093
+poc\mihomo.out.log
+```
+
+Запуск вручную:
+
+```
+poc\bin\mihomo-windows-amd64-compatible.exe -f poc\data\config.yaml -d poc\data
+```
+
+Перед стартом проверить, что 7891/1054/9091 свободны. После теста процесс
+остановить; system proxy не трогать.

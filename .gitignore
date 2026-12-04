@@ -75,3 +75,6 @@ portal_wg/*.jpg
 # per-client hand-out folders (private keys)
 kiberkit-client-distr/
 report-*.json
+
+# Mini PoC binaries/configs (contain client keys)
+poc/
