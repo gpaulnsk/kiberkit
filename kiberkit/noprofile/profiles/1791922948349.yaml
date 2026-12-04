@@ -288,6 +288,8 @@ rules:
 - DOMAIN-SUFFIX,models.dev,WARP
 - DOMAIN-SUFFIX,play.google.com,WARP
 - DOMAIN-SUFFIX,hdd.by,DIRECT
+- DOMAIN-SUFFIX,youtube.com,WARP
+- DOMAIN-SUFFIX,youtubei.googleapis.com,WARP
 - DOMAIN-SUFFIX,nskgortrans.ru,DIRECT
 - DOMAIN-SUFFIX,vkvideo.ru,DIRECT
 - DOMAIN-SUFFIX,vkvideo.com,DIRECT

@@ -1,15 +1,15 @@
 # HANDOFF — КИБЕРПОРТАЛ // X (кит)
 
 Дата: 3.12.2026. Проект: `C:\Temp\!OpenCode-Киберпортал` (git `main`, hub
-`kiberportal/main`). Кит: **3.10.80**, сайт `https://kiberkit.duckdns.org`.
-Журнал — `PROGRESS.md` (этапы 3.10.69–3.10.80); сборка — `docs\BUILDS.md`;
+`kiberportal/main`). Кит: **3.10.81**, сайт `https://kiberkit.duckdns.org`.
+Журнал — `PROGRESS.md` (этапы 3.10.69–3.10.81); сборка — `docs\BUILDS.md`;
 клиентская инструкция — `docs\CLIENT-GUIDE-RU.md`; Telegram — `docs\TG-PROXY.md`.
 
 ## 1. Что работает
 
 | Компонент | Состояние |
 |---|---|
-| Кит | 3.10.80; base 392, клиенты 392, live 408 (392 + 11 Telegram + 5 YouTube live); архив 3.10.79/78/77 |
+| Кит | 3.10.81; base 394, клиенты 394, live 408 (YouTube VPS override); архив 3.10.80/79/78 |
 | Запуск | `Start.cmd` → `bin\Start-All.ps1`; автозапуск по галочке; UAC только при ремонте службы; трей (`silentLaunch`) |
 | Обновление | `update.bat` (UAC): сайт → sha256 → бэкап → замена (configs сохраняются) → Start.cmd |
 | Служба | `KiberportalXHelperService`, env `HELPER_AUTH_KEY/SERVICE_NAME/PIPE_NAME` |
@@ -30,7 +30,7 @@
 по журналу ожидается **3.10.73 / 377**, подтвердить при включении.
 Служба Running, ядро v1, 7890, трей, UAC при загрузке нет.
 
-Цель: **3.10.80 + `client4.zip` 392**; затем nskgortrans/карта и VK Video
+Цель: **3.10.81 + `client4.zip` 394**; затем nskgortrans/карта и VK Video
 напрямую, Telegram клиента — WARP, `.cmd` в ките.
 
 Песочница 3.12 (проверено): kit 3.10.77 + `client4.zip` (252 594 B,
@@ -55,8 +55,8 @@ Running, ключ 64. Повторялось окно Windows «Открыть �
 
 ## 3. Правила (3.12)
 
-- base 392; клиентские профили 392; live владельца 408 (392 + 11 Telegram IP
-  + 5 live-правил YouTube).
+- base 394; клиентские профили 394; live владельца 408 (YouTube VPS override;
+  база live 392 + 11 Telegram + 5 YouTube VPS).
   Прежние «425» — подсчёт всех строк-списков YAML (прокси/группы), не правил.
 - `play.google.com` → `ChatGPT-Швеция` (VPS): напрямую TLS рвётся/таймаут,
   с VPS 200 за 0,17 с; остальные Google-хосты остаются DIRECT.
@@ -77,14 +77,13 @@ Running, ключ 64. Повторялось окно Windows «Открыть �
   → DIRECT (ядро 185.73.x), WARP не участвует. Первый ответ `www.ozon.ru`
   ~2,9 с, повторно 0,22 с (kit) / 0,24 с (direct) — anti-bot Озона, не кит.
   VPS: 2,27 с, но `api` 000, `ws` 403 — маршрут на VPS не меняли.
-- YouTube (04.12): `youtube.com`/`youtubei` шли через VPS, а `googlevideo.com`,
-  `ytimg.com` и `RULE-SET,youtube` — через WARP. Сначала live выровняли на WARP
-  (`youtube.com`, `youtubei` → WARP): 15–20 мин нормально, потом снова просадки.
-  WARP — MASQUE/UDP к `162.159.198.2` (6 портов), похоже на троттлинг UDP.
-  Затем live переведён на VPS целиком: `youtube.com`, `youtubei`, `googlevideo`,
-  `ytimg`, `ggpht`, `youtube-nocookie` (live 408). VPS ~23 МБ/с, но прямой
-  `googlevideo`-URL с VPS отдаёт 403 — проверяем воспроизведение в браузере.
-  Если видео не пойдёт — вернуть WARP; если пойдёт — перенести в base/3.10.81.
+- YouTube (04.12): раньше страница/API шли через VPS, видео — WARP; выравнивание
+  на WARP дало 15–20 мин нормы, затем снова просадки (WARP — MASQUE/UDP к
+  `162.159.198.2`, 6 портов; похоже на троттлинг UDP).
+- **Владелец:** весь YouTube через VPS — `youtube.com`, `youtubei`,
+  `googlevideo`, `ytimg`, `ggpht`, `youtube-nocookie`; live 408, стабильно
+  (проверено пользователем). **Клиенты 3.10.81:** base 394, `youtube.com` и
+  `youtubei.googleapis.com` → WARP, видео уже WARP — весь YouTube на одном IP.
 - client5 (3.12, кит 3.10.78): отчёт по статье `dzen.ru/a/...` — target 500/502 мс,
   `www.dzen.ru` 800/729, `zen.yandex.ru` 794/721, но `passport.yandex.ru`
   1753/973, `yastatic.net` 1414/788, `sso.dzen.ru` 1021/278 (kit/direct).
@@ -104,8 +103,8 @@ Running, ключ 64. Повторялось окно Windows «Открыть �
 
 ## 5. Ближайшие шаги
 
-1. Тестовый ПК (офлайн): обновить до 3.10.80, заменить `configs\client4`
-   на `client4.zip` (392) — см. блок действий; проверить nskgortrans/карту,
+1. Тестовый ПК (офлайн): обновить до 3.10.81, заменить `configs\client4`
+   на `client4.zip` (394) — см. блок действий; проверить nskgortrans/карту,
    VK Video, Telegram WARP; деинсталлятор (отказ/профиль «Нет»/«Да»).
 2. Владелец: live 408 (эксперимент YouTube через VPS). Проверено 3.12: Telegram tcpdump на VPS —
    `10.8.2.1 → 149.154.167.99:443` через wg0; nskgortrans DIRECT

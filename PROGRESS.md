@@ -489,6 +489,18 @@ python tools\test_xray_client.py
   чинить `noprofile`; если нет — разбирать автоотчёт с `core_running`
   и логами приложения.
 
+## Этап 3.10.81 (5.12) — YouTube: владелец VPS, клиенты WARP
+
+- Владелец: весь YouTube через VPS (`youtube.com`, `youtubei`, `googlevideo`,
+  `ytimg`, `ggpht`, `youtube-nocookie`), live 408. Проверено пользователем:
+  стабильно, без просадок; страница 200 за 0,88–0,91 с.
+- Клиенты: base 394, `youtube.com` и `youtubei.googleapis.com` → WARP;
+  `googlevideo`, `ytimg` уже WARP — весь YouTube на одном IP, без VPS.
+- До этого WARP-вариант у владельца дал 15–20 мин нормы и снова просадки;
+  WARP — MASQUE/UDP к `162.159.198.2` (6 портов), вероятен троттлинг UDP.
+- Kit 3.10.81, sha `D95EB5D4…4089`, сайт; архив 3.10.80/79/78;
+  `verify_kit`/`verify_binaries` PASS.
+
 ## Этап 3.10.80 (4.12) — hdd.by DIRECT, окно VBS, предупреждение без профиля
 
 - `hdd.by` явного правила не имел: через кит 2,6 с (WARP), напрямую 1,19 с,

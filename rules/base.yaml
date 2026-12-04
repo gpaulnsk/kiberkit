@@ -6,6 +6,8 @@ rules:
   - DOMAIN-SUFFIX,models.dev,ChatGPT-Швеция
   - DOMAIN-SUFFIX,play.google.com,ChatGPT-Швеция
   - DOMAIN-SUFFIX,hdd.by,DIRECT
+  - DOMAIN-SUFFIX,youtube.com,WARP
+  - DOMAIN-SUFFIX,youtubei.googleapis.com,WARP
   - DOMAIN-SUFFIX,nskgortrans.ru,DIRECT
   - DOMAIN-SUFFIX,vkvideo.ru,DIRECT
   - DOMAIN-SUFFIX,vkvideo.com,DIRECT
