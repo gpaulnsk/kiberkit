@@ -42,7 +42,7 @@ function Start-MiniByProfile($profileObj, [switch]$SkipProxy, [switch]$SkipLease
     if (-not $SkipLease) {
         $allowShared = Join-Path $root 'allow-shared.txt'
         if (-not (Test-Path $allowShared) -and $profileObj.Token -and (Test-Path $profileObj.Token)) {
-            $lr = Invoke-MiniLease
+            $lr = Invoke-MiniLease -Client $profileObj.Name
             if ($lr.Code -eq 2) {
                 $who = ($lr.Output -replace '^IN_USE:', '').Trim()
                 throw ((T 'mini_lease_inuse' 'Profile is already in use: {0}') -f $who)
@@ -50,7 +50,21 @@ function Start-MiniByProfile($profileObj, [switch]$SkipProxy, [switch]$SkipLease
             if ($lr.Code -eq 3) { throw (T 'mini_lease_revoked' 'Profile is revoked or unknown') }
         }
     }
-    $core = Start-MiniCore -Profile $profileObj -settings $settings
+    $activeFile = Join-Path $root 'data\active-client.txt'
+    if (-not $SkipLease) {
+        $dataDir = Join-Path $root 'data'
+        if (-not (Test-Path $dataDir)) { New-Item -ItemType Directory -Path $dataDir -Force | Out-Null }
+        Set-Content -Path $activeFile -Value $profileObj.Name -Encoding ASCII
+    }
+    try {
+        $core = Start-MiniCore -Profile $profileObj -settings $settings
+    } catch {
+        if (-not $SkipLease) {
+            Invoke-MiniLease -Release -Client $profileObj.Name | Out-Null
+            Remove-Item $activeFile -Force -ErrorAction SilentlyContinue
+        }
+        throw
+    }
     if (-not $SkipProxy -and $settings.systemProxy) { Set-MiniSystemProxy $settings.proxyPort }
     Write-MiniLog ('started profile=' + $profileObj.Name + ' pid=' + $core.Pid + ' port=' + $settings.proxyPort)
     return $core
@@ -59,8 +73,16 @@ function Start-MiniByProfile($profileObj, [switch]$SkipProxy, [switch]$SkipLease
 function Stop-MiniAll {
     $proxyChanged = Reset-MiniSystemProxy $settings.proxyPort
     $stopped = Stop-MiniCore
-    Invoke-MiniLease -Release | Out-Null
-    Write-MiniLog ('stop: core=' + $stopped + ' proxy=' + $proxyChanged)
+    $activeFile = Join-Path $root 'data\active-client.txt'
+    $client = ''
+    if (Test-Path $activeFile) {
+        $client = (Get-Content $activeFile -TotalCount 1 -ErrorAction SilentlyContinue)
+        if ($client) { $client = ([string]$client).Trim() }
+    }
+    if (-not $client) { $client = [string]$settings.profile }
+    Invoke-MiniLease -Release -Client $client | Out-Null
+    Remove-Item $activeFile -Force -ErrorAction SilentlyContinue
+    Write-MiniLog ('stop: core=' + $stopped + ' proxy=' + $proxyChanged + ' client=' + $client)
     return $stopped
 }
 

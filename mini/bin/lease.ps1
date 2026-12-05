@@ -4,15 +4,20 @@
 # 3 = revoked/unknown token. -Release frees the lease (same machine only).
 # Override: create bin\allow-shared.txt (owner only).
 
-param([switch]$Quiet, [switch]$Release)
+param([switch]$Quiet, [switch]$Release, [string]$Client = '')
 
 $ErrorActionPreference = 'Continue'
 $bin = $PSScriptRoot
 $root = Split-Path -Parent $bin
 if ((Split-Path $bin -Leaf) -ne 'bin') { $root = $bin; $bin = Join-Path $root 'bin' }
 
-$cfg = @(Get-ChildItem (Join-Path $root 'configs') -Directory -ErrorAction SilentlyContinue |
-    Where-Object { Test-Path (Join-Path $_.FullName 'profiles') })
+if ($Client) {
+    $cfg = @(Get-ChildItem (Join-Path $root 'configs') -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -eq $Client -and (Test-Path (Join-Path $_.FullName 'profiles')) })
+} else {
+    $cfg = @(Get-ChildItem (Join-Path $root 'configs') -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path (Join-Path $_.FullName 'profiles') })
+}
 if ($cfg.Count -ne 1) { exit 0 }
 $client = $cfg[0].Name
 

@@ -428,12 +428,13 @@ function Test-MiniAutostart {
     return [bool]$v
 }
 
-function Invoke-MiniLease([switch]$Release) {
+function Invoke-MiniLease([switch]$Release, [string]$Client = '') {
     $root = Get-MiniRoot
     $scriptPath = Join-Path $root 'bin\lease.ps1'
     if (-not (Test-Path $scriptPath)) { return [pscustomobject]@{ Code = 0; Output = '' } }
     $pargs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $scriptPath, '-Quiet')
     if ($Release) { $pargs += '-Release' }
+    if ($Client) { $pargs += @('-Client', $Client) }
     $out = (& powershell.exe @pargs 2>&1 | Out-String).Trim()
     $code = $LASTEXITCODE
     if ($code -ne 0) { Write-MiniLog ('lease exit ' + $code + ': ' + $out) }

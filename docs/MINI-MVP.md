@@ -51,6 +51,8 @@ live-кит на 7890 не останавливался.
 | Сборка дистрибутива | `kiberkit-mini-0.1.2.zip`: 22 482 133 байта, 25 файлов, ядро и GPL внутри; SelfTest из распакованного zip → PASS |
 | Самообновление кита (mock 127.0.0.1:8098) | 0.1.0 → 0.1.1, sha256 ок, `configs\` и `data\` сохранены, бэкап 24 файла, ядро не тронуто |
 | Самообновление на проде | 0.1.1 → 0.1.2 через `https://kiberkit.duckdns.org/mini`, `bin` заменён без `bin\bin`, хэши совпали, configs/data сохранены, бэкап 0.1.1 |
+| Реальный WG-профиль `client4` | WG/MASQUE: `warp=on`, opencode 200, YouTube 200, Ozon 307, Dzen 302, Play 302, Telegram SOCKS5 200; lease `PAULPC` → release |
+| Lease с несколькими профилями | найден и исправлен баг: старый `lease.ps1` требовал одну папку `configs`; теперь `-Client` + `data\active-client.txt` |
 | Сайт | `/mini/` 200, `latest-mini.json` 0.1.2, zip 200, скачанный sha256 совпал, старый сайт `/latest.json` 3.10.86 = 200 |
 | `-Start -NoProxy` | системный прокси остался `7890`, бэкап не создан |
 | Уборка | 7891/1054/9091 свободны, процессов mihomo нет, system proxy = 7890 |
@@ -97,9 +99,10 @@ live-кит на 7890 не останавливался.
 
 ## Следующие шаги
 
-1. Прогон на реальном клиентском профиле (client5) с получением token.
-   Тестовый `client99` уже проверен: lease/report/profile update — см.
-   `docs\MINI-TEST-TOKEN.md`.
+1. Реальный профиль проверен на `client4` (просроченный lease), см.
+   `docs\MINI-REAL-TEST.md`; тестовый `client99` — API/lease/report —
+   `docs\MINI-TEST-TOKEN.md`. Для постоянного теста выделить отдельный
+   WG-слот.
 2. Подпись exe (сертификат), проверка SmartScreen.
 3. TUN — отдельный этап, только если понадобится.
 4. Сравнение live-профиля владельца на отдельном порту.
