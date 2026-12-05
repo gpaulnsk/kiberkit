@@ -4,9 +4,10 @@
 без службы, без helper-процесса, без UAC. Работает в режиме системного
 прокси (`127.0.0.1:7890`), TUN не используется.
 
-Версия: `0.1.0` (MVP). Ядро: mihomo **v1.19.34**
+Версия: `0.1.2` (MVP). Ядро: mihomo **v1.19.34**
 (`windows-amd64-compatible`, zip sha256
 `CD6738D4648CC1A5F48049A1343B697AB510889D648F045C5C780FC1AB443A79`).
+Сайт: <https://kiberkit.duckdns.org/mini/>.
 
 ## Состав
 
@@ -111,14 +112,16 @@ reset ничего не делает. Без сохранённого бэкап
 ## Обновление кита
 
 `Update-Kit.cmd` (или `bin\update-kit.ps1 -Check`) читает
-`latest-mini.json` с сервера: версия, url, sha256, size, core_sha256.
+`latest-mini.json` с сайта `https://kiberkit.duckdns.org/mini`:
+версия, url, sha256, size, core_sha256.
 Скачивает zip, проверяет sha256 (и ядро), делает бэкап в
 `backups\kit-<версия>-<время>`, останавливает ядро и заменяет программу,
 сохраняя `configs\`, `data\`, `logs\`, `backups\`, `settings.json`.
 После обновления перезапустить `Start-Mini.cmd`.
 
 Сборка релиза: `tools\make_mini_zip.ps1` → `artifacts\mini\...zip`
-и `latest-mini.json`. Публикация на сайт — отдельный шаг.
+и `latest-mini.json`. Публикация: `tools\publish_mini_site.ps1` →
+<https://kiberkit.duckdns.org/mini/>.
 
 ## Безопасность
 

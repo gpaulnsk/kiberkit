@@ -2,7 +2,7 @@
 # Keeps configs, data, logs, backups and settings. Stops core first.
 
 param(
-    [string]$Server = 'https://kiberkit.duckdns.org',
+    [string]$Server = 'https://kiberkit.duckdns.org/mini',
     [switch]$Check,
     [switch]$Force,
     [switch]$DryRun
@@ -19,6 +19,11 @@ function Fail([string]$m) {
     Write-Host 'UPDATE_RESULT=FAILED'
     Write-Host ('error=' + $m)
     exit 1
+}
+
+function Merge-Dir([string]$src, [string]$dst) {
+    if (-not (Test-Path $dst)) { New-Item -ItemType Directory -Path $dst -Force | Out-Null }
+    Copy-Item (Join-Path $src '*') $dst -Recurse -Force
 }
 
 $local = (Get-Content (Join-Path $root 'VERSION') -TotalCount 1).Trim()
@@ -113,14 +118,31 @@ try {
     try {
         Get-ChildItem $newRoot -Force | ForEach-Object {
             if (@('configs', 'data', 'logs', 'backups', 'settings.json') -contains $_.Name) { return }
-            Copy-Item $_.FullName (Join-Path $root $_.Name) -Recurse -Force
+            $dst = Join-Path $root $_.Name
+            if ($_.PSIsContainer) {
+                Merge-Dir $_.FullName $dst
+            } else {
+                Copy-Item $_.FullName $dst -Force
+            }
+        }
+        foreach ($rel in @('KiberkitMini.ps1', 'VERSION', 'bin\mini-lib.ps1', 'bin\update-kit.ps1')) {
+            $a = Join-Path $newRoot $rel
+            $b = Join-Path $root $rel
+            if ((Test-Path $a) -and (Test-Path $b)) {
+                if ((Get-FileHash $a -Algorithm SHA256).Hash -ne (Get-FileHash $b -Algorithm SHA256).Hash) {
+                    throw ('copy verification failed: ' + $rel)
+                }
+            }
         }
         Write-MiniLog ('kit updated: ' + $local + ' -> ' + $remote)
         'UPDATE_RESULT=UPDATED'
         'version=' + $remote
         'backup=' + $backup
     } catch {
-        Copy-Item (Join-Path $backup '*') $root -Recurse -Force -ErrorAction SilentlyContinue
+        Get-ChildItem $backup -Force | ForEach-Object {
+            $dst = Join-Path $root $_.Name
+            if ($_.PSIsContainer) { Merge-Dir $_.FullName $dst } else { Copy-Item $_.FullName $dst -Force }
+        }
         throw ('replace failed: ' + $_.Exception.Message)
     }
 } catch {

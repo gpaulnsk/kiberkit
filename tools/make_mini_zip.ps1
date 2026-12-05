@@ -5,7 +5,7 @@ param(
     [string]$Source = '',
     [string]$OutDir = '',
     [string]$Version = '',
-    [string]$BaseUrl = 'https://kiberkit.duckdns.org/latest/',
+    [string]$BaseUrl = 'https://kiberkit.duckdns.org/mini/latest/',
     [switch]$NoCore,
     [switch]$KeepStage
 )
@@ -31,7 +31,7 @@ function Copy-Rel([string]$rel) {
     }
 }
 
-foreach ($f in @('KiberkitMini.ps1', 'README.md', 'VERSION')) {
+foreach ($f in @('KiberkitMini.ps1', 'README.md', 'CLIENT-GUIDE-RU.md', 'VERSION')) {
     Copy-Rel $f
 }
 foreach ($f in Get-ChildItem $Source -Filter *.cmd -File -ErrorAction SilentlyContinue) {
@@ -82,6 +82,7 @@ $manifest = [ordered]@{
     url = $url
     sha256 = $zipHash
     size = $zipSize
+    published_at = (Get-Date).ToUniversalTime().ToString('o')
     core_version = 'v1.19.34'
     core_sha256 = $coreSha
 }

@@ -81,6 +81,7 @@ poc/
 
 # Kiberkit Mini build artifacts
 artifacts/mini/
+artifacts/mini-site/
 
 # Kiberkit Mini runtime (client keys, core binary, logs)
 mini/configs/
