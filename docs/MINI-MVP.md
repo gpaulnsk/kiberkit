@@ -23,7 +23,7 @@
 | Обновление профиля | `GET /api/profile` по `X-Kit-Token`, sha256 из `latest.json`, бэкап и замена |
 | Самообновление кита | `bin\update-kit.ps1`: `latest-mini.json`, sha256 zip/ядра, бэкап, замена с сохранением `configs\`, `data\`, `logs\`, `backups\`, `settings.json` |
 | Удаление | `Uninstall.cmd` + `bin\uninstall.ps1`: стоп трея/ядра, возврат прокси, снятие автозапуска; `configs\` сохраняются, `-Full` удаляет всё |
-| Сайт и обновления | <https://kiberkit.duckdns.org/mini/>: Caddy `/mini/`, `latest-mini.json`, zip, guide, SHA256SUMS, архив версий |
+| Сайт и обновления | <https://kiberkit.duckdns.org/mini/>: Caddy `/mini/`, `latest-mini.json`, zip, guide, архив версий |
 | GPL | `core\LICENSE` (GPL-3.0, 35 149 байт) + `core\SOURCE-OFFER.txt` |
 
 Ядро `core\mihomo.exe` в git не попадает (`.gitignore`), sha256 exe

@@ -8,15 +8,17 @@
 
 | Файл | Назначение |
 |---|---|
-| `/mini/` | лендинг: версия, sha256, скачивание, инструкция, архив |
+| `/mini/` | лендинг: версия, скачивание, инструкция, архив |
 | `/mini/latest-mini.json` | манифест обновления (`version`, `url`, `sha256`, `size`, `core_sha256`, `published_at`) |
 | `/mini/latest/kiberkit-mini-0.1.2.zip` | текущий релиз |
 | `/mini/archive/<v>/` | до 3 предыдущих релизов |
 | `/mini/releases/<v>/` | внутреннее хранилище, до 4 версий |
 | `/mini/guide.md` | инструкция клиента (`mini\CLIENT-GUIDE-RU.md`) |
-| `/mini/SHA256SUMS` | sha256 zip и манифеста |
 | `/mini/health.txt` | проверка доступности |
 | `/mini/logo.png`, `logo-64.png` | логотип |
+
+Хэш архива на странице не показывается: он нужен только апдейтеру и
+лежит в `latest-mini.json` (`sha256`).
 
 Текущий релиз: **0.1.2**, 22 482 133 байт, sha256
 `FF8850B7EBDF74447D1ACFEEFB443A26A3075119D9CC596CCE7EFF063B392311`,
@@ -95,7 +97,7 @@ handle_path /mini/* {
 | `/mini/latest-mini.json` | 0.1.2, sha256 совпал |
 | `/mini/latest/kiberkit-mini-0.1.2.zip` | 200, 22 482 133 байт |
 | Скачанный zip | sha256 `FF8850...2311` совпал с манифестом |
-| `/mini/guide.md`, `SHA256SUMS`, `health.txt` | 200 |
+| `/mini/guide.md`, `health.txt` | 200 |
 | Старый сайт `/`, `/latest.json` | 200, версия 3.10.86 |
 | `Update-Kit -Check` (default) | `CURRENT` (0.1.2) |
 | E2E 0.1.1 → 0.1.2 через прод | `UPDATED`, `bin` заменён без `bin\bin`, хэши совпали, configs/data сохранены, бэкап 0.1.1 |
@@ -106,8 +108,8 @@ handle_path /mini/* {
 - Маршрут: восстановить `/etc/caddy/Caddyfile.bak-mini-20261205-050122`,
   `systemctl reload caddy`, проверить `/` и `/latest.json`.
 - Релиз: вернуть предыдущий zip из `/var/www/mini/releases/<v>/` в
-  `latest/`, обновить `latest-mini.json` и `SHA256SUMS`. Для клиентов
-  версия в манифесте должна быть выше их текущей.
+  `latest/`, обновить `latest-mini.json`. Для клиентов версия в манифесте
+  должна быть выше их текущей.
 
 ## Безопасность
 

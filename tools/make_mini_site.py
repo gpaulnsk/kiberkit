@@ -9,12 +9,11 @@ Inputs:
   mini/CLIENT-GUIDE-RU.md              client guide
   assets/kit-logo*.png                  logo
 
-Output: artifacts/mini-site/index.html, guide.md, health.txt, SHA256SUMS, logos.
+Output: artifacts/mini-site/index.html, guide.md, health.txt, logos.
 """
 
 from __future__ import annotations
 
-import hashlib
 import html
 import json
 import shutil
@@ -89,10 +88,6 @@ a {{ color:#8cc4ff; }}
     <div class="card"><div class="k">Ядро</div><div class="v">mihomo __CORE__</div></div>
     <div class="card"><div class="k">Размер</div><div class="v">__SIZE_MB__ МБ</div></div>
   </div>
-  <div class="meta">
-    <div class="card" style="grid-column:1/-1"><div class="k">SHA256 архива</div>
-      <div class="v"><code>__SHA__</code></div></div>
-  </div>
 
   <div class="note">
     <b>Перед распаковкой снимите блокировку архива:</b> правый клик по скачанному
@@ -136,9 +131,7 @@ a {{ color:#8cc4ff; }}
 
   <h2>Для разработки</h2>
   <ul>
-    <li><a href="latest-mini.json">latest-mini.json</a> — манифест обновления
-        (версия, url, sha256, size, core_sha256)</li>
-    <li><a href="SHA256SUMS">SHA256SUMS</a> — контрольные суммы</li>
+    <li><a href="latest-mini.json">latest-mini.json</a> — служебный манифест обновления</li>
     <li><a href="guide.md">guide.md</a> — инструкция клиента</li>
     <li><a href="health.txt">health.txt</a> — проверка доступности</li>
   </ul>
@@ -202,7 +195,6 @@ def main() -> int:
         "__SIZE_MB__": str(size_mb),
         "__PUBLISHED__": html.escape(published or "—"),
         "__CORE__": html.escape(core),
-        "__SHA__": html.escape(sha),
         "__ARCHIVE__": items,
     }.items():
         page = page.replace(key, value)
@@ -213,11 +205,6 @@ def main() -> int:
     if guide.is_file():
         shutil.copyfile(guide, SITE / "guide.md")
     (SITE / "health.txt").write_text("ok\n", encoding="utf-8", newline="\n")
-
-    manifest_bytes = (ART / "latest-mini.json").read_bytes()
-    manifest_sha = hashlib.sha256(manifest_bytes).hexdigest().upper()
-    sums = "%s  %s\n%s  latest-mini.json\n" % (sha, file_name, manifest_sha)
-    (SITE / "SHA256SUMS").write_text(sums, encoding="utf-8", newline="\n")
 
     for name in ("kit-logo.png", "kit-logo-64.png"):
         src = ASSETS / name

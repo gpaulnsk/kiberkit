@@ -1,6 +1,6 @@
 # publish_mini_site.ps1 - publish Kiberkit Mini site to kiberkit.duckdns.org/mini
 # Public layout:
-#   /var/www/mini/index.html, latest-mini.json, guide.md, SHA256SUMS, health.txt
+#   /var/www/mini/index.html, latest-mini.json, guide.md, health.txt
 #   /var/www/mini/latest/kiberkit-mini-<v>.zip
 #   /var/www/mini/archive/<v>/...
 #   /var/www/mini/releases/<v>/...
@@ -58,11 +58,10 @@ Copy-Item $zip (Join-Path $stage 'latest') -Force
 Copy-Item $zip (Join-Path $stage ('releases\' + $ver)) -Force
 Copy-Item $manifestPath (Join-Path $stage 'latest-mini.json') -Force
 Copy-Item $manifestPath (Join-Path $stage ('releases\' + $ver + '\latest-mini.json')) -Force
-foreach ($f in @('index.html', 'guide.md', 'health.txt', 'SHA256SUMS', 'logo.png', 'logo-64.png')) {
+foreach ($f in @('index.html', 'guide.md', 'health.txt', 'logo.png', 'logo-64.png')) {
     $p = Join-Path $site $f
     if (Test-Path $p) { Copy-Item $p $stage -Force }
 }
-Copy-Item (Join-Path $site 'SHA256SUMS') (Join-Path $stage 'latest\SHA256SUMS') -Force
 
 $layout = @'
 #!/bin/sh
@@ -89,14 +88,13 @@ $layoutPath = Join-Path $stage 'layout.sh'
 [IO.File]::WriteAllText($layoutPath, ($layout -replace "`r`n", "`n"), (New-Object Text.UTF8Encoding($false)))
 
 Write-Host ('uploading {0} to {1}{2}' -f $ver, $Domain, $sitePath)
-& ssh -T "root@$Vps" "mkdir -p $RemoteDir/latest $RemoteDir/releases/$ver" | Out-Null
+& ssh -T "root@$Vps" "mkdir -p $RemoteDir/latest $RemoteDir/releases/$ver; rm -f $RemoteDir/SHA256SUMS $RemoteDir/latest/SHA256SUMS" | Out-Null
 & scp -q (Join-Path $stage 'latest-mini.json') "root@${Vps}:$RemoteDir/latest-mini.json" | Out-Null
-foreach ($f in @('index.html', 'guide.md', 'health.txt', 'SHA256SUMS', 'logo.png', 'logo-64.png')) {
+foreach ($f in @('index.html', 'guide.md', 'health.txt', 'logo.png', 'logo-64.png')) {
     $p = Join-Path $stage $f
     if (Test-Path $p) { & scp -q $p "root@${Vps}:$RemoteDir/$f" | Out-Null }
 }
 & scp -q $zip "root@${Vps}:$RemoteDir/latest/$file" | Out-Null
-& scp -q (Join-Path $stage 'latest\SHA256SUMS') "root@${Vps}:$RemoteDir/latest/SHA256SUMS" | Out-Null
 & scp -q $zip "root@${Vps}:$RemoteDir/releases/$ver/$file" | Out-Null
 & scp -q $manifestPath "root@${Vps}:$RemoteDir/releases/$ver/latest-mini.json" | Out-Null
 & scp -q $layoutPath "root@${Vps}:/tmp/mini_layout.sh" | Out-Null
