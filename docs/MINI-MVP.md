@@ -54,6 +54,7 @@ live-кит на 7890 не останавливался.
 | Реальный WG-профиль `client4` | WG/MASQUE: `warp=on`, opencode 200, YouTube 200, Ozon 307, Dzen 302, Play 302, Telegram SOCKS5 200; lease `PAULPC` → release |
 | Lease с несколькими профилями | найден и исправлен баг: старый `lease.ps1` требовал одну папку `configs`; теперь `-Client` + `data\active-client.txt` |
 | Выделенный WG-слот `client99` | `10.8.2.99`, pub `5RTSl…504=`, handshake 5 с, transfer ~23/194 КиБ, маршруты 200/302/307, lease/release |
+| Windows Sandbox 0.1.2 | 31 PASS / 2 FAIL; установка, старт, маршруты, трей, автозапуск, update, uninstall PASS; FAIL — встроенный прокси Sandbox 7890 и прямой `/health.txt` |
 | Сайт | `/mini/` 200, `latest-mini.json` 0.1.2, zip 200, скачанный sha256 совпал, старый сайт `/latest.json` 3.10.86 = 200 |
 | `-Start -NoProxy` | системный прокси остался `7890`, бэкап не создан |
 | Уборка | 7891/1054/9091 свободны, процессов mihomo нет, system proxy = 7890 |
