@@ -79,6 +79,9 @@ report-*.json
 # Mini PoC binaries/configs (contain client keys)
 poc/
 
+# Kiberkit Mini build artifacts
+artifacts/mini/
+
 # Kiberkit Mini runtime (client keys, core binary, logs)
 mini/configs/
 mini/data/

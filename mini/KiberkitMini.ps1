@@ -117,7 +117,7 @@ if ($Start) {
             'pid=' + $st.Pid
             exit 0
         }
-        $core = Start-MiniByProfile $p
+        $core = Start-MiniByProfile $p -SkipProxy:$NoProxy
         'status=running'
         'pid=' + $core.Pid
         'api_version=' + $core.Version
@@ -284,6 +284,13 @@ $siteItem.Add_Click({
     if (Test-Path $cmd) { Start-Process -FilePath $cmd -WorkingDirectory $root }
 })
 [void]$menu.Items.Add($siteItem)
+
+$kitUpdItem = New-Object System.Windows.Forms.ToolStripMenuItem -ArgumentList (T 'mini_update_kit' 'Update kit')
+$kitUpdItem.Add_Click({
+    $cmd = Join-Path $root 'Update-Kit.cmd'
+    if (Test-Path $cmd) { Start-Process -FilePath $cmd -WorkingDirectory $root }
+})
+[void]$menu.Items.Add($kitUpdItem)
 
 $updItem = New-Object System.Windows.Forms.ToolStripMenuItem -ArgumentList (T 'mini_update' 'Update profile')
 $updItem.Add_Click({

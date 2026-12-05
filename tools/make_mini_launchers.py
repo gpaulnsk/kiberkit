@@ -60,6 +60,24 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\msg.ps1" -Key 
 pause
 '''
 
+uninstall_cmd = r'''@echo off
+setlocal
+cd /d "%TEMP%"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\uninstall.ps1" %*
+echo.
+pause
+endlocal
+'''
+
+update_kit_cmd = r'''@echo off
+setlocal
+cd /d "%~dp0"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\update-kit.ps1" %*
+echo.
+pause
+endlocal
+'''
+
 launch_vbs = r'''Set fso = CreateObject("Scripting.FileSystemObject")
 Set sh = CreateObject("WScript.Shell")
 root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName))
@@ -94,6 +112,7 @@ ru_extra = {
     'mini_logs': 'Логи',
     'mini_checksite': 'Check-Site',
     'mini_update': 'Обновить профиль',
+    'mini_update_kit': 'Обновить кит',
     'mini_exit': 'Выход',
     'mini_no_profile': 'Не найден профиль в configs',
     'mini_crash': 'Ядро неожиданно остановилось',
@@ -108,6 +127,8 @@ write(os.path.join(MINI, 'Stop-Mini.cmd'), stop_cmd, crlf=True)
 write(os.path.join(MINI, 'Install-Autostart.cmd'), install_cmd, crlf=True)
 write(os.path.join(MINI, 'Remove-Autostart.cmd'), remove_cmd, crlf=True)
 write(os.path.join(MINI, 'Check-Site.cmd'), check_cmd, crlf=True)
+write(os.path.join(MINI, 'Uninstall.cmd'), uninstall_cmd, crlf=True)
+write(os.path.join(MINI, 'Update-Kit.cmd'), update_kit_cmd, crlf=True)
 write(os.path.join(MINI, 'bin', 'LaunchMini.vbs'), launch_vbs, crlf=True)
 write(os.path.join(MINI, 'VERSION'), '0.1.0\n')
 write(os.path.join(MINI, 'core', 'SOURCE-OFFER.txt'), source_offer)

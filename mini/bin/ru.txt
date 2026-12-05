@@ -178,6 +178,7 @@ mini_autostart=Автозапуск
 mini_logs=Логи
 mini_checksite=Check-Site
 mini_update=Обновить профиль
+mini_update_kit=Обновить кит
 mini_exit=Выход
 mini_no_profile=Не найден профиль в configs
 mini_crash=Ядро неожиданно остановилось
