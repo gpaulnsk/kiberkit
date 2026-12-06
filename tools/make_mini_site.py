@@ -50,6 +50,8 @@ h1 {{ font-size:34px; margin:0; letter-spacing:-.5px; }}
         color:#fff; text-decoration:none; padding:16px 28px; border-radius:14px;
         font-size:19px; font-weight:600; box-shadow:0 10px 30px #2f7cf644; }}
 .btn:hover {{ filter:brightness(1.08); }}
+.actions {{ display:flex; gap:12px; flex-wrap:wrap; margin:22px 0 8px; }}
+.btn.alt {{ background:linear-gradient(135deg,#1f8f78,#2f7cf6); box-shadow:0 10px 30px #1f8f7844; }}
 .meta {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px;
          margin:22px 0 8px; }}
 .card {{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }}
@@ -80,7 +82,10 @@ a {{ color:#8cc4ff; }}
     rule-providers, трей и Check-Site — в одном комплекте.
   </div>
 
-  <a class="btn" href="latest/__FILE__">Скачать Киберкит Мини (.zip, __SIZE_MB__ МБ)</a>
+  <div class="actions">
+    <a class="btn" href="latest/__FILE__">Скачать Киберкит Мини (.zip, __SIZE_MB__ МБ)</a>
+    <a class="btn alt" href="migrate/__MIGRATE_FILE__">Скачать переход с Киберкита (.zip, __MIGRATE_MB__ МБ)</a>
+  </div>
 
   <div class="meta">
     <div class="card"><div class="k">Версия</div><div class="v">__VERSION__</div></div>
@@ -187,6 +192,9 @@ def main() -> int:
     published = str(manifest.get("published_at", ""))[:10]
     core = str(manifest.get("core_version", "")).replace("v", "")
     versions = read_archive_versions(version)
+    migrate_file = "kiberkit-mini-migrate-%s.zip" % version
+    migrate_path = ART / "migrate" / migrate_file
+    migrate_mb = round(migrate_path.stat().st_size / 1048576, 1) if migrate_path.is_file() else 0
 
     if versions:
         items = "\n".join(
@@ -203,6 +211,8 @@ def main() -> int:
         "__SIZE_MB__": str(size_mb),
         "__PUBLISHED__": html.escape(published or "—"),
         "__CORE__": html.escape(core),
+        "__MIGRATE_FILE__": html.escape(migrate_file),
+        "__MIGRATE_MB__": str(migrate_mb) if migrate_mb else "?",
         "__ARCHIVE__": items,
     }.items():
         page = page.replace(key, value)
