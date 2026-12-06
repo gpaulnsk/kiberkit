@@ -403,6 +403,23 @@ function Reset-MiniSystemProxy([int]$Port) {
     return $changed
 }
 
+function Restore-MiniSystemProxyDown([int]$Port) {
+    # If Mini's proxy is still configured but nothing listens on the port,
+    # restore the saved original state. If the backup is gone, at least
+    # disable the dead proxy so the client keeps direct internet.
+    $key = $script:InternetSettingsKey
+    if (-not (Test-MiniPortFree $Port)) { return $false }
+    $cur = Get-ItemProperty -Path $key -ErrorAction SilentlyContinue
+    $ours = '127.0.0.1:' + $Port
+    if ([string]$cur.ProxyServer -ne $ours) { return $false }
+    if (Reset-MiniSystemProxy $Port) { return $true }
+    Set-ItemProperty -Path $key -Name ProxyEnable -Value 0 -Type DWord -ErrorAction SilentlyContinue
+    Remove-ItemProperty -Path $key -Name ProxyServer -ErrorAction SilentlyContinue
+    Refresh-MiniInternetSettings
+    Write-MiniLog ('dead system proxy cleared: ' + $ours)
+    return $true
+}
+
 function Get-MiniAutostartValue {
     $root = Get-MiniRoot
     $wscript = Join-Path $env:WINDIR 'System32\wscript.exe'

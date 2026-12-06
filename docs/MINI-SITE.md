@@ -10,7 +10,7 @@
 |---|---|
 | `/mini/` | лендинг: версия, скачивание, инструкция, архив |
 | `/mini/latest-mini.json` | манифест обновления (`version`, `url`, `sha256`, `size`, `core_sha256`, `published_at`) |
-| `/mini/latest/kiberkit-mini-0.1.3.zip` | текущий релиз |
+| `/mini/latest/kiberkit-mini-0.1.4.zip` | текущий релиз |
 | `/mini/archive/<v>/` | до 3 предыдущих релизов |
 | `/mini/releases/<v>/` | внутреннее хранилище, до 4 версий |
 | `/mini/guide.md` | инструкция клиента (`mini\CLIENT-GUIDE-RU.md`) |
@@ -20,9 +20,9 @@
 Хэш архива на странице не показывается: он нужен только апдейтеру и
 лежит в `latest-mini.json` (`sha256`).
 
-Текущий релиз: **0.1.3**, 22 497 479 байт, sha256
-`CE59CF04097DFB056B8E7AFFB475138DE918050B993B6330F80A2F5CDFFA110C`,
-29 файлов (добавлены окно, диагностика и их скрипты).
+Текущий релиз: **0.1.4**, 22 498 037 байт, sha256
+`222B31281125F6A6A0AB6BEAA751817E44A3C591423F2694BA3D51604779EB15`,
+29 файлов (окно, диагностика и их скрипты).
 
 ## Схема
 
@@ -94,13 +94,13 @@ handle_path /mini/* {
 | Проверка | Результат |
 |---|---|
 | `/mini/` | 200, консоль браузера без ошибок |
-| `/mini/latest-mini.json` | 0.1.3, sha256 совпал |
-| `/mini/latest/kiberkit-mini-0.1.3.zip` | 200, 22 497 479 байт |
-| Скачанный zip | sha256 `CE59CF...110C` совпал с манифестом |
+| `/mini/latest-mini.json` | 0.1.4, sha256 совпал |
+| `/mini/latest/kiberkit-mini-0.1.4.zip` | 200, 22 498 037 байт |
+| Скачанный zip | sha256 `222B31...EB15` совпал с манифестом |
 | `/mini/guide.md`, `health.txt` | 200 |
 | Старый сайт `/`, `/latest.json` | 200, версия 3.10.86 |
-| `Update-Kit -Check` (default) | `AVAILABLE` (0.1.3) |
-| E2E 0.1.2 → 0.1.3 через прод | `UPDATED`, окно и бинарники на месте, configs/data сохранены, бэкап 0.1.2 |
+| `Update-Kit -Check` (default) | `AVAILABLE` (0.1.4) |
+| E2E 0.1.3 → 0.1.4 через прод | `UPDATED`, скрипты и окно на месте, configs/data сохранены, бэкап 0.1.3 |
 | Caddy | `validate` + `reload` OK, маршрут `/mini/` |
 
 ## Откат

@@ -1,7 +1,7 @@
 # Киберкит Мини — MVP-обвязка
 
 Дата: 05.12.2026. Ветка: `feat/kiberkit-mini`. Продукт: **Киберкит Мини
-0.1.3** (MVP). Ядро: mihomo v1.19.34 (`windows-amd64-compatible`).
+0.1.4** (MVP). Ядро: mihomo v1.19.34 (`windows-amd64-compatible`).
 Без Киберпортала X, без службы, без UAC, только system proxy.
 Сайт: <https://kiberkit.duckdns.org/mini/>.
 

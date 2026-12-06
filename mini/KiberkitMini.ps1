@@ -39,6 +39,7 @@ function Get-MiniProfileOrThrow {
 }
 
 function Start-MiniByProfile($profileObj, [switch]$SkipProxy, [switch]$SkipLease) {
+    Restore-MiniSystemProxyDown $settings.proxyPort | Out-Null
     if (-not $SkipLease) {
         $allowShared = Join-Path $root 'allow-shared.txt'
         if (-not (Test-Path $allowShared) -and $profileObj.Token -and (Test-Path $profileObj.Token)) {
@@ -73,6 +74,7 @@ function Start-MiniByProfile($profileObj, [switch]$SkipProxy, [switch]$SkipLease
 function Stop-MiniAll {
     $proxyChanged = Reset-MiniSystemProxy $settings.proxyPort
     $stopped = Stop-MiniCore
+    if (-not $proxyChanged) { $proxyChanged = Restore-MiniSystemProxyDown $settings.proxyPort }
     $activeFile = Join-Path $root 'data\active-client.txt'
     $client = ''
     if (Test-Path $activeFile) {
@@ -115,6 +117,7 @@ if ($ProxyOn) {
 
 if ($ProxyOff) {
     $changed = Reset-MiniSystemProxy $settings.proxyPort
+    if (-not $changed) { $changed = Restore-MiniSystemProxyDown $settings.proxyPort }
     'system_proxy_reset=' + $changed
     exit 0
 }
@@ -283,7 +286,9 @@ $proxyItem.Add_Click({
         if ($script:Settings.systemProxy) {
             if ($script:Core) { Set-MiniSystemProxy $script:Settings.proxyPort }
         } else {
-            Reset-MiniSystemProxy $script:Settings.proxyPort | Out-Null
+            if (-not (Reset-MiniSystemProxy $script:Settings.proxyPort)) {
+                Restore-MiniSystemProxyDown $script:Settings.proxyPort | Out-Null
+            }
         }
     } catch {
         Write-MiniLog ('proxy toggle failed: ' + $_.Exception.Message)
@@ -355,7 +360,7 @@ $updItem.Add_Click({
 $exitItem = New-Object System.Windows.Forms.ToolStripMenuItem -ArgumentList (T 'mini_exit' 'Exit')
 $exitItem.Add_Click({
     try {
-        if ($script:Core) { Stop-MiniAll | Out-Null } else { Reset-MiniSystemProxy $script:Settings.proxyPort | Out-Null }
+        if ($script:Core) { Stop-MiniAll | Out-Null } else { Restore-MiniSystemProxyDown $script:Settings.proxyPort | Out-Null }
     } catch { }
     $script:Notify.Visible = $false
     $script:Timer.Stop()
@@ -409,7 +414,7 @@ $script:Timer.Add_Tick({
     if ($script:Core) {
         if (-not (Get-Process -Id $script:Core.Pid -ErrorAction SilentlyContinue)) {
             Write-MiniLog 'core exited unexpectedly'
-            Reset-MiniSystemProxy $script:Settings.proxyPort | Out-Null
+            Restore-MiniSystemProxyDown $script:Settings.proxyPort | Out-Null
             $script:Core = $null
             $script:Notify.ShowBalloonTip(5000, (T 'mini_tip' 'Kiberkit Mini'), (T 'mini_crash' 'Core stopped unexpectedly'), 'Warning')
         }
@@ -444,6 +449,8 @@ $st = Get-MiniCoreStatus $settings
 if ($st.Running) {
     $script:Core = [pscustomobject]@{ Pid = $st.Pid; Version = ''; Secret = ''; Runtime = '' }
     Write-MiniLog ('attached to running core pid=' + $st.Pid)
+} else {
+    Restore-MiniSystemProxyDown $settings.proxyPort | Out-Null
 }
 
 if (-not $NoAutoStart -and $settings.autoStartCore -and -not $script:Core -and $profileObj) {

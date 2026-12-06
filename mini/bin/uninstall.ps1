@@ -40,9 +40,16 @@ Stop-MiniCore | Out-Null
 
 Write-Host 'Restoring system proxy...'
 $ports = @($settings.proxyPort, 7890, 7891, 7892, 7893) | Select-Object -Unique
+$proxyRestored = $false
 foreach ($p in $ports) {
-    if (Reset-MiniSystemProxy $p) { break }
+    if (Reset-MiniSystemProxy $p) { $proxyRestored = $true; break }
 }
+if (-not $proxyRestored) {
+    foreach ($p in $ports) {
+        if (Restore-MiniSystemProxyDown $p) { $proxyRestored = $true; break }
+    }
+}
+if (-not $proxyRestored) { Write-Host 'System proxy was not changed by Mini; left as is.' }
 
 Write-Host 'Releasing lease...'
 Invoke-MiniLease -Release | Out-Null

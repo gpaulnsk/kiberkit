@@ -65,6 +65,7 @@ if ($DryRun) {
 $settings = Get-MiniSettings
 Reset-MiniSystemProxy $settings.proxyPort | Out-Null
 Stop-MiniCore | Out-Null
+Restore-MiniSystemProxyDown $settings.proxyPort | Out-Null
 Invoke-MiniLease -Release | Out-Null
 
 $tmp = Join-Path $env:TEMP ('mini-kit-' + [guid]::NewGuid().ToString('N'))
