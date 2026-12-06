@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('prepare', 'finish', 'rollback')]
+    [ValidateSet('prepare', 'finish', 'rollback', 'upgrade')]
     [string]$Phase = 'prepare',
     [string]$OldKit = '',
     [string]$Client = '',
@@ -162,6 +162,45 @@ function Save-State($s) {
     $dir = Split-Path $statePath -Parent
     if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     [IO.File]::WriteAllText($statePath, ($s | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false)))
+}
+
+# ---------------------------------------------------------------- upgrade
+if ($Phase -eq 'upgrade') {
+    $script = $PSCommandPath
+    $pre = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script, '-Phase', 'prepare', '-InstallDir', $InstallDir)
+    if ($OldKit) { $pre += @('-OldKit', $OldKit) }
+    if ($Client) { $pre += @('-Client', $Client) }
+    if ($Force) { $pre += '-Force' }
+    & powershell.exe @pre
+    if ($LASTEXITCODE -ne 0) { Log 'UPGRADE: prepare failed'; exit 1 }
+
+    $s = Read-State
+    $kit = [string]$s.oldkit
+    $u = Join-Path $kit 'bin\uninstall.ps1'
+    if (-not (Test-Path $u)) { $u = Join-Path $kit 'uninstall.ps1' }
+    if (-not (Test-Path $u)) {
+        Log 'UPGRADE: old uninstall.ps1 not found; run prepare/finish manually'
+        exit 1
+    }
+    Log ('UPGRADE: old kit uninstall (UAC): ' + $u)
+    try {
+        $up = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $u, '-Yes', '-KeepSettings')
+        Log ('UPGRADE: old uninstall exit=' + $up.ExitCode)
+        if ($up.ExitCode -ne 0) { exit 1 }
+    } catch {
+        Log ('UPGRADE: UAC/uninstall failed: ' + $_.Exception.Message)
+        exit 1
+    }
+
+    $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
+    if ($svc -and $svc.Status -eq 'Running') {
+        Log 'UPGRADE: old service still running after uninstall'
+        exit 1
+    }
+
+    $fin = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script, '-Phase', 'finish', '-InstallDir', $InstallDir, '-ProxyPort', [string]$ProxyPort, '-DnsPort', [string]$DnsPort, '-ApiPort', [string]$ApiPort)
+    & powershell.exe @fin
+    exit $LASTEXITCODE
 }
 
 # ---------------------------------------------------------------- prepare

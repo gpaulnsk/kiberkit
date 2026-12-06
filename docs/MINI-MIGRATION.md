@@ -2,7 +2,19 @@
 
 Дата: 06.12.2026. Пакет:
 `https://kiberkit.duckdns.org/mini/migrate/kiberkit-mini-migrate-0.1.2.zip`
-(sha256 `F535E4ABA8F686440982AB73CFFEE43EE604F565A453B463E7E37B49E4028A3A`).
+(sha256 `07B2E03594282CDDF218965E1B7BE4A7E6612FF80789135BE2B3A2ECB791D63F`).
+
+## Быстрый путь (рекомендуется)
+
+```cmd
+Migrate-To-Mini.cmd upgrade
+```
+
+Скрипт сам копирует профиль/token/machine-id, ставит Мини, запускает
+штатный старый `uninstall.ps1 -Yes -KeepSettings` с UAC, проверяет, что
+служба остановлена, и запускает Мини на 7890 с автозапуском. Трей —
+`C:\KiberkitMini\Start-Mini.cmd` или после перезагрузки.
+Откат — `Migrate-To-Mini.cmd rollback`.
 
 ## Зачем две фазы
 
