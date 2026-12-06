@@ -7,8 +7,8 @@
 ## Что уже есть
 
 Пакет миграции:
-`https://kiberkit.duckdns.org/mini/migrate/kiberkit-mini-migrate-0.1.2.zip`
-(sha256 `5EA6A76B46C2C3E5FD992A2A222793DDD8CD8828D3B696FFE4BA23F4D14FDF31`).
+`https://kiberkit.duckdns.org/mini/migrate/kiberkit-mini-migrate-0.1.3.zip`
+(sha256 `B345F2A97A8F914B72ED5F90F191A629754D3A566EC5B654C3DD06696A50764F`).
 
 Он делает `prepare` (копирует профиль/token/machine-id, ставит Мини),
 запускает **штатный старый** `uninstall.ps1 -Yes -KeepSettings` с UAC и

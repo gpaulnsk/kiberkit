@@ -7,6 +7,5 @@ if exist "C:\KiberkitMini\KiberkitMini.ps1" (
 ) else (
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\diagnose.ps1" -PreMigration -Send
 )
-echo.
-pause
+timeout /t 10 /nobreak >nul
 endlocal

@@ -8,10 +8,11 @@ set "RC=%errorlevel%"
 echo.
 if not "%RC%"=="0" (
     echo UPGRADE FAILED. Run 3-ROLLBACK.cmd and 2-SEND-DIAGNOSTICS.cmd.
-) else (
-    echo DONE. Kiberkit Mini is installed and running.
-    if exist "C:\KiberkitMini\Start-Mini.cmd" start "" "C:\KiberkitMini\Start-Mini.cmd"
+    echo.
+    pause
+    exit /b 1
 )
-echo.
-pause
+echo DONE. Kiberkit Mini is installed and running.
+if exist "C:\KiberkitMini\Start-Mini.cmd" start "" "C:\KiberkitMini\Start-Mini.cmd"
+timeout /t 6 /nobreak >nul
 endlocal
