@@ -300,6 +300,13 @@ $logsItem.Add_Click({
 })
 [void]$menu.Items.Add($logsItem)
 
+$diagItem = New-Object System.Windows.Forms.ToolStripMenuItem -ArgumentList (T 'mini_diag' 'Diagnostics')
+$diagItem.Add_Click({
+    $cmd = Join-Path $root 'Diagnose-Mini.cmd'
+    if (Test-Path $cmd) { Start-Process -FilePath $cmd -WorkingDirectory $root }
+})
+[void]$menu.Items.Add($diagItem)
+
 $siteItem = New-Object System.Windows.Forms.ToolStripMenuItem -ArgumentList (T 'mini_checksite' 'Check-Site')
 $siteItem.Add_Click({
     $cmd = Join-Path $root 'Check-Site.cmd'

@@ -60,6 +60,20 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\msg.ps1" -Key 
 pause
 '''
 
+diagnose_cmd = r'''@echo off
+setlocal
+cd /d "%~dp0"
+if not exist "%~dp0bin\diagnose.ps1" (
+    echo diagnose.ps1 not found
+    pause
+    exit /b 1
+)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\diagnose.ps1" %*
+echo.
+pause
+endlocal
+'''
+
 uninstall_cmd = r'''@echo off
 setlocal
 cd /d "%TEMP%"
@@ -110,6 +124,7 @@ ru_extra = {
     'mini_sysproxy': 'Системный прокси',
     'mini_autostart': 'Автозапуск',
     'mini_logs': 'Логи',
+    'mini_diag': 'Диагностика',
     'mini_checksite': 'Check-Site',
     'mini_update': 'Обновить профиль',
     'mini_update_kit': 'Обновить кит',
@@ -127,6 +142,7 @@ write(os.path.join(MINI, 'Stop-Mini.cmd'), stop_cmd, crlf=True)
 write(os.path.join(MINI, 'Install-Autostart.cmd'), install_cmd, crlf=True)
 write(os.path.join(MINI, 'Remove-Autostart.cmd'), remove_cmd, crlf=True)
 write(os.path.join(MINI, 'Check-Site.cmd'), check_cmd, crlf=True)
+write(os.path.join(MINI, 'Diagnose-Mini.cmd'), diagnose_cmd, crlf=True)
 write(os.path.join(MINI, 'Uninstall.cmd'), uninstall_cmd, crlf=True)
 write(os.path.join(MINI, 'Update-Kit.cmd'), update_kit_cmd, crlf=True)
 write(os.path.join(MINI, 'bin', 'LaunchMini.vbs'), launch_vbs, crlf=True)

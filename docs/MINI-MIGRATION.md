@@ -2,7 +2,7 @@
 
 Дата: 06.12.2026. Пакет:
 `https://kiberkit.duckdns.org/mini/migrate/kiberkit-mini-migrate-0.1.2.zip`
-(sha256 `07B2E03594282CDDF218965E1B7BE4A7E6612FF80789135BE2B3A2ECB791D63F`).
+(sha256 `5E621809C0F817BF5B3E06D2CB8A4027486BF41F943F81D2470CF84B7F3EC254`).
 
 ## Быстрый путь (рекомендуется)
 

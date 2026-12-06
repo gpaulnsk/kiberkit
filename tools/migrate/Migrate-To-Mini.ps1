@@ -200,7 +200,16 @@ if ($Phase -eq 'upgrade') {
 
     $fin = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script, '-Phase', 'finish', '-InstallDir', $InstallDir, '-ProxyPort', [string]$ProxyPort, '-DnsPort', [string]$DnsPort, '-ApiPort', [string]$ApiPort)
     & powershell.exe @fin
-    exit $LASTEXITCODE
+    $finCode = $LASTEXITCODE
+    if ($finCode -ne 0) { exit $finCode }
+
+    $diag = Join-Path $package 'bin\diagnose.ps1'
+    if (Test-Path $diag) {
+        Write-Host 'Running diagnostics...'
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $diag -InstallDir $InstallDir -OutDir (Join-Path $InstallDir 'logs\diagnostics')
+        Log ('UPGRADE: post diagnostics exit=' + $LASTEXITCODE)
+    }
+    exit 0
 }
 
 # ---------------------------------------------------------------- prepare

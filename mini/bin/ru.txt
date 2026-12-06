@@ -176,6 +176,7 @@ mini_profiles=Профиль
 mini_sysproxy=Системный прокси
 mini_autostart=Автозапуск
 mini_logs=Логи
+mini_diag=Диагностика
 mini_checksite=Check-Site
 mini_update=Обновить профиль
 mini_update_kit=Обновить кит

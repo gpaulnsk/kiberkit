@@ -20,8 +20,27 @@ if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Forc
 $stage = Join-Path $env:TEMP ('mini-migrate-pkg-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path (Join-Path $stage 'bin'),(Join-Path $stage 'payload') -Force | Out-Null
 Copy-Item (Join-Path $root 'tools\migrate\Migrate-To-Mini.ps1') (Join-Path $stage 'bin') -Force
+Copy-Item (Join-Path $root 'mini\bin\diagnose.ps1') (Join-Path $stage 'bin') -Force
 Copy-Item (Join-Path $root 'tools\migrate\README-MIGRATION.md') (Join-Path $stage 'README-MIGRATION.md') -Force
 Copy-Item $Payload (Join-Path $stage 'payload') -Force
+
+$diagCmd = @'
+@echo off
+setlocal
+cd /d "%~dp0"
+set "INST="
+if exist "C:\KiberkitMini\KiberkitMini.ps1" set "INST=-InstallDir C:\KiberkitMini"
+if not exist "%~dp0bin\diagnose.ps1" (
+    echo diagnose.ps1 not found
+    pause
+    exit /b 1
+)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\diagnose.ps1" %INST% %*
+echo.
+pause
+endlocal
+'@
+[IO.File]::WriteAllText((Join-Path $stage 'Diagnose-Mini.cmd'), ($diagCmd -replace "`r`n", "`n" -replace "`n", "`r`n"), (New-Object Text.UTF8Encoding($false)))
 
 $cmd = Get-Content (Join-Path $root 'tools\migrate\Migrate-To-Mini.cmd') -Raw
 $cmd = $cmd -replace "`r`n", "`n" -replace "`n", "`r`n"
