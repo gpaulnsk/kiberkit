@@ -60,6 +60,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\msg.ps1" -Key 
 pause
 '''
 
+mini_window_cmd = r'''@echo off
+setlocal
+cd /d "%~dp0"
+start "" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0bin\mini-window.ps1"
+endlocal
+'''
+
 diagnose_cmd = r'''@echo off
 setlocal
 cd /d "%~dp0"
@@ -135,6 +142,62 @@ ru_extra = {
     'mini_lease_revoked': 'Профиль отозван или неизвестен',
     'mini_update_ok': 'Профиль обновлён',
     'mini_update_failed': 'Обновление не удалось: {0}',
+    'win_title': 'Киберкит Мини',
+    'win_working': 'Работает',
+    'win_stopped': 'Остановлен',
+    'win_control': 'Управление',
+    'win_control_on': 'Подключение активно',
+    'win_control_off': 'Подключение выключено',
+    'win_disconnect': 'Отключить',
+    'win_connect': 'Подключить',
+    'win_proxy': 'Системный прокси',
+    'win_ports': 'Порты',
+    'win_connection': 'Подключение',
+    'win_channel': 'Канал',
+    'win_exit': 'Выход',
+    'win_vps': 'VPS',
+    'win_uptime': 'Время',
+    'win_traffic': 'Трафик',
+    'win_speed': 'Сейчас',
+    'win_in': 'Вход',
+    'win_out': 'Исход',
+    'win_conns': 'Соединений',
+    'win_diag': 'Проверка сайта',
+    'win_check': 'Проверить',
+    'win_via_proxy': 'Через прокси',
+    'win_direct': 'Напрямую',
+    'win_dns': 'DNS',
+    'win_full_diag': 'Полная диагностика',
+    'win_logs': 'Логи',
+    'win_hide': 'Скрыть',
+    'win_profile': 'Профиль',
+    'win_server_future': 'Смена сервера — следующий этап',
+    'nav_overview': 'Обзор',
+    'nav_config': 'Конфиг',
+    'nav_diag': 'Диагностика',
+    'nav_more': 'Еще',
+    'nav_settings': 'Настройки',
+    'win_add_widget': 'Добавить виджет',
+    'win_open_window': 'Открыть окно',
+    'win_close': 'Закрыть',
+    'win_error': 'Ошибка',
+    'win_settings_restart': 'Перезапустите Мини для смены профиля',
+    'win_settings_saved': 'Настройки сохранены',
+    'win_status': 'Статус подключения',
+    'win_server': 'Сервер',
+    'win_checking': 'Проверяю…',
+    'win_channel_warp': 'WARP (MASQUE h2)',
+    'win_channel_vps': 'VPS (WireGuard)',
+    'win_channel_direct': 'Прямой',
+    'win_site_ok': 'Сайт работает через прокси',
+    'win_site_direct': 'Только напрямую',
+    'win_site_dead': 'Сайт не отвечает',
+    'win_sample_url': 'https://ya.ru/',
+    'win_sec': 'с',
+    'win_ms': 'мс',
+    'win_gb': 'ГБ',
+    'win_mb': 'МБ',
+    'win_mbps': 'МБ/с',
 }
 
 write(os.path.join(MINI, 'Start-Mini.cmd'), start_cmd, crlf=True)
@@ -142,6 +205,7 @@ write(os.path.join(MINI, 'Stop-Mini.cmd'), stop_cmd, crlf=True)
 write(os.path.join(MINI, 'Install-Autostart.cmd'), install_cmd, crlf=True)
 write(os.path.join(MINI, 'Remove-Autostart.cmd'), remove_cmd, crlf=True)
 write(os.path.join(MINI, 'Check-Site.cmd'), check_cmd, crlf=True)
+write(os.path.join(MINI, 'Mini-Window.cmd'), mini_window_cmd, crlf=True)
 write(os.path.join(MINI, 'Diagnose-Mini.cmd'), diagnose_cmd, crlf=True)
 write(os.path.join(MINI, 'Uninstall.cmd'), uninstall_cmd, crlf=True)
 write(os.path.join(MINI, 'Update-Kit.cmd'), update_kit_cmd, crlf=True)

@@ -86,6 +86,13 @@ function Stop-MiniAll {
     return $stopped
 }
 
+function Open-MiniWindow {
+    $win = Join-Path $bin 'mini-window.ps1'
+    if (Test-Path $win) {
+        Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', $win)
+    }
+}
+
 # ---- CLI actions ----
 
 if ($Status) {
@@ -222,6 +229,11 @@ $statusItem = New-Object System.Windows.Forms.ToolStripMenuItem -ArgumentList (T
 $statusItem.Enabled = $false
 [void]$menu.Items.Add($statusItem)
 
+$openItem = New-Object System.Windows.Forms.ToolStripMenuItem -ArgumentList (T 'win_open_window' 'Open window')
+$openItem.Add_Click({ Open-MiniWindow })
+[void]$menu.Items.Add($openItem)
+[void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
+
 $startItem = New-Object System.Windows.Forms.ToolStripMenuItem -ArgumentList (T 'mini_start' 'Start')
 $stopItem = New-Object System.Windows.Forms.ToolStripMenuItem -ArgumentList (T 'mini_stop' 'Stop')
 [void]$menu.Items.Add($startItem)
@@ -353,7 +365,7 @@ $exitItem.Add_Click({
 
 $ni.ContextMenuStrip = $menu
 $ni.Add_DoubleClick({
-    if ($script:Core) { [void]$menu.Show([System.Windows.Forms.Cursor]::Position) }
+    Open-MiniWindow
 })
 
 function Show-MiniError([string]$text) {

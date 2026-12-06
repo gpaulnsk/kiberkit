@@ -1,7 +1,7 @@
 # Киберкит Мини — MVP-обвязка
 
 Дата: 05.12.2026. Ветка: `feat/kiberkit-mini`. Продукт: **Киберкит Мини
-0.1.2** (MVP). Ядро: mihomo v1.19.34 (`windows-amd64-compatible`).
+0.1.3** (MVP). Ядро: mihomo v1.19.34 (`windows-amd64-compatible`).
 Без Киберпортала X, без службы, без UAC, только system proxy.
 Сайт: <https://kiberkit.duckdns.org/mini/>.
 
@@ -15,6 +15,7 @@
 | Runtime-конфиг | `data\runtime.yaml` из профиля: локальные порты, API 127.0.0.1, случайный secret, `allow-lan: false`, `bind-address: 127.0.0.1`, TUN выключен |
 | System proxy | HKCU Internet Settings + `InternetSetOption`, бэкап в `data\proxy-backup.json`, восстановление прежних настроек |
 | Трей | WinForms NotifyIcon: старт/стоп, профиль, прокси, автозапуск, логи, Check-Site, обновление профиля, выход; один экземпляр (mutex) |
+| Окно | `bin\mini-window.ps1`: виджетный дашборд (подключение, прокси, статус, сервер, трафик, проверка сайта) + «Настройки», см. `docs\MINI-UI.md` |
 | Выбор профиля | `configs\clientN\profiles\*.yaml` (список в трее) |
 | Автозапуск | HKCU `Run` → `wscript.exe` → `bin\LaunchMini.vbs`, без службы и UAC |
 | Логи | `logs\mini.log`, `logs\mihomo.out.log`, `logs\mihomo.err.log` |
