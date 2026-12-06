@@ -117,6 +117,14 @@ a {{ color:#8cc4ff; }}
     </div>
   </div>
 
+  <h2>Переход с Киберкита</h2>
+  <p>
+    Пакет миграции: <a href="migrate/kiberkit-mini-migrate-__VERSION__.zip">kiberkit-mini-migrate-__VERSION__.zip</a>.
+    Он копирует профиль и token, затем нужно выполнить старый
+    <code>Uninstall.bat -Yes -KeepSettings</code> (один UAC) и команду
+    <code>finish</code>. Инструкция — в архиве.
+  </p>
+
   <h2>Что внутри</h2>
   <ul>
     <li>mihomo __CORE__ (windows-amd64-compatible), GPL-3.0, исходники по тегу.</li>
