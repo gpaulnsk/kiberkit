@@ -13,12 +13,14 @@ Diagnose-Mini.cmd -PreMigration
 Diagnose-Mini.cmd -Send
 ```
 
-Из пакета миграции:
+Из пакета миграции (без аргументов):
 
 ```cmd
-C:\MiniMigrate\Diagnose-Mini.cmd -PreMigration
-C:\MiniMigrate\Diagnose-Mini.cmd
+C:\MiniMigrate\2-SEND-DIAGNOSTICS.cmd
 ```
+
+Он сам выбирает режим: до миграции — `-PreMigration`, после — установленный
+`C:\KiberkitMini`, и отправляет отчёт.
 
 После `prepare` пакет сам подхватывает `C:\KiberkitMini` (`-InstallDir`
 подставляется автоматически). Если Мини установлен в другое место:

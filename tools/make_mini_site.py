@@ -120,9 +120,9 @@ a {{ color:#8cc4ff; }}
   <h2>Переход с Киберкита</h2>
   <p>
     Пакет миграции: <a href="migrate/kiberkit-mini-migrate-__VERSION__.zip">kiberkit-mini-migrate-__VERSION__.zip</a>.
-    Он копирует профиль и token, затем нужно выполнить старый
-    <code>Uninstall.bat -Yes -KeepSettings</code> (один UAC) и команду
-    <code>finish</code>. Инструкция — в архиве.
+    Распакуйте и запустите <code>1-UPGRADE-TO-MINI.cmd</code> — аргументы не нужны,
+    Windows один раз спросит разрешение. Если что-то не работает — <code>2-SEND-DIAGNOSTICS.cmd</code>,
+    откат — <code>3-ROLLBACK.cmd</code>. Инструкция — в архиве.
   </p>
 
   <h2>Что внутри</h2>

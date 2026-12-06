@@ -60,6 +60,19 @@ function Get-KitFromPath([string]$Path) {
     return ''
 }
 
+function Select-OldKitFolder {
+    try {
+        Add-Type -AssemblyName System.Windows.Forms | Out-Null
+        $d = New-Object System.Windows.Forms.FolderBrowserDialog
+        $d.Description = 'Select the old Kiberkit folder (it contains configs)'
+        $d.ShowNewFolderButton = $false
+        if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+            return (Get-KitFromPath $d.SelectedPath)
+        }
+    } catch { }
+    return ''
+}
+
 function Find-OldKit {
     if ($OldKit) {
         $k = Get-KitFromPath $OldKit
@@ -215,6 +228,7 @@ if ($Phase -eq 'upgrade') {
 # ---------------------------------------------------------------- prepare
 if ($Phase -eq 'prepare') {
     $kit = Find-OldKit
+    if (-not $kit) { $kit = Select-OldKitFolder }
     if (-not $kit) { throw 'old kit not found; use -OldKit <path>' }
     $cfg = Get-ClientFolder $kit
     $profiles = @(Get-ChildItem (Join-Path $cfg.FullName 'profiles') -Filter *.yaml -File)

@@ -2,21 +2,20 @@
 
 Дата: 06.12.2026. Пакет:
 `https://kiberkit.duckdns.org/mini/migrate/kiberkit-mini-migrate-0.1.2.zip`
-(sha256 `5E621809C0F817BF5B3E06D2CB8A4027486BF41F943F81D2470CF84B7F3EC254`).
+(sha256 `5EA6A76B46C2C3E5FD992A2A222793DDD8CD8828D3B696FFE4BA23F4D14FDF31`).
 
-## Быстрый путь (рекомендуется)
+## Для клиента — двойной клик
 
-```cmd
-Migrate-To-Mini.cmd upgrade
-```
+1. `1-UPGRADE-TO-MINI.cmd` — обновить на Мини. Один UAC, больше ничего.
+2. `2-SEND-DIAGNOSTICS.cmd` — если Telegram/сайт не работают:
+   отчёт собирается и отправляется автоматически.
+3. `3-ROLLBACK.cmd` — откат.
+4. `4-START-MINI.cmd` — открыть трей.
 
-Скрипт сам копирует профиль/token/machine-id, ставит Мини, запускает
-штатный старый `uninstall.ps1 -Yes -KeepSettings` с UAC, проверяет, что
-служба остановлена, и запускает Мини на 7890 с автозапуском. Трей —
-`C:\KiberkitMini\Start-Mini.cmd` или после перезагрузки.
-Откат — `Migrate-To-Mini.cmd rollback`.
+Аргументы не нужны. Если старый кит не найден, `1-UPGRADE` покажет
+окно выбора его папки.
 
-## Зачем две фазы
+## Что делает upgrade
 
 Старый `update.bat` не умеет ставить Мини: он обновляет старую программу.
 Поэтому миграция отдельная:

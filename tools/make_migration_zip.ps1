@@ -24,6 +24,12 @@ Copy-Item (Join-Path $root 'mini\bin\diagnose.ps1') (Join-Path $stage 'bin') -Fo
 Copy-Item (Join-Path $root 'tools\migrate\README-MIGRATION.md') (Join-Path $stage 'README-MIGRATION.md') -Force
 Copy-Item $Payload (Join-Path $stage 'payload') -Force
 
+foreach ($f in Get-ChildItem (Join-Path $root 'tools\migrate') -Filter '*.cmd' -File) {
+    $c = Get-Content $f.FullName -Raw
+    $c = $c -replace "`r`n", "`n" -replace "`n", "`r`n"
+    [IO.File]::WriteAllText((Join-Path $stage $f.Name), $c, (New-Object Text.UTF8Encoding($false)))
+}
+
 $diagCmd = @'
 @echo off
 setlocal
