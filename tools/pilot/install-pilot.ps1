@@ -26,14 +26,8 @@ if (Test-Path (Join-Path $Target 'KiberkitMini.ps1')) {
     try {
         Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
             $_.Name -eq 'powershell.exe' -and $_.ProcessId -ne $me -and
-            $_.CommandLine -and $_.CommandLine -like ('*' + (Join-Path $Target 'KiberkitMini.ps1') + '*') -and
-            $_.CommandLine -notmatch '\-Command'
-        } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-    } catch { }
-    try {
-        Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
-            $_.Name -eq 'powershell.exe' -and $_.ProcessId -ne $me -and
-            $_.CommandLine -and $_.CommandLine -like ('*' + (Join-Path $Target 'bin\enroll-window.ps1') + '*') -and
+            $_.CommandLine -and
+            ($_.CommandLine -match 'KiberkitMini\.ps1|mini-window\.ps1|enroll-window\.ps1') -and
             $_.CommandLine -notmatch '\-Command'
         } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     } catch { }
@@ -53,6 +47,11 @@ Copy-Program $payload $Target
 if (-not (Test-Path (Join-Path $Target 'settings.json'))) {
     Set-Content -Path (Join-Path $Target 'settings.json') -Value '{"profile":"","systemProxy":true,"autoStartCore":true,"proxyPort":7890,"dnsPort":1053,"apiPort":9090,"mode":"rule"}' -Encoding ASCII
 }
+# Run the updated stop logic once more: it kills a core left on port 7890
+# even when the old installation lives in a different folder.
+try {
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Target 'KiberkitMini.ps1') -Stop | Out-Null
+} catch { }
 Write-Host ('Updated to ' + (Get-Content (Join-Path $Target 'VERSION') -TotalCount 1))
 
 if (-not $NoLaunch) {

@@ -165,8 +165,21 @@ function Stop-MiniEnrollCore {
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -Stop | Out-Null
 }
 
+function Stop-MiniTrayShells {
+    $me = $PID
+    try {
+        Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+            $_.Name -eq 'powershell.exe' -and $_.ProcessId -ne $me -and
+            $_.CommandLine -and
+            ($_.CommandLine -match 'KiberkitMini\.ps1|mini-window\.ps1') -and
+            $_.CommandLine -notmatch '\-Command'
+        } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    } catch { }
+}
+
 function Start-MiniEnrollTray {
     $root = Get-MiniRoot
+    Stop-MiniTrayShells
     $cmd = Join-Path $root 'Start-Mini.cmd'
     if (Test-Path $cmd) { Start-Process -FilePath $cmd -WorkingDirectory $root | Out-Null }
 }

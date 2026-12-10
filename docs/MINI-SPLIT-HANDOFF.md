@@ -43,8 +43,8 @@
 - **Основной канал:** `https://kiberkit.duckdns.org/mini/latest-mini.json` =
   0.1.4, sha `222B3128…79EB15`.
 - **Пилотный канал:** `https://kiberkit.duckdns.org/mini/pilot/` = 0.2.0,
-  payload sha `3F7461BF…A9F1`; архив client4 sha
-  `54C3F286…7364`, размер `23 516 646`.
+  payload sha `D8FCFC75…2BE8`; архив client4 sha
+  `781E0327…0CF0`, размер `23 516 889`.
 - **Короткая ссылка для клиента:** `https://kiberkit.duckdns.org/c4`
   (redirect на `/mini/pilot/c4.zip`); внутри корень `START.cmd`,
   `DIAGNOSTICS.cmd`, `README.txt`, `payload`.
