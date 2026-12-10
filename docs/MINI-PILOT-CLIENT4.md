@@ -27,6 +27,26 @@ Payload 0.2.0: `kiberkit-mini-0.2.0.zip`, sha256
 `UPDATE_RESULT=UPDATED`, `version=0.2.0`, `configs/settings` сохранены,
 bootstrap/keygen/enrollment на месте.
 
+## Полный профиль (10.12.2026)
+
+Собран и раздан полный профиль маршрутизации:
+
+- шаблон `server/profile.full.template.yaml` (27 038 символов), группы
+  `ChatGPT-Швеция` (VPS) и `WARP` (6 MASQUE-узлов), правила AI/RU/
+  YouTube/Telegram/geoblock/torrent;
+- 19 rule-provider'ов перенесены на
+  `https://kiberkit.duckdns.org/mini/rules/`, GitHub/jsdelivr в профиле
+  больше не используются;
+- WARP-ключи подставляются сервером из `config.json`, в git только
+  плейсхолдеры; клиентский `private-key` остаётся `__KK_LOCAL_KEY__`;
+- `mihomo -t` на выданном профиле: `test is successful`;
+- `kkctl.py reprofile <request_id>` переиздаёт сохранённый профиль;
+  client4 переиздан, длина 29 088 байт.
+
+Осталось установить полный профиль на client4: запустить `START.cmd` из
+папки `c4` (без новой загрузки), дождаться скачивания правил и проверить
+AI/RU/YouTube/Telegram.
+
 ## Результат 10.12.2026
 
 Пилотный туннель **поднят**:

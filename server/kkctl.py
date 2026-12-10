@@ -51,6 +51,10 @@ def main():
         if len(args) < 2:
             raise SystemExit("reject requires request id")
         return print(json.dumps(request("POST", "/api/v2/admin/requests/" + args[1] + "/reject", {}), ensure_ascii=False))
+    if cmd == "reprofile":
+        if len(args) < 2:
+            raise SystemExit("reprofile requires request id")
+        return print(json.dumps(request("POST", "/api/v2/admin/requests/" + args[1] + "/reprofile", {}), ensure_ascii=False))
     if cmd == "revoke":
         if len(args) < 2:
             raise SystemExit("revoke requires client id")

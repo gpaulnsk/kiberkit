@@ -249,6 +249,15 @@ def profile_for(ip):
         text = f.read()
     text = text.replace("__KK_WG_IP__", ip + "/24")
     text = text.replace("__KK_SERVER_PUBLIC_KEY__", CONFIG["server_public_key"])
+    for key, placeholder in (
+        ("warp_private_key", "__KK_WARP_PRIVATE_KEY__"),
+        ("warp_public_key", "__KK_WARP_PUBLIC_KEY__"),
+    ):
+        value = str(CONFIG.get(key, "")).strip()
+        if placeholder in text and not value:
+            raise RuntimeError("missing config value: " + key)
+        if value:
+            text = text.replace(placeholder, value)
     return text
 
 
@@ -355,7 +364,7 @@ class Handler(BaseHTTPRequestHandler):
                 conn.close()
             self.send_json(201, {"request_id": rid, "pending_token": pending, "status": "pending", "expires_at": expires})
             return
-        m = re.match(r"^/api/v2/admin/requests/([A-Za-z0-9_]+)/(approve|reject)$", path)
+        m = re.match(r"^/api/v2/admin/requests/([A-Za-z0-9_]+)/(approve|reject|reprofile)$", path)
         if m:
             self.admin_action(m.group(1), m.group(2))
             return
@@ -497,9 +506,20 @@ class Handler(BaseHTTPRequestHandler):
                 conn.close()
                 self.send_json(404, {"error": "request not found"})
                 return
-            if row["status"] != "pending":
+            if row["status"] != "pending" and action != "reprofile":
                 conn.close()
                 self.send_json(409, {"error": "request is not pending"})
+                return
+            if action == "reprofile":
+                if row["status"] != "approved" or not row["ip"]:
+                    conn.close()
+                    self.send_json(409, {"error": "request is not approved"})
+                    return
+                profile = profile_for(row["ip"])
+                conn.execute("UPDATE requests SET profile=? WHERE id=?", (profile, rid))
+                conn.commit()
+                conn.close()
+                self.send_json(200, {"status": "reprofiled", "ip": row["ip"], "length": len(profile)})
                 return
             if action == "reject":
                 conn.execute("UPDATE requests SET status='rejected', rejected_at=? WHERE id=?", (now_iso(), rid))
