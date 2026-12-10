@@ -48,18 +48,19 @@ $script:running = $false
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
-$bg = [Drawing.ColorTranslator]::FromHtml('#0f1115')
-$rail = [Drawing.ColorTranslator]::FromHtml('#0b0e14')
-$card = [Drawing.ColorTranslator]::FromHtml('#171c26')
-$card2 = [Drawing.ColorTranslator]::FromHtml('#1b2130')
-$line = [Drawing.ColorTranslator]::FromHtml('#2a3142')
-$textColor = [Drawing.ColorTranslator]::FromHtml('#e9edf5')
-$muted = [Drawing.ColorTranslator]::FromHtml('#96a0b5')
-$accent = [Drawing.ColorTranslator]::FromHtml('#6b7cff')
-$accent2 = [Drawing.ColorTranslator]::FromHtml('#5b5fe8')
-$green = [Drawing.ColorTranslator]::FromHtml('#2fbf8f')
-$red = [Drawing.ColorTranslator]::FromHtml('#c05b5b')
-$input = [Drawing.ColorTranslator]::FromHtml('#111722')
+$bg = [Drawing.ColorTranslator]::FromHtml('#201d1d')
+$rail = [Drawing.ColorTranslator]::FromHtml('#1a1717')
+$card = [Drawing.ColorTranslator]::FromHtml('#262222')
+$card2 = [Drawing.ColorTranslator]::FromHtml('#302c2c')
+$line = [Drawing.ColorTranslator]::FromHtml('#3d3838')
+$textColor = [Drawing.ColorTranslator]::FromHtml('#fdfcfc')
+$muted = [Drawing.ColorTranslator]::FromHtml('#9a9898')
+$accent = [Drawing.ColorTranslator]::FromHtml('#007aff')
+$accent2 = [Drawing.ColorTranslator]::FromHtml('#007aff')
+$green = [Drawing.ColorTranslator]::FromHtml('#30d158')
+$red = [Drawing.ColorTranslator]::FromHtml('#ff3b30')
+$input = [Drawing.ColorTranslator]::FromHtml('#302c2c')
+$UiFont = 'Consolas'
 
 function Get-RoundPath([int]$W, [int]$H, [int]$R) {
     $p = New-Object Drawing.Drawing2D.GraphicsPath
@@ -79,7 +80,7 @@ function New-Text([string]$Text, [double]$Size, [bool]$Bold, $Color, [int]$X, [i
     $l.ForeColor = $Color
     $l.Location = New-Object Drawing.Point($X, $Y)
     $style = if ($Bold) { [Drawing.FontStyle]::Bold } else { [Drawing.FontStyle]::Regular }
-    $l.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', $Size, $style
+    $l.Font = New-Object Drawing.Font -ArgumentList $UiFont, $Size, $style
     if ($MaxW -gt 0) { $l.MaximumSize = New-Object Drawing.Size($MaxW, 0) }
     $Parent.Controls.Add($l)
     return $l
@@ -105,7 +106,7 @@ function New-Button([string]$Text, $Color, [int]$X, [int]$Y, [int]$W, [int]$H, $
     $b.FlatAppearance.BorderSize = 0
     $b.BackColor = $Color
     $b.ForeColor = [Drawing.Color]::White
-    $b.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', 9.5, ([Drawing.FontStyle]::Bold)
+    $b.Font = New-Object Drawing.Font -ArgumentList $UiFont, 9.5, ([Drawing.FontStyle]::Bold)
     $Parent.Controls.Add($b)
     return $b
 }
@@ -121,7 +122,7 @@ function New-Toggle([bool]$On, [int]$X, [int]$Y, $Parent) {
         param($s, $e)
         $e.Graphics.SmoothingMode = 'AntiAlias'
         $on = [bool]$s.Tag
-        $fill = if ($on) { [Drawing.ColorTranslator]::FromHtml('#6b7cff') } else { [Drawing.ColorTranslator]::FromHtml('#3a4254') }
+        $fill = if ($on) { [Drawing.ColorTranslator]::FromHtml('#007aff') } else { [Drawing.ColorTranslator]::FromHtml('#3d3838') }
         $brush = New-Object Drawing.SolidBrush -ArgumentList $fill
         $path = New-Object Drawing.Drawing2D.GraphicsPath
         $path.AddArc(0, 0, 30, 30, 90, 180)
@@ -142,23 +143,13 @@ function New-Card([int]$X, [int]$Y, [int]$W, [int]$H, [string]$Title) {
     $p.Location = New-Object Drawing.Point($X, $Y)
     $p.Size = New-Object Drawing.Size($W, $H)
     $p.BackColor = $card
-    $path = Get-RoundPath $W $H 14
-    $p.Region = New-Object Drawing.Region -ArgumentList $path
-    $path.Dispose()
     $p.Add_Paint({
         param($s, $e)
-        $e.Graphics.SmoothingMode = 'AntiAlias'
-        $pen = New-Object Drawing.Pen -ArgumentList ([Drawing.ColorTranslator]::FromHtml('#2a3142'))
-        $path = New-Object Drawing.Drawing2D.GraphicsPath
-        $path.AddArc(0, 0, 28, 28, 180, 90)
-        $path.AddArc($s.Width - 28, 0, 28, 28, 270, 90)
-        $path.AddArc($s.Width - 28, $s.Height - 28, 28, 28, 0, 90)
-        $path.AddArc(0, $s.Height - 28, 28, 28, 90, 90)
-        $path.CloseFigure()
-        $e.Graphics.DrawPath($pen, $path)
-        $pen.Dispose(); $path.Dispose()
+        $pen = New-Object Drawing.Pen -ArgumentList $line
+        $e.Graphics.DrawRectangle($pen, 0, 0, $s.Width - 1, $s.Height - 1)
+        $pen.Dispose()
     })
-    New-Text $Title 9.5 $true $accent 16 12 $p | Out-Null
+    New-Text ('[+] ' + $Title) 9.5 $true $textColor 16 12 $p | Out-Null
     return $p
 }
 
@@ -204,7 +195,7 @@ $form.Text = T 'win_title' 'Kiberkit Mini'
 $form.ClientSize = New-Object Drawing.Size(1000, 650)
 $form.BackColor = $bg
 $form.ForeColor = $textColor
-$form.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', 9.5
+$form.Font = New-Object Drawing.Font -ArgumentList $UiFont, 9.5
 $form.FormBorderStyle = 'FixedSingle'
 $form.MaximizeBox = $false
 try {
@@ -229,7 +220,7 @@ $navOverview = New-Object System.Windows.Forms.Panel
 $navOverview.Location = New-Object Drawing.Point(14, 108)
 $navOverview.Size = New-Object Drawing.Size(72, 60)
 $navOverview.BackColor = $accent2
-$navOverview.Region = New-Object Drawing.Region -ArgumentList (Get-RoundPath 72 60 14)
+$navOverview.Region = New-Object Drawing.Region -ArgumentList (Get-RoundPath 72 60 4)
 $ic = New-Icon 0xE80F 16 ([Drawing.Color]::White) 0 8 $navOverview
 $ic.AutoSize = $false; $ic.Width = 72; $ic.TextAlign = 'MiddleCenter'
 $ln = New-Text (T 'nav_overview' 'Overview') 8.5 $true ([Drawing.Color]::White) 0 32 $navOverview
@@ -240,6 +231,7 @@ $navSettings.Location = New-Object Drawing.Point(14, 566)
 $navSettings.Size = New-Object Drawing.Size(72, 60)
 $navSettings.BackColor = $rail
 $navSettings.Cursor = 'Hand'
+$navSettings.Region = New-Object Drawing.Region -ArgumentList (Get-RoundPath 72 60 4)
 $ic2 = New-Icon 0xE713 16 $muted 0 8 $navSettings
 $ic2.AutoSize = $false; $ic2.Width = 72; $ic2.TextAlign = 'MiddleCenter'
 $ln2 = New-Text (T 'nav_settings' 'Settings') 8.5 $false $muted 0 32 $navSettings
@@ -311,7 +303,7 @@ $txtUrl.Size = New-Object Drawing.Size(500, 30)
 $txtUrl.BackColor = $input
 $txtUrl.ForeColor = $textColor
 $txtUrl.BorderStyle = 'FixedSingle'
-$txtUrl.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', 10
+$txtUrl.Font = New-Object Drawing.Font -ArgumentList $UiFont, 10
 $c6.Controls.Add($txtUrl)
 $btnCheck = New-Button (T 'win_check' 'Check') $accent2 530 42 130 36 $c6
 $lblProxyResult = New-Text ('-' + '  |  -') 9 $false $muted 180 84 $c6
@@ -520,7 +512,7 @@ function Show-Settings {
     $dlg.ClientSize = New-Object Drawing.Size(460, 330)
     $dlg.BackColor = $bg
     $dlg.ForeColor = $textColor
-    $dlg.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', 9.5
+    $dlg.Font = New-Object Drawing.Font -ArgumentList $UiFont, 9.5
     $dlg.FormBorderStyle = 'FixedDialog'
     $dlg.MaximizeBox = $false
     $dlg.MinimizeBox = $false

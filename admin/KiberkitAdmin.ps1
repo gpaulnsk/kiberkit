@@ -15,17 +15,18 @@ $mutex = New-Object Threading.Mutex -ArgumentList @($false, 'KiberkitAdminWindow
 if (-not $mutex.WaitOne(0)) { exit 0 }
 $script:Refreshing = $false
 
-$bg = [Drawing.ColorTranslator]::FromHtml('#0f1115')
-$rail = [Drawing.ColorTranslator]::FromHtml('#0b0e14')
-$card = [Drawing.ColorTranslator]::FromHtml('#171c26')
-$card2 = [Drawing.ColorTranslator]::FromHtml('#1b2130')
-$line = [Drawing.ColorTranslator]::FromHtml('#2a3142')
-$textColor = [Drawing.ColorTranslator]::FromHtml('#e9edf5')
-$muted = [Drawing.ColorTranslator]::FromHtml('#96a0b5')
-$accent = [Drawing.ColorTranslator]::FromHtml('#6b7cff')
-$accent2 = [Drawing.ColorTranslator]::FromHtml('#5b5fe8')
-$green = [Drawing.ColorTranslator]::FromHtml('#2fbf8f')
-$red = [Drawing.ColorTranslator]::FromHtml('#c05b5b')
+$bg = [Drawing.ColorTranslator]::FromHtml('#201d1d')
+$rail = [Drawing.ColorTranslator]::FromHtml('#1a1717')
+$card = [Drawing.ColorTranslator]::FromHtml('#262222')
+$card2 = [Drawing.ColorTranslator]::FromHtml('#302c2c')
+$line = [Drawing.ColorTranslator]::FromHtml('#3d3838')
+$textColor = [Drawing.ColorTranslator]::FromHtml('#fdfcfc')
+$muted = [Drawing.ColorTranslator]::FromHtml('#9a9898')
+$accent = [Drawing.ColorTranslator]::FromHtml('#007aff')
+$accent2 = [Drawing.ColorTranslator]::FromHtml('#007aff')
+$green = [Drawing.ColorTranslator]::FromHtml('#30d158')
+$red = [Drawing.ColorTranslator]::FromHtml('#ff3b30')
+$UiFont = 'Consolas'
 
 function Get-RoundPath([int]$W, [int]$H, [int]$R) {
     $p = New-Object Drawing.Drawing2D.GraphicsPath
@@ -45,7 +46,7 @@ function New-Text([string]$Text, [double]$Size, [bool]$Bold, $Color, [int]$X, [i
     $l.ForeColor = $Color
     $l.Location = New-Object Drawing.Point($X, $Y)
     $style = if ($Bold) { [Drawing.FontStyle]::Bold } else { [Drawing.FontStyle]::Regular }
-    $l.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', $Size, $style
+    $l.Font = New-Object Drawing.Font -ArgumentList $UiFont, $Size, $style
     if ($MaxW -gt 0) { $l.MaximumSize = New-Object Drawing.Size($MaxW, 0) }
     $Parent.Controls.Add($l)
     return $l
@@ -60,7 +61,7 @@ function New-Button([string]$Text, $Color, [int]$X, [int]$Y, [int]$W, [int]$H, $
     $b.FlatAppearance.BorderSize = 0
     $b.BackColor = $Color
     $b.ForeColor = [Drawing.Color]::White
-    $b.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', 9.5, ([Drawing.FontStyle]::Bold)
+    $b.Font = New-Object Drawing.Font -ArgumentList $UiFont, 9.5, ([Drawing.FontStyle]::Bold)
     $b.Cursor = 'Hand'
     $Parent.Controls.Add($b)
     return $b
@@ -71,23 +72,13 @@ function New-Card([int]$X, [int]$Y, [int]$W, [int]$H, [string]$Title, $Parent) {
     $p.Location = New-Object Drawing.Point($X, $Y)
     $p.Size = New-Object Drawing.Size($W, $H)
     $p.BackColor = $card
-    $path = Get-RoundPath $W $H 14
-    $p.Region = New-Object Drawing.Region -ArgumentList $path
-    $path.Dispose()
     $p.Add_Paint({
         param($s, $e)
-        $e.Graphics.SmoothingMode = 'AntiAlias'
         $pen = New-Object Drawing.Pen -ArgumentList $line
-        $path = New-Object Drawing.Drawing2D.GraphicsPath
-        $path.AddArc(0, 0, 28, 28, 180, 90)
-        $path.AddArc($s.Width - 28, 0, 28, 28, 270, 90)
-        $path.AddArc($s.Width - 28, $s.Height - 28, 28, 28, 0, 90)
-        $path.AddArc(0, $s.Height - 28, 28, 28, 90, 90)
-        $path.CloseFigure()
-        $e.Graphics.DrawPath($pen, $path)
-        $pen.Dispose(); $path.Dispose()
+        $e.Graphics.DrawRectangle($pen, 0, 0, $s.Width - 1, $s.Height - 1)
+        $pen.Dispose()
     })
-    New-Text $Title 9.5 $true $accent 16 12 $p | Out-Null
+    New-Text ('[+] ' + $Title) 9.5 $true $textColor 16 12 $p | Out-Null
     $Parent.Controls.Add($p)
     return $p
 }
@@ -112,12 +103,12 @@ function New-Grid([int]$X, [int]$Y, [int]$Width, [int]$Height, [string[]]$Header
     $g.EnableHeadersVisualStyles = $false
     $g.ColumnHeadersDefaultCellStyle.BackColor = $card2
     $g.ColumnHeadersDefaultCellStyle.ForeColor = $textColor
-    $g.ColumnHeadersDefaultCellStyle.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', 9, ([Drawing.FontStyle]::Bold)
+    $g.ColumnHeadersDefaultCellStyle.Font = New-Object Drawing.Font -ArgumentList $UiFont, 8.5, ([Drawing.FontStyle]::Bold)
     $g.DefaultCellStyle.BackColor = $card
     $g.DefaultCellStyle.ForeColor = $textColor
     $g.DefaultCellStyle.SelectionBackColor = $accent2
     $g.DefaultCellStyle.SelectionForeColor = [Drawing.Color]::White
-    $g.DefaultCellStyle.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', 9
+    $g.DefaultCellStyle.Font = New-Object Drawing.Font -ArgumentList $UiFont, 8.5
     $i = 0
     foreach ($h in $Headers) {
         [void]$g.Columns.Add(('c' + $i), [string]$h)
@@ -146,7 +137,7 @@ $form.Text = T 'admin_title' 'Kiberkit Admin'
 $form.ClientSize = New-Object Drawing.Size(900, 680)
 $form.BackColor = $bg
 $form.ForeColor = $textColor
-$form.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', 9.5
+$form.Font = New-Object Drawing.Font -ArgumentList $UiFont, 9.5
 $form.FormBorderStyle = 'FixedSingle'
 $form.MaximizeBox = $false
 try {
@@ -315,9 +306,13 @@ $lblServerChecked = New-Text '' 8.5 $false $muted 20 450 $pageServer
 $lblReportsSrc = New-Text (T 'reports_desc' 'Client diagnostics: site checks, errors, versions') 8.5 $false $muted 20 4 $pageReports
 $reportHeaders = [string[]]@((T 'col_time' 'Time'), (T 'col_host' 'Host'), (T 'col_client' 'Client'), (T 'col_version' 'Version'), (T 'col_kind' 'Kind'), (T 'col_degraded' 'Degraded'), (T 'col_source' 'Source'))
 $gridReports = New-Grid -X 20 -Y 30 -Width 710 -Height 390 -Headers $reportHeaders -Parent $pageReports
-$gridReports.AutoSizeColumnsMode = 'AllCells'
+$gridReports.AutoSizeColumnsMode = 'Fill'
 $gridReports.ColumnHeadersDefaultCellStyle.Alignment = 'MiddleCenter'
 $gridReports.DefaultCellStyle.Alignment = 'MiddleCenter'
+$reportWeights = @(130, 100, 80, 70, 60, 80, 90)
+for ($i = 0; $i -lt [Math]::Min($gridReports.Columns.Count, $reportWeights.Count); $i++) {
+    $gridReports.Columns[$i].FillWeight = $reportWeights[$i]
+}
 for ($i = 0; $i -lt $gridReports.Columns.Count; $i++) {
     $gridReports.Columns[$i].DefaultCellStyle.Alignment = 'MiddleCenter'
 }
@@ -333,7 +328,7 @@ $txtUrl.Size = New-Object Drawing.Size(690, 30)
 $txtUrl.BackColor = $card2
 $txtUrl.ForeColor = $textColor
 $txtUrl.BorderStyle = 'FixedSingle'
-$txtUrl.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', 10
+$txtUrl.Font = New-Object Drawing.Font -ArgumentList $UiFont, 10
 $pageCheck.Controls.Add($txtUrl)
 $btnCheckProxy = New-Button (T 'check_proxy' 'Via proxy') $accent2 20 48 105 34 $pageCheck
 $btnCheckDirect = New-Button (T 'check_direct' 'Direct') $card2 132 48 95 34 $pageCheck
@@ -518,10 +513,7 @@ function Update-Reports {
             $cell.Style.Alignment = [System.Windows.Forms.DataGridViewContentAlignment]::MiddleCenter
         }
     }
-    $gridReports.AutoResizeColumns([System.Windows.Forms.DataGridViewAutoSizeColumnsMode]::AllCells)
-    $sum = 0
-    foreach ($col in $gridReports.Columns) { $sum += [int]$col.Width }
-    $gridReports.Width = [Math]::Min(710, $sum + 20)
+    $gridReports.Refresh()
     $lblReportsSrc.Text = (T 'reports_desc' 'Client diagnostics: site checks, errors, versions') + '  |  ' + (T 'reports_source' 'Source') + ': legacy + control'
     $lblReportDetail.Text = T 'report_details' 'Selected report'
 }
