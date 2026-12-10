@@ -67,6 +67,13 @@ start "" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -
 endlocal
 '''
 
+enroll_cmd = r'''@echo off
+setlocal
+cd /d "%~dp0"
+start "" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0bin\enroll-window.ps1"
+endlocal
+'''
+
 diagnose_cmd = r'''@echo off
 setlocal
 cd /d "%~dp0"
@@ -182,6 +189,22 @@ ru_extra = {
     'win_tg_connect': 'Подключить ТГ',
     'win_tg_confirm': 'Подтвердите в Telegram',
     'win_tg_missing': 'Telegram не найден',
+    'enr_title': 'Подключение к Киберкит',
+    'enr_intro': 'Введите имя и отправьте заявку. После подтверждения админом профиль установится автоматически.',
+    'enr_name': 'Имя компьютера',
+    'enr_send': 'Отправить заявку',
+    'enr_check': 'Проверить статус',
+    'enr_pending': 'Ожидает подтверждения админом',
+    'enr_approved': 'Подключено',
+    'enr_rejected': 'Заявка отклонена',
+    'enr_error': 'Ошибка',
+    'enr_direct': 'Пока ожидание: DIRECT + WARP',
+    'enr_no_bootstrap': 'Bootstrap-профиль не найден',
+    'enr_existing': 'Уже настроенный профиль не меняется',
+    'enr_wait': 'Ожидание...',
+    'enr_ready': 'Готово к заявке',
+    'enr_profile': 'Профиль',
+    'enr_close': 'Закрыть',
     'win_close': 'Закрыть',
     'win_error': 'Ошибка',
     'win_settings_restart': 'Перезапустите Мини для смены профиля',
@@ -209,6 +232,7 @@ write(os.path.join(MINI, 'Install-Autostart.cmd'), install_cmd, crlf=True)
 write(os.path.join(MINI, 'Remove-Autostart.cmd'), remove_cmd, crlf=True)
 write(os.path.join(MINI, 'Check-Site.cmd'), check_cmd, crlf=True)
 write(os.path.join(MINI, 'Mini-Window.cmd'), mini_window_cmd, crlf=True)
+write(os.path.join(MINI, 'Enroll-Mini.cmd'), enroll_cmd, crlf=True)
 write(os.path.join(MINI, 'Diagnose-Mini.cmd'), diagnose_cmd, crlf=True)
 write(os.path.join(MINI, 'Uninstall.cmd'), uninstall_cmd, crlf=True)
 write(os.path.join(MINI, 'Update-Kit.cmd'), update_kit_cmd, crlf=True)

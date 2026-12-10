@@ -103,3 +103,5 @@ server/control.db
 server/admin.token
 server/__pycache__/
 server/*.pyc
+mini/bootstrap/warp.yaml
+mini/bootstrap/warp.secret.yaml

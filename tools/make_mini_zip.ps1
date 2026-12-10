@@ -46,6 +46,7 @@ foreach ($f in Get-ChildItem $Source -Filter *.cmd -File -ErrorAction SilentlyCo
 Copy-Rel 'bin'
 Copy-Rel 'assets'
 Copy-Rel 'core'
+Copy-Rel 'bootstrap'
 
 foreach ($drop in @('data', 'logs', 'backups', 'settings.json', 'bin\reports', 'bin\machine-id.txt', 'bin\allow-shared.txt')) {
     $p = Join-Path $stage $drop
