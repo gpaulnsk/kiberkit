@@ -278,7 +278,7 @@ $lblServerHostname = New-Text '' 9 $false $muted 16 66 $cardSrvConn
 $lblServerReach = New-Text '' 9 $true $muted 16 92 $cardSrvConn
 $lblServerError = New-Text '' 8.5 $false $red 16 118 $cardSrvConn 388
 
-$cardSrvWg = New-Card 460 10 430 150 (T 'srv_wg' 'AmneziaWG') $pageServer
+$cardSrvWg = New-Card 460 10 430 150 (T 'srv_wg' 'WG module') $pageServer
 $lblServerCont = New-Text '' 9 $false $textColor 16 38 $cardSrvWg
 $lblServerPeers = New-Text '' 9 $false $textColor 16 64 $cardSrvWg
 $lblServerAwg = New-Text '' 9 $false $muted 16 90 $cardSrvWg
