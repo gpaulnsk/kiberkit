@@ -93,3 +93,8 @@ mini/core/*.exe
 mini/bin/machine-id.txt
 mini/bin/reports/
 mini/bin/allow-shared.txt
+
+# Kiberkit Admin local settings and pending data
+admin/settings.json
+admin/data/
+admin/logs/

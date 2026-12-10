@@ -1,0 +1,478 @@
+param(
+    [string]$Screenshot = '',
+    [string]$Page = 'overview'
+)
+
+$ErrorActionPreference = 'Continue'
+$bin = $PSScriptRoot + '\bin'
+. (Join-Path $bin 'text.ps1')
+. (Join-Path $bin 'admin-lib.ps1')
+
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+
+$mutex = New-Object Threading.Mutex -ArgumentList @($false, 'KiberkitAdminWindow')
+if (-not $mutex.WaitOne(0)) { exit 0 }
+
+$bg = [Drawing.ColorTranslator]::FromHtml('#0f1115')
+$rail = [Drawing.ColorTranslator]::FromHtml('#0b0e14')
+$card = [Drawing.ColorTranslator]::FromHtml('#171c26')
+$card2 = [Drawing.ColorTranslator]::FromHtml('#1b2130')
+$line = [Drawing.ColorTranslator]::FromHtml('#2a3142')
+$textColor = [Drawing.ColorTranslator]::FromHtml('#e9edf5')
+$muted = [Drawing.ColorTranslator]::FromHtml('#96a0b5')
+$accent = [Drawing.ColorTranslator]::FromHtml('#6b7cff')
+$accent2 = [Drawing.ColorTranslator]::FromHtml('#5b5fe8')
+$green = [Drawing.ColorTranslator]::FromHtml('#2fbf8f')
+$red = [Drawing.ColorTranslator]::FromHtml('#c05b5b')
+
+function Get-RoundPath([int]$W, [int]$H, [int]$R) {
+    $p = New-Object Drawing.Drawing2D.GraphicsPath
+    $d = $R * 2
+    $p.AddArc(0, 0, $d, $d, 180, 90)
+    $p.AddArc($W - $d, 0, $d, $d, 270, 90)
+    $p.AddArc($W - $d, $H - $d, $d, $d, 0, 90)
+    $p.AddArc(0, $H - $d, $d, $d, 90, 90)
+    $p.CloseFigure()
+    return $p
+}
+
+function New-Text([string]$Text, [double]$Size, [bool]$Bold, $Color, [int]$X, [int]$Y, $Parent, [int]$MaxW = 0) {
+    $l = New-Object System.Windows.Forms.Label
+    $l.Text = $Text
+    $l.AutoSize = $true
+    $l.ForeColor = $Color
+    $l.Location = New-Object Drawing.Point($X, $Y)
+    $style = if ($Bold) { [Drawing.FontStyle]::Bold } else { [Drawing.FontStyle]::Regular }
+    $l.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', $Size, $style
+    if ($MaxW -gt 0) { $l.MaximumSize = New-Object Drawing.Size($MaxW, 0) }
+    $Parent.Controls.Add($l)
+    return $l
+}
+
+function New-Button([string]$Text, $Color, [int]$X, [int]$Y, [int]$W, [int]$H, $Parent) {
+    $b = New-Object System.Windows.Forms.Button
+    $b.Text = $Text
+    $b.Location = New-Object Drawing.Point($X, $Y)
+    $b.Size = New-Object Drawing.Size($W, $H)
+    $b.FlatStyle = 'Flat'
+    $b.FlatAppearance.BorderSize = 0
+    $b.BackColor = $Color
+    $b.ForeColor = [Drawing.Color]::White
+    $b.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', 9.5, ([Drawing.FontStyle]::Bold)
+    $b.Cursor = 'Hand'
+    $Parent.Controls.Add($b)
+    return $b
+}
+
+function New-Card([int]$X, [int]$Y, [int]$W, [int]$H, [string]$Title, $Parent) {
+    $p = New-Object System.Windows.Forms.Panel
+    $p.Location = New-Object Drawing.Point($X, $Y)
+    $p.Size = New-Object Drawing.Size($W, $H)
+    $p.BackColor = $card
+    $path = Get-RoundPath $W $H 14
+    $p.Region = New-Object Drawing.Region -ArgumentList $path
+    $path.Dispose()
+    $p.Add_Paint({
+        param($s, $e)
+        $e.Graphics.SmoothingMode = 'AntiAlias'
+        $pen = New-Object Drawing.Pen -ArgumentList $line
+        $path = New-Object Drawing.Drawing2D.GraphicsPath
+        $path.AddArc(0, 0, 28, 28, 180, 90)
+        $path.AddArc($s.Width - 28, 0, 28, 28, 270, 90)
+        $path.AddArc($s.Width - 28, $s.Height - 28, 28, 28, 0, 90)
+        $path.AddArc(0, $s.Height - 28, 28, 28, 90, 90)
+        $path.CloseFigure()
+        $e.Graphics.DrawPath($pen, $path)
+        $pen.Dispose(); $path.Dispose()
+    })
+    New-Text $Title 9.5 $true $accent 16 12 $p | Out-Null
+    $Parent.Controls.Add($p)
+    return $p
+}
+
+function New-Grid([int]$X, [int]$Y, [int]$Width, [int]$Height, [string[]]$Headers, $Parent) {
+    $g = New-Object System.Windows.Forms.DataGridView
+    $g.Location = New-Object Drawing.Point($X, $Y)
+    $g.Size = New-Object Drawing.Size($Width, $Height)
+    $g.BackgroundColor = $card
+    $g.BorderStyle = 'None'
+    $g.GridColor = $line
+    $g.ReadOnly = $true
+    $g.AllowUserToAddRows = $false
+    $g.AllowUserToDeleteRows = $false
+    $g.AllowUserToResizeRows = $false
+    $g.RowHeadersVisible = $false
+    $g.SelectionMode = 'FullRowSelect'
+    $g.MultiSelect = $false
+    $g.AutoSizeColumnsMode = 'Fill'
+    $g.ColumnHeadersHeight = 30
+    $g.RowTemplate.Height = 27
+    $g.EnableHeadersVisualStyles = $false
+    $g.ColumnHeadersDefaultCellStyle.BackColor = $card2
+    $g.ColumnHeadersDefaultCellStyle.ForeColor = $textColor
+    $g.ColumnHeadersDefaultCellStyle.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', 9, ([Drawing.FontStyle]::Bold)
+    $g.DefaultCellStyle.BackColor = $card
+    $g.DefaultCellStyle.ForeColor = $textColor
+    $g.DefaultCellStyle.SelectionBackColor = $accent2
+    $g.DefaultCellStyle.SelectionForeColor = [Drawing.Color]::White
+    $g.DefaultCellStyle.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', 9
+    $i = 0
+    foreach ($h in $Headers) {
+        [void]$g.Columns.Add(('c' + $i), [string]$h)
+        $i++
+    }
+    $Parent.Controls.Add($g)
+    return $g
+}
+
+function Set-GridRows($Grid, $Rows) {
+    $Grid.Rows.Clear()
+    foreach ($r in @($Rows)) {
+        [void]$Grid.Rows.Add()
+        $row = $Grid.Rows[$Grid.Rows.Count - 1]
+        $arr = @($r)
+        for ($i = 0; $i -lt $arr.Count; $i++) {
+            $row.Cells[$i].Value = [string]$arr[$i]
+        }
+    }
+}
+
+# ---------------- layout ----------------
+
+$form = New-Object System.Windows.Forms.Form
+$form.Text = T 'admin_title' 'Kiberkit Admin'
+$form.ClientSize = New-Object Drawing.Size(1080, 680)
+$form.BackColor = $bg
+$form.ForeColor = $textColor
+$form.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', 9.5
+$form.FormBorderStyle = 'FixedSingle'
+$form.MaximizeBox = $false
+try {
+    $ico = Join-Path (Split-Path $script:RepoRoot -Parent) 'Kiberkit-Mini\assets\kit-logo.ico'
+    if (Test-Path $ico) { $form.Icon = New-Object Drawing.Icon -ArgumentList $ico }
+} catch { }
+
+$railPanel = New-Object System.Windows.Forms.Panel
+$railPanel.Location = New-Object Drawing.Point(0, 0)
+$railPanel.Size = New-Object Drawing.Size(170, 680)
+$railPanel.BackColor = $rail
+$form.Controls.Add($railPanel)
+$logo = New-Object System.Windows.Forms.PictureBox
+$logo.Location = New-Object Drawing.Point(16, 18)
+$logo.Size = New-Object Drawing.Size(42, 42)
+$logo.SizeMode = 'Zoom'
+$img = Join-Path (Split-Path $script:RepoRoot -Parent) 'Kiberkit-Mini\assets\kit-logo.png'
+if (Test-Path $img) { try { $logo.Image = [Drawing.Image]::FromFile($img) } catch { } }
+$railPanel.Controls.Add($logo)
+New-Text 'ADMIN' 8 $false $muted 66 26 $railPanel | Out-Null
+New-Text 'read-only' 7.5 $false $muted 66 42 $railPanel | Out-Null
+
+$content = New-Object System.Windows.Forms.Panel
+$content.Location = New-Object Drawing.Point(170, 0)
+$content.Size = New-Object Drawing.Size(910, 680)
+$content.BackColor = $bg
+$form.Controls.Add($content)
+
+$lblPage = New-Text (T 'nav_overview' 'Overview') 18 $true $textColor 24 18 $content
+$lblSub = New-Text (T 'admin_subtitle' 'Local read-only console') 9 $false $muted 24 50 $content
+$btnRefresh = New-Button (T 'refresh' 'Refresh') $accent2 766 18 120 34 $content
+
+$navOverview = New-Button (T 'nav_overview' 'Overview') $accent2 12 96 146 40 $railPanel
+$navClients = New-Button (T 'nav_clients' 'Clients') $rail 12 142 146 40 $railPanel
+$navServer = New-Button (T 'nav_server' 'Server') $rail 12 188 146 40 $railPanel
+$navReports = New-Button (T 'nav_reports' 'Reports') $rail 12 234 146 40 $railPanel
+$navCheck = New-Button (T 'nav_check' 'Check') $rail 12 280 146 40 $railPanel
+foreach ($b in @($navOverview, $navClients, $navServer, $navReports, $navCheck)) {
+    $b.TextAlign = 'MiddleLeft'
+    $b.Padding = New-Object System.Windows.Forms.Padding(10, 0, 0, 0)
+}
+
+$pageOverview = New-Object System.Windows.Forms.Panel
+$pageClients = New-Object System.Windows.Forms.Panel
+$pageServer = New-Object System.Windows.Forms.Panel
+$pageReports = New-Object System.Windows.Forms.Panel
+$pageCheck = New-Object System.Windows.Forms.Panel
+foreach ($p in @($pageOverview, $pageClients, $pageServer, $pageReports, $pageCheck)) {
+    $p.Location = New-Object Drawing.Point(0, 88)
+    $p.Size = New-Object Drawing.Size(910, 560)
+    $p.BackColor = $bg
+    $p.Visible = $false
+    $content.Controls.Add($p)
+}
+
+# overview
+$cardMini = New-Card 20 10 280 112 (T 'mini_title' 'Local Mini') $pageOverview
+$lblMini = New-Text '-' 12 $true $textColor 16 40 $cardMini
+$lblMini2 = New-Text '-' 8.5 $false $muted 16 70 $cardMini
+$cardVps = New-Card 320 10 280 112 (T 'vps_title' 'VPS') $pageOverview
+$lblVps = New-Text '-' 12 $true $textColor 16 40 $cardVps
+$lblVps2 = New-Text '-' 8.5 $false $muted 16 70 $cardVps
+$cardClients = New-Card 620 10 270 112 (T 'clients_title' 'Clients') $pageOverview
+$lblClients = New-Text '-' 18 $true $textColor 16 40 $cardClients
+$lblClients2 = New-Text '-' 8.5 $false $muted 16 76 $cardClients
+$cardPending = New-Card 20 140 280 112 (T 'pending_title' 'Requests') $pageOverview
+$lblPending = New-Text '-' 18 $true $textColor 16 40 $cardPending
+$lblPending2 = New-Text (T 'pending_none' 'No pending requests; API stage 3 is not connected') 8.5 $false $muted 16 76 $cardPending
+$cardState = New-Card 320 140 570 112 (T 'last_update' 'Updated') $pageOverview
+$lblState = New-Text '-' 9 $false $muted 16 40 $cardState
+$lblState2 = New-Text '-' 8.5 $false $muted 16 70 $cardState
+
+# clients
+$lblClientsSrc = New-Text ((T 'clients_source' 'Registry') + ': -') 8.5 $false $muted 20 4 $pageClients
+$clientHeaders = [string[]]@((T 'col_slot' 'Slot'), (T 'col_name' 'Name'), (T 'col_status' 'Status'), (T 'col_wg' 'WG IP'), (T 'col_kit' 'Kit'), (T 'col_seen' 'Last seen'), (T 'col_mb' 'MB'))
+$gridClients = New-Grid -X 20 -Y 30 -Width 870 -Height 450 -Headers $clientHeaders -Parent $pageClients
+$lblClientsDetail = New-Text '' 9 $false $muted 20 492 $pageClients
+
+# server
+$lblServerHost = New-Text '' 9 $false $textColor 20 8 $pageServer
+$lblServerCont = New-Text '' 9 $false $textColor 20 32 $pageServer
+$lblServerPeers = New-Text '' 9 $false $textColor 20 56 $pageServer
+$lblServerVer = New-Text '' 9 $false $textColor 20 80 $pageServer
+$txtServerRaw = New-Object System.Windows.Forms.TextBox
+$txtServerRaw.Location = New-Object Drawing.Point(20, 112)
+$txtServerRaw.Size = New-Object Drawing.Size(870, 410)
+$txtServerRaw.Multiline = $true
+$txtServerRaw.ReadOnly = $true
+$txtServerRaw.ScrollBars = 'Vertical'
+$txtServerRaw.BackColor = $card
+$txtServerRaw.ForeColor = $muted
+$txtServerRaw.BorderStyle = 'FixedSingle'
+$txtServerRaw.Font = New-Object Drawing.Font -ArgumentList 'Consolas', 9
+$pageServer.Controls.Add($txtServerRaw)
+
+# reports
+$lblReportsSrc = New-Text ((T 'reports_source' 'Reports') + ': -') 8.5 $false $muted 20 4 $pageReports
+$reportHeaders = [string[]]@((T 'col_time' 'Time'), (T 'col_host' 'Host'), (T 'col_client' 'Client'), (T 'col_version' 'Version'), (T 'col_kind' 'Kind'), (T 'col_degraded' 'Degraded'))
+$gridReports = New-Grid -X 20 -Y 30 -Width 870 -Height 390 -Headers $reportHeaders -Parent $pageReports
+$lblReportDetail = New-Text (T 'report_details' 'Selected report') 9 $false $muted 20 432 $pageReports
+$lblReportDetail.AutoSize = $false
+$lblReportDetail.Size = New-Object Drawing.Size(870, 100)
+
+# check
+$txtUrl = New-Object System.Windows.Forms.TextBox
+$txtUrl.Text = 'https://www.gstatic.com/generate_204'
+$txtUrl.Location = New-Object Drawing.Point(20, 10)
+$txtUrl.Size = New-Object Drawing.Size(520, 30)
+$txtUrl.BackColor = $card2
+$txtUrl.ForeColor = $textColor
+$txtUrl.BorderStyle = 'FixedSingle'
+$txtUrl.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', 10
+$pageCheck.Controls.Add($txtUrl)
+$btnCheckProxy = New-Button (T 'check_proxy' 'Via proxy') $accent2 550 8 105 34 $pageCheck
+$btnCheckDirect = New-Button (T 'check_direct' 'Direct') $card2 662 8 95 34 $pageCheck
+$btnCheckAll = New-Button (T 'check_all' 'Check set') $accent2 765 8 125 34 $pageCheck
+$lblCheck = New-Text (T 'check_idle' 'Enter a URL or check the set') 9 $false $muted 20 48 $pageCheck
+$checkHeaders = [string[]]@((T 'col_url' 'URL'), (T 'col_mode' 'Mode'), (T 'col_code' 'Code'), (T 'col_sec' 'Time, s'))
+$gridCheck = New-Grid -X 20 -Y 74 -Width 870 -Height 430 -Headers $checkHeaders -Parent $pageCheck
+
+$lblStatus = New-Text (T 'readonly' 'Read only') 8.5 $false $muted 20 646 $content
+
+# ---------------- behavior ----------------
+
+$script:Settings = Get-AdminSettings
+$script:Clients = @()
+$script:Reports = @()
+$script:Pending = @()
+$script:ServerStatus = $null
+
+function Set-ActiveNav($Active) {
+    foreach ($b in @($navOverview, $navClients, $navServer, $navReports, $navCheck)) {
+        $b.BackColor = $rail
+        $b.ForeColor = $muted
+    }
+    $Active.BackColor = $accent2
+    $Active.ForeColor = [Drawing.Color]::White
+}
+
+function Show-Page([string]$Name) {
+    foreach ($p in @($pageOverview, $pageClients, $pageServer, $pageReports, $pageCheck)) { $p.Visible = $false }
+    switch ($Name) {
+        'overview' { $pageOverview.Visible = $true; $lblPage.Text = T 'nav_overview' 'Overview'; Set-ActiveNav $navOverview }
+        'clients' { $pageClients.Visible = $true; $lblPage.Text = T 'nav_clients' 'Clients'; Set-ActiveNav $navClients }
+        'server' { $pageServer.Visible = $true; $lblPage.Text = T 'nav_server' 'Server'; Set-ActiveNav $navServer }
+        'reports' { $pageReports.Visible = $true; $lblPage.Text = T 'nav_reports' 'Reports'; Set-ActiveNav $navReports }
+        'check' { $pageCheck.Visible = $true; $lblPage.Text = T 'nav_check' 'Check'; Set-ActiveNav $navCheck }
+    }
+}
+
+function Update-Overview {
+    $m = Get-AdminMiniStatus $script:Settings.miniDir
+    $state = $m.State
+    if ($state -eq 'running') { $lblMini.Text = T 'running' 'Running'; $lblMini.ForeColor = $green }
+    elseif ($state -eq 'stopped') { $lblMini.Text = T 'stopped' 'Stopped'; $lblMini.ForeColor = $red }
+    else { $lblMini.Text = $state; $lblMini.ForeColor = $muted }
+    $lblMini2.Text = ('port=' + $m.Port + '  proxy=' + $m.Proxy + '  v=' + $m.Version)
+
+    $s = $script:ServerStatus
+    if (-not $s) { $s = Get-AdminServerStatus $script:Settings; $script:ServerStatus = $s }
+    if ($s.Reachable) { $lblVps.Text = T 'reachable' 'Reachable'; $lblVps.ForeColor = $green }
+    else { $lblVps.Text = T 'unreachable' 'Unreachable'; $lblVps.ForeColor = $red }
+    $lblVps2.Text = ($s.Hostname + '  ' + $s.Container)
+
+    $lblClients.Text = [string]@($script:Clients).Count
+    $lblClients2.Text = T 'clients_source' 'Registry'
+    $lblPending.Text = [string]@($script:Pending).Count
+    $lblState.Text = ('Mini=' + $state + '; VPS=' + $s.Reachable + '; registry=' + $script:Settings.registry)
+    $lblState2.Text = ('peers=' + $s.Peers + '; awg=' + $s.Awg + '; go=' + $s.Go)
+}
+
+function Update-Clients {
+    $script:Clients = @(Get-AdminClients $script:Settings.registry)
+    $rows = @()
+    foreach ($c in $script:Clients) {
+        $rows += ,@($c.Slot, $c.Name, $c.Status, $c.WgIp, $c.Kit, $c.LastSeen, $c.TrafficMb)
+    }
+    Set-GridRows $gridClients $rows
+    $lblClientsSrc.Text = ((T 'clients_source' 'Registry') + ': ' + $script:Settings.registry)
+}
+
+function Update-Reports {
+    $script:Reports = @(Get-AdminReports $script:Settings.reportsDir)
+    $rows = @()
+    foreach ($r in $script:Reports) {
+        $rows += ,@($r.Time, $r.Host, $r.Client, $r.Version, $r.Kind, $r.Degraded)
+    }
+    Set-GridRows $gridReports $rows
+    $lblReportsSrc.Text = ((T 'reports_source' 'Reports') + ': ' + $script:Settings.reportsDir)
+    $lblReportDetail.Text = T 'report_details' 'Selected report'
+}
+
+function Update-Pending {
+    $script:Pending = @(Get-AdminPending $script:Settings.pendingFile)
+    $lblPending.Text = [string]@($script:Pending).Count
+    if (@($script:Pending).Count -eq 0) {
+        $lblPending2.Text = T 'pending_none' 'No pending requests; API stage 3 is not connected'
+    } else {
+        $lblPending2.Text = (@($script:Pending) | ForEach-Object { [string]$_.name } | Select-Object -First 4) -join ', '
+    }
+}
+
+function Update-Server {
+    $s = $script:ServerStatus
+    if (-not $s) { $s = Get-AdminServerStatus $script:Settings; $script:ServerStatus = $s }
+    $lblServerHost.Text = ((T 'vps_title' 'VPS') + ': ' + $s.Host + '  hostname=' + $s.Hostname + '  reachable=' + $s.Reachable)
+    $lblServerCont.Text = ('container=' + $s.Container + '  peers=' + $s.Peers)
+    $lblServerPeers.Text = ('awg=' + $s.Awg)
+    $lblServerVer.Text = ('amneziawg-go=' + $s.Go)
+    $txtServerRaw.Text = @(
+        'host=' + $s.Host,
+        'hostname=' + $s.Hostname,
+        'reachable=' + $s.Reachable,
+        'container=' + $s.Container,
+        'peers=' + $s.Peers,
+        'awg=' + $s.Awg,
+        'go=' + $s.Go,
+        'error=' + $s.Error
+    ) -join "`r`n"
+}
+
+function Update-All {
+    $lblStatus.Text = T 'refresh_busy' 'Refreshing...'
+    [Windows.Forms.Application]::DoEvents()
+    $script:ServerStatus = Get-AdminServerStatus $script:Settings
+    Update-Clients
+    Update-Reports
+    Update-Pending
+    Update-Overview
+    Update-Server
+    $lblStatus.Text = ((T 'last_update' 'Updated') + ' ' + (Get-Date).ToString('HH:mm:ss') + '  |  ' + (T 'readonly' 'Read only'))
+}
+
+function Add-CheckResult($r) {
+    [void]$gridCheck.Rows.Add([object[]]@($r.Url, $r.Mode, $r.Code, $r.Time))
+}
+
+function Invoke-Check([string]$Mode) {
+    $u = $txtUrl.Text.Trim()
+    if ($u -notmatch '^https?://') { return }
+    $lblCheck.Text = (T 'refresh_busy' 'Checking...')
+    [Windows.Forms.Application]::DoEvents()
+    $r = Invoke-AdminUrlCheck $u $Mode $script:Settings.proxyPort
+    Add-CheckResult $r
+    $lblCheck.Text = ($Mode + ': ' + $r.Code + '  ' + $r.Time + ' s')
+}
+
+function Invoke-AllChecks {
+    $urls = @(
+        'https://www.gstatic.com/generate_204',
+        'https://chatgpt.com/',
+        'https://gemini.google.com/',
+        'https://www.youtube.com/',
+        'https://avito.ru/',
+        'https://aliexpress.ru/',
+        'https://web.telegram.org/'
+    )
+    $btnCheckAll.Enabled = $false
+    $gridCheck.Rows.Clear()
+    $i = 0
+    foreach ($u in $urls) {
+        foreach ($mode in @('proxy', 'direct')) {
+            $i++
+            $lblCheck.Text = ('(' + $i + '/' + ($urls.Count * 2) + ') ' + $mode + ': ' + $u)
+            [Windows.Forms.Application]::DoEvents()
+            $r = Invoke-AdminUrlCheck $u $mode $script:Settings.proxyPort 12
+            Add-CheckResult $r
+        }
+    }
+    $btnCheckAll.Enabled = $true
+    $lblCheck.Text = ((T 'check_result' 'Result') + ': ' + @($gridCheck.Rows).Count + ' checks')
+}
+
+$navOverview.Add_Click({ Show-Page 'overview' })
+$navClients.Add_Click({ Show-Page 'clients' })
+$navServer.Add_Click({ Show-Page 'server' })
+$navReports.Add_Click({ Show-Page 'reports' })
+$navCheck.Add_Click({ Show-Page 'check' })
+$btnRefresh.Add_Click({ Update-All })
+$btnCheckProxy.Add_Click({ Invoke-Check 'proxy' })
+$btnCheckDirect.Add_Click({ Invoke-Check 'direct' })
+$btnCheckAll.Add_Click({ Invoke-AllChecks })
+
+$gridClients.Add_SelectionChanged({
+    if ($gridClients.SelectedRows.Count -gt 0) {
+        $i = $gridClients.SelectedRows[0].Index
+        if ($i -ge 0 -and $i -lt @($script:Clients).Count) {
+            $c = $script:Clients[$i]
+            $lblClientsDetail.Text = ('slot=' + $c.Slot + '  name=' + $c.Name + '  id=' + $c.Id + '  status=' + $c.Status + '  wg=' + $c.WgIp + '  kit=' + $c.Kit + '  last_seen=' + $c.LastSeen)
+        }
+    }
+})
+
+$gridReports.Add_SelectionChanged({
+    if ($gridReports.SelectedRows.Count -gt 0) {
+        $i = $gridReports.SelectedRows[0].Index
+        if ($i -ge 0 -and $i -lt @($script:Reports).Count) {
+            $r = $script:Reports[$i]
+            $lblReportDetail.Text = ('file=' + $r.File + "`r`n" + 'host=' + $r.Host + '  client=' + $r.Client + '  version=' + $r.Version + '  kind=' + $r.Kind + '  degraded=' + $r.Degraded + '  reason=' + $r.Reason)
+        }
+    }
+})
+
+Show-Page 'overview'
+Update-All
+if ($Page -and $Page -ne 'overview') { Show-Page $Page }
+
+if ($Screenshot) {
+    $form.StartPosition = 'Manual'
+    $form.Location = New-Object Drawing.Point(-3000, -3000)
+    $form.ShowInTaskbar = $false
+    $shotTimer = New-Object System.Windows.Forms.Timer
+    $shotTimer.Interval = 5000
+    $shotTimer.Add_Tick({
+        Update-All
+        $bmp = New-Object Drawing.Bitmap -ArgumentList $form.ClientSize.Width, $form.ClientSize.Height
+        $rect = New-Object Drawing.Rectangle -ArgumentList 0, 0, $form.ClientSize.Width, $form.ClientSize.Height
+        $form.DrawToBitmap($bmp, $rect)
+        $bmp.Save($Screenshot, [Drawing.Imaging.ImageFormat]::Png)
+        $bmp.Dispose()
+        $shotTimer.Stop()
+        $form.Close()
+    })
+    $shotTimer.Start()
+}
+
+[Windows.Forms.Application]::Run($form)
+try { $mutex.ReleaseMutex() } catch { }
+$form.Dispose()
+exit 0
