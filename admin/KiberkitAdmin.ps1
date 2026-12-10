@@ -262,6 +262,8 @@ $btnReprofile.Enabled = $false
 $lblClientsSrc = New-Text ((T 'clients_source' 'Registry') + ': -') 8.5 $false $muted 20 4 $pageClients
 $clientHeaders = [string[]]@((T 'col_slot' 'Slot'), (T 'col_name' 'Name'), (T 'col_status' 'Status'), (T 'col_wg' 'WG IP'), (T 'col_kit' 'Kit'), (T 'col_seen' 'Last seen'), (T 'col_mb' 'MB'), (T 'col_source' 'Source'))
 $gridClients = New-Grid -X 20 -Y 30 -Width 870 -Height 430 -Headers $clientHeaders -Parent $pageClients
+$gridClients.AutoSizeColumnsMode = 'AllCells'
+$gridClients.AllowUserToResizeColumns = $true
 $lblClientsDetail = New-Text '' 9 $false $muted 20 470 $pageClients
 $lblClientsDetail.AutoSize = $false
 $lblClientsDetail.Size = New-Object Drawing.Size(650, 30)
@@ -447,6 +449,10 @@ function Update-Clients {
         $rows += ,@($c.Slot, $c.Name, $c.Status, $c.WgIp, $c.Kit, $c.LastSeen, $c.TrafficMb, $c.Source)
     }
     Set-GridRows $gridClients $rows
+    $gridClients.AutoResizeColumns([System.Windows.Forms.DataGridViewAutoSizeColumnsMode]::AllCells)
+    if ($gridClients.Columns.Count -gt 7) {
+        $gridClients.Columns[7].AutoSizeMode = [System.Windows.Forms.DataGridViewAutoSizeColumnMode]::Fill
+    }
     $lblClientsSrc.Text = ((T 'clients_source' 'Registry') + ': ' + $script:Settings.registry + $(if ($controlError) { '; control error' } else { '; control ok' }))
     Update-ActionStates
 }
