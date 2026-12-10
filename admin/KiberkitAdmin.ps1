@@ -186,6 +186,8 @@ $chkWrite.ForeColor = $muted
 $chkWrite.FlatStyle = 'Flat'
 $content.Controls.Add($chkWrite)
 $btnRefresh = New-Button (T 'refresh_all' 'Refresh all') $accent2 766 18 120 34 $content
+$tipMain = New-Object System.Windows.Forms.ToolTip
+$tipMain.SetToolTip($btnRefresh, (T 'refresh_all_tip' 'Reload VPS, requests, clients and reports'))
 
 $navOverview = New-Button (T 'nav_overview' 'Overview') $accent2 12 96 146 40 $railPanel
 $navRequests = New-Button (T 'nav_requests' 'Requests') $rail 12 142 146 40 $railPanel
@@ -248,7 +250,6 @@ $btnApprove = New-Button (T 'approve' 'Approve') $accent2 250 454 120 34 $pageRe
 $btnReject = New-Button (T 'reject' 'Reject') $card2 382 454 110 34 $pageRequests
 $btnReject.ForeColor = $red
 $btnReprofile = New-Button (T 'reprofile' 'Reissue profile') $card2 500 454 150 34 $pageRequests
-$btnReqRefresh = New-Button (T 'refresh' 'Refresh') $card2 760 454 110 34 $pageRequests
 $lblReqHint = New-Text (T 'req_hint' 'Select a request and enable changes') 8.5 $false $muted 20 492 $pageRequests
 $lblReqHint.AutoSize = $false
 $lblReqHint.Size = New-Object Drawing.Size(700, 24)
@@ -268,24 +269,36 @@ $btnRevoke.ForeColor = $red
 $btnRevoke.Enabled = $false
 
 # server
-$lblServerHost = New-Text '' 9 $false $textColor 20 8 $pageServer
-$lblServerCont = New-Text '' 9 $false $textColor 20 32 $pageServer
-$lblServerPeers = New-Text '' 9 $false $textColor 20 56 $pageServer
-$lblServerVer = New-Text '' 9 $false $textColor 20 80 $pageServer
+$cardSrvConn = New-Card 20 10 420 150 (T 'srv_conn' 'Connection') $pageServer
+$lblServerHost = New-Text '' 10 $true $textColor 16 38 $cardSrvConn
+$lblServerHostname = New-Text '' 9 $false $muted 16 66 $cardSrvConn
+$lblServerReach = New-Text '' 9 $true $muted 16 92 $cardSrvConn
+$lblServerError = New-Text '' 8.5 $false $red 16 118 $cardSrvConn 388
+
+$cardSrvWg = New-Card 460 10 430 150 (T 'srv_wg' 'AmneziaWG') $pageServer
+$lblServerCont = New-Text '' 9 $false $textColor 16 38 $cardSrvWg
+$lblServerPeers = New-Text '' 9 $false $textColor 16 64 $cardSrvWg
+$lblServerAwg = New-Text '' 9 $false $muted 16 90 $cardSrvWg
+$lblServerGo = New-Text '' 9 $false $muted 16 116 $cardSrvWg
+
+$cardSrvRaw = New-Card 20 175 870 250 (T 'srv_raw' 'Raw SSH output') $pageServer
 $txtServerRaw = New-Object System.Windows.Forms.TextBox
-$txtServerRaw.Location = New-Object Drawing.Point(20, 112)
-$txtServerRaw.Size = New-Object Drawing.Size(870, 410)
+$txtServerRaw.Location = New-Object Drawing.Point(16, 38)
+$txtServerRaw.Size = New-Object Drawing.Size(838, 196)
 $txtServerRaw.Multiline = $true
 $txtServerRaw.ReadOnly = $true
-$txtServerRaw.ScrollBars = 'Vertical'
+$txtServerRaw.ScrollBars = 'Both'
+$txtServerRaw.WordWrap = $false
 $txtServerRaw.BackColor = $card
 $txtServerRaw.ForeColor = $muted
 $txtServerRaw.BorderStyle = 'FixedSingle'
 $txtServerRaw.Font = New-Object Drawing.Font -ArgumentList 'Consolas', 9
-$pageServer.Controls.Add($txtServerRaw)
+$cardSrvRaw.Controls.Add($txtServerRaw)
+$btnServerRefresh = New-Button (T 'srv_check' 'Check server') $accent2 720 440 170 34 $pageServer
+$lblServerChecked = New-Text '' 8.5 $false $muted 20 450 $pageServer
 
 # reports
-$lblReportsSrc = New-Text ((T 'reports_source' 'Reports') + ': -') 8.5 $false $muted 20 4 $pageReports
+$lblReportsSrc = New-Text (T 'reports_desc' 'Client diagnostics: site checks, errors, versions') 8.5 $false $muted 20 4 $pageReports
 $reportHeaders = [string[]]@((T 'col_time' 'Time'), (T 'col_host' 'Host'), (T 'col_client' 'Client'), (T 'col_version' 'Version'), (T 'col_kind' 'Kind'), (T 'col_degraded' 'Degraded'), (T 'col_source' 'Source'))
 $gridReports = New-Grid -X 20 -Y 30 -Width 870 -Height 390 -Headers $reportHeaders -Parent $pageReports
 $lblReportDetail = New-Text (T 'report_details' 'Selected report') 9 $false $muted 20 432 $pageReports
@@ -360,10 +373,11 @@ function Update-Overview {
     $lblClients.Text = [string]@($script:Clients).Count
     $lblClients2.Text = (T 'clients_source' 'Registry') + ' + control'
     $lblPending.Text = [string]$pending.Count
+    $ctlState = (T 'req_source' 'Control API') + ': ' + $(if ($script:ControlError) { 'error' } else { 'ok' })
     if ($pending.Count -eq 0) {
-        $lblPending2.Text = T 'pending_none' 'No pending requests'
+        $lblPending2.Text = (T 'pending_none' 'No pending requests') + '  |  ' + $ctlState
     } else {
-        $lblPending2.Text = ($pending | ForEach-Object { [string]$_.name } | Select-Object -First 4) -join ', '
+        $lblPending2.Text = (($pending | ForEach-Object { [string]$_.name } | Select-Object -First 4) -join ', ') + '  |  ' + $ctlState
     }
     $lblState.Text = ('Mini=' + $state + '; VPS=' + $s.Reachable + '; registry=' + $script:Settings.registry + '; control=' + $(if ($script:ControlError) { 'error' } else { 'ok' }))
     $lblState2.Text = ('peers=' + $s.Peers + '; awg=' + $s.Awg + '; go=' + $s.Go)
@@ -397,19 +411,29 @@ function Update-Requests {
 }
 
 function Update-Clients {
-    $rowsData = @()
-    foreach ($c in @(Get-AdminClients $script:Settings.registry)) {
-        $rowsData += [pscustomobject]@{ Slot = $c.Slot; Name = $c.Name; Id = $c.Id; Status = $c.Status; WgIp = $c.WgIp; Kit = $c.Kit; LastSeen = $c.LastSeen; TrafficMb = $c.TrafficMb; Source = 'legacy' }
-    }
+    $controlRows = @()
     $controlError = ''
     try {
         foreach ($c in @(Get-AdminControlClients)) {
-            $rowsData += [pscustomobject]@{ Slot = [int]$c.slot; Name = [string]$c.name; Id = [string]$c.id; Status = [string]$c.status; WgIp = [string]$c.ip; Kit = 'v2'; LastSeen = [string]$c.last_seen; TrafficMb = ''; Source = 'control' }
+            $controlRows += [pscustomobject]@{ Slot = [int]$c.slot; Name = [string]$c.name; Id = [string]$c.id; Status = [string]$c.status; WgIp = [string]$c.ip; Kit = 'v2'; LastSeen = [string]$c.last_seen; TrafficMb = ''; Source = 'control' }
         }
     } catch {
         $controlError = $_.Exception.Message
     }
-    $script:Clients = @($rowsData | Sort-Object Slot)
+    $controlNames = @{}
+    $controlIps = @{}
+    foreach ($c in $controlRows) {
+        if ($c.Name) { $controlNames[$c.Name.ToLower()] = $true }
+        if ($c.WgIp) { $controlIps[$c.WgIp] = $true }
+    }
+    $rowsData = @()
+    foreach ($c in @(Get-AdminClients $script:Settings.registry)) {
+        if ($c.Name -and $controlNames[$c.Name.ToLower()]) { continue }
+        if ($c.WgIp -and $controlIps[$c.WgIp]) { continue }
+        $rowsData += [pscustomobject]@{ Slot = $c.Slot; Name = $c.Name; Id = $c.Id; Status = $c.Status; WgIp = $c.WgIp; Kit = $c.Kit; LastSeen = $c.LastSeen; TrafficMb = $c.TrafficMb; Source = 'legacy' }
+    }
+    $rowsData += $controlRows
+    $script:Clients = @($rowsData | Sort-Object Name, Slot)
     $rows = @()
     foreach ($c in $script:Clients) {
         $rows += ,@($c.Slot, $c.Name, $c.Status, $c.WgIp, $c.Kit, $c.LastSeen, $c.TrafficMb, $c.Source)
@@ -427,13 +451,20 @@ function Update-Reports {
     try {
         foreach ($r in @(Get-AdminControlReports)) {
             $p = $r.payload
+            $kind = 'v2'
+            if ($p -and $p.kind) { $kind = [string]$p.kind }
+            $version = ''
+            if ($p -and $p.version) { $version = [string]$p.version }
+            elseif ($p -and $p.client_version) { $version = [string]$p.client_version }
+            $result = ''
+            if ($p -and $p.summary -and $p.summary.result) { $result = [string]$p.summary.result }
             $rowsData += [pscustomobject]@{
                 Time = [string]$r.created
                 Host = $(if ($p -and $p.host) { [string]$p.host } else { 'control' })
                 Client = $(if ($r.client_id) { [string]$r.client_id } elseif ($r.request_id) { [string]$r.request_id } else { '' })
-                Version = $(if ($p -and $p.client_version) { [string]$p.client_version } else { '' })
-                Kind = 'v2'
-                Degraded = ''
+                Version = $version
+                Kind = $kind
+                Degraded = $result
                 Reason = ''
                 Url = $(if ($p -and $p.url) { [string]$p.url } else { '' })
                 File = ''
@@ -447,7 +478,7 @@ function Update-Reports {
         $rows += ,@($r.Time, $r.Host, $r.Client, $r.Version, $r.Kind, $r.Degraded, $r.Source)
     }
     Set-GridRows $gridReports $rows
-    $lblReportsSrc.Text = ((T 'reports_source' 'Reports') + ': legacy + control')
+    $lblReportsSrc.Text = (T 'reports_desc' 'Client diagnostics: site checks, errors, versions') + '  |  ' + (T 'reports_source' 'Source') + ': legacy + control'
     $lblReportDetail.Text = T 'report_details' 'Selected report'
 }
 
@@ -456,13 +487,34 @@ function Update-Pending {
     $lblPending.Text = [string]@($script:Pending).Count
 }
 
-function Update-Server {
+function Update-Server([switch]$Force) {
+    if ($Force -or -not $script:ServerStatus) {
+        $script:ServerStatus = Get-AdminServerStatus $script:Settings
+    }
     $s = $script:ServerStatus
-    if (-not $s) { $s = Get-AdminServerStatus $script:Settings; $script:ServerStatus = $s }
-    $lblServerHost.Text = ((T 'vps_title' 'VPS') + ': ' + $s.Host + '  hostname=' + $s.Hostname + '  reachable=' + $s.Reachable)
-    $lblServerCont.Text = ('container=' + $s.Container + '  peers=' + $s.Peers)
-    $lblServerPeers.Text = ('awg=' + $s.Awg)
-    $lblServerVer.Text = ('amneziawg-go=' + $s.Go)
+    $lblServerHost.Text = (T 'srv_host' 'VPS') + ': ' + $s.Host
+    $lblServerHostname.Text = (T 'srv_hostname' 'Hostname') + ': ' + $s.Hostname
+    $reach = if ($s.Reachable) { T 'srv_yes' 'Yes' } else { T 'srv_no' 'No' }
+    $lblServerReach.Text = (T 'srv_reach' 'Reachable') + ': ' + $reach
+    if ($s.Reachable) { $lblServerReach.ForeColor = $green } else { $lblServerReach.ForeColor = $red }
+    if ($s.Error) {
+        $lblServerError.Text = (T 'srv_error' 'Error') + ': ' + $s.Error
+        $lblServerError.ForeColor = $red
+    } else {
+        $lblServerError.Text = T 'srv_no_error' 'No errors'
+        $lblServerError.ForeColor = $green
+    }
+    $contName = [string]$s.Container
+    $contState = ''
+    if ($contName -match '^([^=]+)=(.+)$') {
+        $contName = $Matches[1]
+        $contState = $Matches[2]
+    }
+    $lblServerCont.Text = (T 'srv_container' 'Container') + ': ' + $contName
+    if ($contState) { $lblServerCont.Text += '  (' + $contState + ')' }
+    $lblServerPeers.Text = (T 'srv_peers' 'Peers') + ': ' + $s.Peers
+    $lblServerAwg.Text = 'awg: ' + $s.Awg
+    $lblServerGo.Text = 'amneziawg-go: ' + $s.Go
     $txtServerRaw.Text = @(
         'host=' + $s.Host,
         'hostname=' + $s.Hostname,
@@ -473,6 +525,9 @@ function Update-Server {
         'go=' + $s.Go,
         'error=' + $s.Error
     ) -join "`r`n"
+    if ($Force) {
+        $lblServerChecked.Text = (T 'srv_checked' 'Checked') + ' ' + (Get-Date).ToString('HH:mm:ss')
+    }
 }
 
 function Update-All {
@@ -582,7 +637,7 @@ $navServer.Add_Click({ Show-Page 'server' })
 $navReports.Add_Click({ Show-Page 'reports' })
 $navCheck.Add_Click({ Show-Page 'check' })
 $btnRefresh.Add_Click({ Update-All })
-$btnReqRefresh.Add_Click({ Update-All })
+$btnServerRefresh.Add_Click({ Update-Server -Force })
 $chkWrite.Add_CheckedChanged({ Update-ActionStates })
 $btnCheckProxy.Add_Click({ Invoke-Check 'proxy' })
 $btnCheckDirect.Add_Click({ Invoke-Check 'direct' })
@@ -700,7 +755,8 @@ $btnRevoke.Add_Click({
     if (-not $chkWrite.Checked) {
         [System.Windows.Forms.MessageBox]::Show((T 'write_required' 'Enable changes first'), (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Warning') | Out-Null
         return
-    }    if (-not $gridClients.CurrentRow) {
+    }
+    if (-not $gridClients.CurrentRow) {
         [System.Windows.Forms.MessageBox]::Show((T 'req_select' 'Select a client first'), (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Warning') | Out-Null
         return
     }
@@ -759,24 +815,27 @@ $gridReports.Add_SelectionChanged({
 Show-Page 'overview'
 if ($Page -and $Page -ne 'overview') { Show-Page $Page }
 
-$form.Add_Shown({
-    Update-All
-})
 $form.Add_FormClosing({
     try { $mutex.ReleaseMutex() } catch { }
 })
 $form.Add_FormClosed({
     [Environment]::Exit(0)
 })
+$loadTimer = New-Object System.Windows.Forms.Timer
+$loadTimer.Interval = 500
+$loadTimer.Add_Tick({
+    $loadTimer.Stop()
+    Update-All
+})
+$loadTimer.Start()
 
 if ($Screenshot) {
     $form.StartPosition = 'Manual'
     $form.Location = New-Object Drawing.Point(-3000, -3000)
     $form.ShowInTaskbar = $false
     $shotTimer = New-Object System.Windows.Forms.Timer
-    $shotTimer.Interval = 5000
+    $shotTimer.Interval = 15000
     $shotTimer.Add_Tick({
-        Update-All
         $bmp = New-Object Drawing.Bitmap -ArgumentList $form.ClientSize.Width, $form.ClientSize.Height
         $rect = New-Object Drawing.Rectangle -ArgumentList 0, 0, $form.ClientSize.Width, $form.ClientSize.Height
         $form.DrawToBitmap($bmp, $rect)
