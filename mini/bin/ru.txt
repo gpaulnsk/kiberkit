@@ -243,3 +243,6 @@ win_ms=мс
 win_gb=ГБ
 win_mb=МБ
 win_mbps=МБ/с
+win_tg_connect=Подключить ТГ
+win_tg_confirm=Подтвердите в Telegram
+win_tg_missing=Telegram не найден

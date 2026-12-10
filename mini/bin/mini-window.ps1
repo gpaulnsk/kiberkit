@@ -37,6 +37,7 @@ if (-not $settings.profile -and $profiles.Count -eq 1) {
 }
 $script:lastDown = [int64]0
 $script:lastUp = [int64]0
+$script:tgHintUntil = $null
 $script:lastTime = Get-Date
 $script:traceJob = $null
 $script:siteJob = $null
@@ -260,6 +261,8 @@ $statusPill.Size = New-Object Drawing.Size(120, 30)
 $statusPill.TextAlign = 'MiddleCenter'
 $statusPill.BackColor = $muted
 $statusPill.Region = New-Object Drawing.Region -ArgumentList (Get-RoundPath 120 30 15)
+$btnTg = New-Button (T 'win_tg_connect' 'Connect Telegram') $card2 580 16 166 34 $content
+$btnTg.ForeColor = $accent
 
 $c1 = New-Card 24 86 560 170 (T 'win_connection' 'Connection')
 $content.Controls.Add($c1)
@@ -322,6 +325,10 @@ $btnFull.ForeColor = $accent
 
 # ---------------- behavior ----------------
 function Update-Ui {
+    if ($script:tgHintUntil -and (Get-Date) -gt $script:tgHintUntil) {
+        $btnTg.Text = T 'win_tg_connect' 'Connect Telegram'
+        $script:tgHintUntil = $null
+    }
     $st = Get-MiniCoreStatus $uiSettings
     $script:running = [bool]$st.Running
     if ($script:running) {
@@ -599,6 +606,15 @@ $btnFull.Add_Click({
 $navSettings.Add_Click({ Show-Settings })
 $ln2.Add_Click({ Show-Settings })
 $ic2.Add_Click({ Show-Settings })
+$btnTg.Add_Click({
+    try {
+        Start-Process 'tg://socks?server=127.0.0.1&port=7890'
+        $btnTg.Text = T 'win_tg_confirm' 'Confirm in Telegram'
+        $script:tgHintUntil = (Get-Date).AddSeconds(8)
+    } catch {
+        [System.Windows.Forms.MessageBox]::Show((T 'win_tg_missing' 'Telegram not found'), (T 'win_title' 'Kiberkit Mini'), 'OK', 'Warning') | Out-Null
+    }
+})
 
 $uiTimer = New-Object System.Windows.Forms.Timer
 $uiTimer.Interval = 2000
