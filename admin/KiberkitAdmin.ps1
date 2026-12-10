@@ -246,12 +246,14 @@ $pageRequests.Controls.Add($txtSlot)
 $btnApprove = New-Button (T 'approve' 'Approve') $accent2 250 454 120 34 $pageRequests
 $btnReject = New-Button (T 'reject' 'Reject') $card2 382 454 110 34 $pageRequests
 $btnReject.ForeColor = $red
+$btnReprofile = New-Button (T 'reprofile' 'Reissue profile') $card2 500 454 150 34 $pageRequests
 $btnReqRefresh = New-Button (T 'refresh' 'Refresh') $card2 760 454 110 34 $pageRequests
 $lblReqHint = New-Text (T 'req_hint' 'Select a request and enable changes') 8.5 $false $muted 20 492 $pageRequests
 $lblReqHint.AutoSize = $false
 $lblReqHint.Size = New-Object Drawing.Size(700, 24)
 $btnApprove.Enabled = $false
 $btnReject.Enabled = $false
+$btnReprofile.Enabled = $false
 
 # clients
 $lblClientsSrc = New-Text ((T 'clients_source' 'Registry') + ': -') 8.5 $false $muted 20 4 $pageClients
@@ -488,10 +490,12 @@ function Update-All {
 
 function Update-ActionStates {
     $reqOk = $false
+    $reqApproved = $false
     if ($gridRequests.CurrentRow) {
         $i = $gridRequests.CurrentRow.Index
         if ($i -ge 0 -and $i -lt @($script:Requests).Count) {
             $reqOk = ([string]$script:Requests[$i].status -eq 'pending')
+            $reqApproved = ([string]$script:Requests[$i].status -eq 'approved')
         }
     }
     $clientOk = $false
@@ -504,6 +508,7 @@ function Update-ActionStates {
     }
     $btnApprove.Enabled = $reqOk
     $btnReject.Enabled = $reqOk
+    $btnReprofile.Enabled = $reqApproved
     $btnRevoke.Enabled = $clientOk
     if ($lblReqHint) {
         if ($chkWrite.Checked) { $lblReqHint.Text = T 'req_hint_on' 'Changes enabled; select a request' }
@@ -639,12 +644,48 @@ $btnReject.Add_Click({
     }
 })
 
-$btnRevoke.Add_Click({
+$btnReprofile.Add_Click({
     if (-not $chkWrite.Checked) {
         [System.Windows.Forms.MessageBox]::Show((T 'write_required' 'Enable changes first'), (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Warning') | Out-Null
         return
     }
-    if (-not $gridClients.CurrentRow) {
+    if (-not $gridRequests.CurrentRow) {
+        [System.Windows.Forms.MessageBox]::Show((T 'req_select' 'Select a request first'), (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Warning') | Out-Null
+        return
+    }
+    $i = $gridRequests.CurrentRow.Index
+    if ($i -lt 0 -or $i -ge @($script:Requests).Count) { return }
+    $r = $script:Requests[$i]
+    if ($r.status -ne 'approved') {
+        [System.Windows.Forms.MessageBox]::Show((T 'req_not_approved' 'Request is not approved'), (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Warning') | Out-Null
+        return
+    }
+    $msg = T 'confirm_reprofile' 'Reissue the profile for this client?' + "`r`n" + $r.name + '  ' + $r.ip
+    $answer = [System.Windows.Forms.MessageBox]::Show($msg, (T 'admin_title' 'Kiberkit Admin'), 'YesNo', 'Question')
+    if ($answer -ne 'Yes') { return }
+    $lblStatus.Text = T 'refresh_busy' 'Working...'
+    $btnApprove.Enabled = $false
+    $btnReject.Enabled = $false
+    $btnReprofile.Enabled = $false
+    [Windows.Forms.Application]::DoEvents()
+    try {
+        $res = Reprofile-AdminRequest $r.id
+        Update-All
+        $done = (T 'reprofile_done' 'Profile reissued') + "`r`n" + $r.name
+        if ($res.ip) { $done += '  ip=' + $res.ip }
+        if ($res.length) { $done += '  bytes=' + $res.length }
+        $done += "`r`n" + (T 'reprofile_client_hint' 'Run START.cmd on the client')
+        [System.Windows.Forms.MessageBox]::Show($done, (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Information') | Out-Null
+    } catch {
+        [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, (T 'win_error' 'Error')) | Out-Null
+    }
+})
+
+$btnRevoke.Add_Click({
+    if (-not $chkWrite.Checked) {
+        [System.Windows.Forms.MessageBox]::Show((T 'write_required' 'Enable changes first'), (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Warning') | Out-Null
+        return
+    }    if (-not $gridClients.CurrentRow) {
         [System.Windows.Forms.MessageBox]::Show((T 'req_select' 'Select a client first'), (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Warning') | Out-Null
         return
     }

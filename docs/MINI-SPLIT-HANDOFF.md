@@ -113,10 +113,12 @@ State/report endpoints проверены; `/api/v2/admin` снаружи 404.
 
 - Обзор: локальный Mini, VPS, клиенты, pending, версии.
 - Заявки: pending/approved/rejected; approve с необязательным слотом
-  (пусто = авто), reject.
+  (пусто = авто), reject, «Переиздать профиль» для approved (вызывает
+  `kkctl reprofile`).
 - Клиенты: legacy-реестр + control API, колонка Source; revoke только
   control.
-- Отчёты: старый inbox + `/api/v2/admin/reports`.
+- Отчёты: старый inbox + `/api/v2/admin/reports`; отчёт обновляет
+  `last_seen` клиента.
 - Проверка: URL через `127.0.0.1:7890` и напрямую.
 - Запись включается галочкой «Разрешить изменения»; действия с
   подтверждением. Admin-токен остаётся на VPS, админка зовёт `kkctl` по SSH.

@@ -420,10 +420,17 @@ class Handler(BaseHTTPRequestHandler):
                     conn.close()
                     self.send_json(401, {"error": "unknown token"})
                     return
+                seen_id = client["id"] if client else None
+                if not seen_id and row is not None:
+                    c = conn.execute("SELECT id FROM clients WHERE request_id=? AND status='active'", (row["id"],)).fetchone()
+                    if c:
+                        seen_id = c["id"]
                 conn.execute(
                     "INSERT INTO reports(request_id,client_id,created,payload) VALUES(?,?,?,?)",
-                    (row["id"] if row else None, client["id"] if client else None, now_iso(), json.dumps(body, ensure_ascii=False)[:200000]),
+                    (row["id"] if row else None, seen_id, now_iso(), json.dumps(body, ensure_ascii=False)[:200000]),
                 )
+                if seen_id:
+                    conn.execute("UPDATE clients SET last_seen=? WHERE id=?", (now_iso(), seen_id))
                 conn.commit()
                 conn.close()
             self.send_json(200, {"ok": True})

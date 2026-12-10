@@ -188,6 +188,11 @@ function Reject-AdminRequest([string]$Id) {
     return Invoke-AdminCtl ('reject ' + $Id)
 }
 
+function Reprofile-AdminRequest([string]$Id) {
+    if ($Id -notmatch '^[A-Za-z0-9_]+$') { throw 'invalid request id' }
+    return Invoke-AdminCtl ('reprofile ' + $Id)
+}
+
 function Revoke-AdminClient([string]$Id) {
     if ($Id -notmatch '^[A-Za-z0-9_]+$') { throw 'invalid client id' }
     return Invoke-AdminCtl ('revoke ' + $Id)
