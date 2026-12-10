@@ -262,11 +262,16 @@ $btnReprofile.Enabled = $false
 $lblClientsSrc = New-Text ((T 'clients_source' 'Registry') + ': -') 8.5 $false $muted 20 4 $pageClients
 $clientHeaders = [string[]]@((T 'col_slot' 'Slot'), (T 'col_name' 'Name'), (T 'col_status' 'Status'), (T 'col_wg' 'WG IP'), (T 'col_kit' 'Kit'), (T 'col_seen' 'Last seen'), (T 'col_mb' 'MB'), (T 'col_source' 'Source'))
 $gridClients = New-Grid -X 20 -Y 30 -Width 690 -Height 430 -Headers $clientHeaders -Parent $pageClients
-$gridClients.AutoSizeColumnsMode = 'AllCells'
+$gridClients.AutoSizeColumnsMode = 'Fill'
 $gridClients.AllowUserToResizeColumns = $true
 $gridClients.ColumnHeadersDefaultCellStyle.Alignment = 'MiddleCenter'
-$gridClients.Columns[0].DefaultCellStyle.Alignment = 'MiddleCenter'
-$gridClients.Columns[6].DefaultCellStyle.Alignment = 'MiddleCenter'
+for ($i = 0; $i -lt $gridClients.Columns.Count; $i++) {
+    $gridClients.Columns[$i].DefaultCellStyle.Alignment = 'MiddleCenter'
+}
+$fillWeights = @(45, 95, 75, 95, 65, 150, 55, 90)
+for ($i = 0; $i -lt [Math]::Min($gridClients.Columns.Count, $fillWeights.Count); $i++) {
+    $gridClients.Columns[$i].FillWeight = $fillWeights[$i]
+}
 $lblClientsDetail = New-Text '' 9 $false $muted 20 470 $pageClients
 $lblClientsDetail.AutoSize = $false
 $lblClientsDetail.Size = New-Object Drawing.Size(650, 30)
@@ -337,7 +342,8 @@ $lblCheck = New-Text (T 'check_idle' 'Enter a URL or check the set') 9 $false $m
 $checkHeaders = [string[]]@((T 'col_url' 'URL'), (T 'col_mode' 'Mode'), (T 'col_code' 'Code'), (T 'col_sec' 'Time, s'))
 $gridCheck = New-Grid -X 20 -Y 118 -Width 690 -Height 386 -Headers $checkHeaders -Parent $pageCheck
 
-$lblStatus = New-Text (T 'readonly' 'Read only') 8.5 $false $muted 20 646 $content
+$lblStatus = New-Text (T 'readonly' 'Read only') 8.5 $false $muted 20 540 $content
+$lblStatus.Visible = $false
 
 # ---------------- behavior ----------------
 
@@ -462,10 +468,12 @@ function Update-Clients {
         $rows += ,@($slot, $c.Name, $c.Status, $c.WgIp, $c.Kit, $c.LastSeen, $c.TrafficMb, $c.Source)
     }
     Set-GridRows $gridClients $rows
-    $gridClients.AutoResizeColumns([System.Windows.Forms.DataGridViewAutoSizeColumnsMode]::AllCells)
-    $sum = 0
-    foreach ($col in $gridClients.Columns) { $sum += [int]$col.Width }
-    $gridClients.Width = [Math]::Min(690, $sum + 20)
+    foreach ($row in $gridClients.Rows) {
+        foreach ($cell in $row.Cells) {
+            $cell.Style.Alignment = [System.Windows.Forms.DataGridViewContentAlignment]::MiddleCenter
+        }
+    }
+    $gridClients.Refresh()
     $lblClientsSrc.Text = ((T 'clients_source' 'Registry') + ': ' + $script:Settings.registry + $(if ($controlError) { '; control error' } else { '; control ok' }))
     Update-ActionStates
 }
