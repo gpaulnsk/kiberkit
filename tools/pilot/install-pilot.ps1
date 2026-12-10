@@ -31,7 +31,7 @@ function Test-OldPortalRunning {
     } catch { }
     if ($conn) {
         $p = Get-Process -Id $conn.OwningProcess -ErrorAction SilentlyContinue
-        if ($p -and $p.ProcessName -notlike 'mihomo*') { return $true }
+        if ($p) { return $true }
     }
     return $false
 }
@@ -74,6 +74,8 @@ if (Test-Path (Join-Path $Target 'KiberkitMini.ps1')) {
 
 New-Item -ItemType Directory -Path (Join-Path $Target 'configs') -Force | Out-Null
 Copy-Program $payload $Target
+$stopOldSrc = Join-Path $PSScriptRoot 'stop-old.ps1'
+if (Test-Path $stopOldSrc) { Copy-Item $stopOldSrc (Join-Path $Target 'bin\stop-old.ps1') -Force }
 if (-not (Test-Path (Join-Path $Target 'settings.json'))) {
     Set-Content -Path (Join-Path $Target 'settings.json') -Value '{"profile":"","systemProxy":true,"autoStartCore":true,"proxyPort":7890,"dnsPort":1053,"apiPort":9090,"mode":"rule"}' -Encoding ASCII
 }

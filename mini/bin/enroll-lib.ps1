@@ -177,8 +177,35 @@ function Stop-MiniTrayShells {
     } catch { }
 }
 
+function Test-MiniOldPortal {
+    $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
+    if ($svc -and $svc.Status -ne 'Stopped') { return $true }
+    foreach ($n in @('KiberportalX', 'KiberportalXCore', 'KiberportalXHelperService')) {
+        if (Get-Process -Name $n -ErrorAction SilentlyContinue) { return $true }
+    }
+    try {
+        $conn = Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($conn) { return $true }
+    } catch { }
+    return $false
+}
+
+function Stop-MiniOldPortalNow {
+    $root = Get-MiniRoot
+    if (-not (Test-MiniOldPortal)) { return }
+    $script = Join-Path $root 'bin\stop-old.ps1'
+    if (-not (Test-Path $script)) { throw 'old portal is running and bin\stop-old.ps1 is missing' }
+    try {
+        $p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script, '-NoPause', '-KeepPid', [string]$PID)
+    } catch {
+        throw 'UAC cancelled: old portal was not stopped'
+    }
+    if (-not $p -or $p.ExitCode -ne 0) { throw 'old portal is still running' }
+}
+
 function Start-MiniEnrollTray {
     $root = Get-MiniRoot
+    Stop-MiniOldPortalNow
     Stop-MiniTrayShells
     $cmd = Join-Path $root 'Start-Mini.cmd'
     if (Test-Path $cmd) { Start-Process -FilePath $cmd -WorkingDirectory $root | Out-Null }

@@ -3,7 +3,8 @@
 
 param(
     [switch]$NoPause,
-    [switch]$Wait
+    [switch]$Wait,
+    [int]$KeepPid = 0
 )
 
 $ErrorActionPreference = 'Continue'
@@ -19,6 +20,7 @@ if (-not $isAdmin) {
     $argLine = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '"'
     if ($NoPause) { $argLine += ' -NoPause' }
     if ($Wait) { $argLine += ' -Wait' }
+    if ($KeepPid -gt 0) { $argLine += ' -KeepPid ' + $KeepPid }
     try {
         $p = Start-Process -FilePath powershell.exe -Verb RunAs -ArgumentList $argLine -PassThru
         Write-Host 'UAC requested: approve the prompt in the elevated window.'
@@ -63,6 +65,7 @@ $me = $PID
 try {
     Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
         $_.Name -eq 'powershell.exe' -and $_.ProcessId -ne $me -and
+        $_.ProcessId -ne $KeepPid -and
         $_.CommandLine -and ($_.CommandLine -match 'KiberkitMini\.ps1|mini-window\.ps1|enroll-window\.ps1') -and
         $_.CommandLine -notmatch '\-Command'
     } | ForEach-Object {

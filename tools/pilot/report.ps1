@@ -1,3 +1,7 @@
+param(
+    [switch]$Quiet
+)
+
 $ErrorActionPreference = 'Continue'
 $root = 'C:\KiberkitMini'
 $out = [ordered]@{}
@@ -121,5 +125,7 @@ if ($token) {
 }
 Write-Host ''
 Write-Host 'Send the file above to the owner, or just leave it on the Desktop.'
-Write-Host 'Press Enter to close...'
-[void](Read-Host)
+if (-not $Quiet) {
+    Write-Host 'Press Enter to close...'
+    [void](Read-Host)
+}

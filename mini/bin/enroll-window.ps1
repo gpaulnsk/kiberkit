@@ -100,7 +100,6 @@ function Update-State {
     try {
         $r = Get-MiniEnrollStatus $script:State
         if ($r.status -eq 'approved') {
-            $done = $true
             Set-Status (T 'enr_approved' 'Connected') $green
             $lblInfo.Text = (T 'enr_profile' 'Profile') + ': ' + $script:State.name
             $btnSend.Enabled = $false
@@ -111,6 +110,7 @@ function Update-State {
                 Stop-MiniEnrollCore
                 Start-MiniEnrollTray
             }
+            $done = $true
         } elseif ($r.status -eq 'rejected') {
             Set-Status (T 'enr_rejected' 'Request rejected') $red
             $btnCheck.Enabled = $true

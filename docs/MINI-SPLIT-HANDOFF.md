@@ -43,8 +43,8 @@
 - **Основной канал:** `https://kiberkit.duckdns.org/mini/latest-mini.json` =
   0.1.4, sha `222B3128…79EB15`.
 - **Пилотный канал:** `https://kiberkit.duckdns.org/mini/pilot/` = 0.2.0,
-  payload sha `D8FCFC75…2BE8`; архив client4 sha
-  `0B160205…F82E`, размер `23 518 895`.
+  payload sha `23FD3B60…4294`; архив client4 sha
+  `9D3020C2…B0A3`, размер `23 521 346`.
 - **Короткая ссылка для клиента:** `https://kiberkit.duckdns.org/c4`
   (redirect на `/mini/pilot/c4.zip`); внутри корень `START.cmd`,
   `DIAGNOSTICS.cmd`, `README.txt`, `payload`.
@@ -123,12 +123,13 @@ State/report endpoints проверены; `/api/v2/admin` снаружи 404.
 ## 7. Что осталось сделать
 
 1. **Реальный пилот client4 — заявка уже approved.** На client4 открыть
-   `https://kiberkit.duckdns.org/c4`, распаковать `c4.zip`, запустить
-   `START.cmd`. Если работает старый Киберпортал, установщик сам
-   запросит UAC, остановит `KiberportalXHelperService` и ядро, освободит
-   `7890` и продолжит. Сохранённая заявка подхватывается сразу, профиль
-   ставится автоматически. Проверить ChatGPT/Gemini/YouTube, Avito,
-   AliExpress, Telegram, системный прокси, перезагрузку.
+   `https://kiberkit.duckdns.org/c4`, распаковать `c4.zip` в новую папку,
+   запустить `START.cmd`. UAC может появиться через несколько секунд:
+   установщик останавливает старую службу/ядро на `7890` перед стартом
+   нового профиля. Сохранённая заявка подхватывается сразу, в конце
+   автоматически уходит диагностический отчёт. Проверить
+   ChatGPT/Gemini/YouTube, Avito, AliExpress, Telegram, системный прокси,
+   перезагрузку.
 2. После PASS: сохранить отчёт в `docs`, удалить/отозвать старый peer
    client4 `10.8.2.4` только по решению владельца.
 3. Полная маршрутизация выдаваемого профиля: сейчас серверный шаблон
