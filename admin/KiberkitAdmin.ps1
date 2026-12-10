@@ -307,6 +307,12 @@ $lblServerChecked = New-Text '' 8.5 $false $muted 20 450 $pageServer
 $lblReportsSrc = New-Text (T 'reports_desc' 'Client diagnostics: site checks, errors, versions') 8.5 $false $muted 20 4 $pageReports
 $reportHeaders = [string[]]@((T 'col_time' 'Time'), (T 'col_host' 'Host'), (T 'col_client' 'Client'), (T 'col_version' 'Version'), (T 'col_kind' 'Kind'), (T 'col_degraded' 'Degraded'), (T 'col_source' 'Source'))
 $gridReports = New-Grid -X 20 -Y 30 -Width 870 -Height 390 -Headers $reportHeaders -Parent $pageReports
+$gridReports.AutoSizeColumnsMode = 'AllCells'
+$gridReports.ColumnHeadersDefaultCellStyle.Alignment = 'MiddleCenter'
+$gridReports.DefaultCellStyle.Alignment = 'MiddleCenter'
+for ($i = 0; $i -lt $gridReports.Columns.Count; $i++) {
+    $gridReports.Columns[$i].DefaultCellStyle.Alignment = 'MiddleCenter'
+}
 $lblReportDetail = New-Text (T 'report_details' 'Selected report') 9 $false $muted 20 432 $pageReports
 $lblReportDetail.AutoSize = $false
 $lblReportDetail.Size = New-Object Drawing.Size(870, 100)
@@ -496,6 +502,15 @@ function Update-Reports {
         $rows += ,@($r.Time, $r.Host, $r.Client, $r.Version, $r.Kind, $r.Degraded, $r.Source)
     }
     Set-GridRows $gridReports $rows
+    foreach ($row in $gridReports.Rows) {
+        foreach ($cell in $row.Cells) {
+            $cell.Style.Alignment = [System.Windows.Forms.DataGridViewContentAlignment]::MiddleCenter
+        }
+    }
+    $gridReports.AutoResizeColumns([System.Windows.Forms.DataGridViewAutoSizeColumnsMode]::AllCells)
+    $sum = 0
+    foreach ($col in $gridReports.Columns) { $sum += [int]$col.Width }
+    $gridReports.Width = [Math]::Min(870, $sum + 20)
     $lblReportsSrc.Text = (T 'reports_desc' 'Client diagnostics: site checks, errors, versions') + '  |  ' + (T 'reports_source' 'Source') + ': legacy + control'
     $lblReportDetail.Text = T 'report_details' 'Selected report'
 }
