@@ -74,6 +74,18 @@ if ($settings -and $settings.profile) {
         $item.has_private_key = $text.Contains('private-key:')
     }
     $out.profile = $item
+    $profileDir = Join-Path $root ('configs\' + $settings.profile + '\profiles')
+    if (Test-Path $profileDir) {
+        $out.profile_files = @(Get-ChildItem $profileDir -Filter *.yaml -File -ErrorAction SilentlyContinue | ForEach-Object {
+            [ordered]@{ name = $_.Name; length = $_.Length }
+        })
+    }
+    $pubPath = Join-Path $root 'data\wg-public.key'
+    if (Test-Path $pubPath) {
+        $out.local_public_key = (Get-Content $pubPath -TotalCount 1 -Encoding ASCII).Trim()
+    } else {
+        $out.local_public_key = ''
+    }
     $tokenPath = Join-Path $root ('configs\' + $settings.profile + '\device-token.txt')
     if (-not (Test-Path $tokenPath)) {
         $found = @(Get-ChildItem (Join-Path $root 'configs') -Recurse -Filter 'device-token.txt' -File -ErrorAction SilentlyContinue | Select-Object -First 1)

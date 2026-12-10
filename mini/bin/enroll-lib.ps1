@@ -111,6 +111,7 @@ function Install-MiniEnrollProfile($State, [string]$ProfileText, [string]$Device
         Copy-Item $dir $backupDir -Recurse -Force
     }
     if (-not (Test-Path $profiles)) { New-Item -ItemType Directory -Path $profiles -Force | Out-Null }
+    Get-ChildItem $profiles -Filter *.yaml -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
     $yaml = Join-Path $profiles ($name + '.yaml')
     [IO.File]::WriteAllText($yaml, $ProfileText, (New-Object Text.UTF8Encoding($false)))
     if ($DeviceToken) {

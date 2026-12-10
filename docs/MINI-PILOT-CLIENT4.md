@@ -2,8 +2,8 @@
 
 Готовый архив для клиента (короткая ссылка):
 <https://kiberkit.duckdns.org/c4>
-(размер `23 521 295`, sha256
-`B17E59051CFF003B192405B704F136D5B251D418CE227D5351D512CEC98567CE`).
+(размер `23 521 437`, sha256
+`AA5FC247320BE25D03850AAC54AA2057B48BF543E50CEA8FC185A07762144A99`).
 Внутри, в корне: `START.cmd`, `DIAGNOSTICS.cmd`, `README.txt`,
 `install-pilot.ps1` и папка `payload` 0.2.0.
 
