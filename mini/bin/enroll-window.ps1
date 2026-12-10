@@ -93,9 +93,14 @@ function Set-Status([string]$Text, $Color) {
 
 function Update-State {
     if (-not $script:State) { return }
+    $btnCheck.Enabled = $false
+    $btnCheck.Text = T 'enr_checking' 'Checking...'
+    [Windows.Forms.Application]::DoEvents()
+    $done = $false
     try {
         $r = Get-MiniEnrollStatus $script:State
         if ($r.status -eq 'approved') {
+            $done = $true
             Set-Status (T 'enr_approved' 'Connected') $green
             $lblInfo.Text = (T 'enr_profile' 'Profile') + ': ' + $script:State.name
             $btnSend.Enabled = $false
@@ -116,6 +121,10 @@ function Update-State {
         }
     } catch {
         $lblInfo.Text = [string]$_.Exception.Message
+        $btnCheck.Enabled = $true
+    } finally {
+        $btnCheck.Text = T 'enr_check' 'Check status'
+        if ($done) { $btnCheck.Enabled = $false }
     }
 }
 
@@ -128,10 +137,14 @@ function Send-Request {
     }
     $btnSend.Enabled = $false
     $btnCheck.Enabled = $false
-    Set-Status (T 'enr_wait' 'Waiting...') $accent
+    $btnSend.Text = T 'enr_sending' 'Sending...'
+    Set-Status (T 'enr_sending' 'Sending request...') $accent
+    $lblInfo.Text = ''
     [Windows.Forms.Application]::DoEvents()
+    $sent = $false
     try {
         $script:State = Send-MiniEnrollRequest $name
+        $sent = $true
         Set-Status (T 'enr_pending' 'Waiting for admin approval') $accent
         $lblInfo.Text = (T 'enr_direct' 'While waiting: DIRECT + WARP')
         $btnCheck.Enabled = $true
@@ -152,7 +165,9 @@ function Send-Request {
     } catch {
         Set-Status (T 'enr_error' 'Error') $red
         $lblInfo.Text = [string]$_.Exception.Message
-        $btnSend.Enabled = $true
+    } finally {
+        if (-not $sent) { $btnSend.Enabled = $true }
+        $btnSend.Text = T 'enr_send' 'Send request'
     }
 }
 
@@ -168,6 +183,7 @@ $form.Add_FormClosing({
 })
 $form.Add_Shown({
     if ($AutoRequest -and -not $script:State) { Send-Request }
+    elseif ($script:State) { Update-State }
 })
 
 if ($script:State) {

@@ -30,6 +30,13 @@ if (Test-Path (Join-Path $Target 'KiberkitMini.ps1')) {
             $_.CommandLine -notmatch '\-Command'
         } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     } catch { }
+    try {
+        Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+            $_.Name -eq 'powershell.exe' -and $_.ProcessId -ne $me -and
+            $_.CommandLine -and $_.CommandLine -like ('*' + (Join-Path $Target 'bin\enroll-window.ps1') + '*') -and
+            $_.CommandLine -notmatch '\-Command'
+        } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    } catch { }
 
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
     $backup = Join-Path $Target ('backups\pilot-' + $stamp)

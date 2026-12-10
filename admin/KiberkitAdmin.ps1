@@ -247,6 +247,9 @@ $btnApprove = New-Button (T 'approve' 'Approve') $accent2 250 454 120 34 $pageRe
 $btnReject = New-Button (T 'reject' 'Reject') $card2 382 454 110 34 $pageRequests
 $btnReject.ForeColor = $red
 $btnReqRefresh = New-Button (T 'refresh' 'Refresh') $card2 760 454 110 34 $pageRequests
+$lblReqHint = New-Text (T 'req_hint' 'Select a request and enable changes') 8.5 $false $muted 20 492 $pageRequests
+$lblReqHint.AutoSize = $false
+$lblReqHint.Size = New-Object Drawing.Size(700, 24)
 $btnApprove.Enabled = $false
 $btnReject.Enabled = $false
 
@@ -378,6 +381,15 @@ function Update-Requests {
     Set-GridRows $gridRequests $rows
     $lblReqSrc.Text = ((T 'req_source' 'Control API') + ': ' + $(if ($script:ControlError) { 'error: ' + $script:ControlError } else { 'ok' }))
     $lblReqDetail.Text = T 'selected_request' 'Selected request'
+    if ($gridRequests.Rows.Count -gt 0) {
+        $idx = 0
+        for ($i = 0; $i -lt $script:Requests.Count; $i++) {
+            if ([string]$script:Requests[$i].status -eq 'pending') { $idx = $i; break }
+        }
+        $gridRequests.ClearSelection()
+        $gridRequests.Rows[$idx].Selected = $true
+        $gridRequests.CurrentCell = $gridRequests.Rows[$idx].Cells[0]
+    }
     Update-ActionStates
 }
 
@@ -475,12 +487,6 @@ function Update-All {
 }
 
 function Update-ActionStates {
-    if (-not $chkWrite.Checked) {
-        $btnApprove.Enabled = $false
-        $btnReject.Enabled = $false
-        $btnRevoke.Enabled = $false
-        return
-    }
     $reqOk = $false
     if ($gridRequests.CurrentRow) {
         $i = $gridRequests.CurrentRow.Index
@@ -499,6 +505,10 @@ function Update-ActionStates {
     $btnApprove.Enabled = $reqOk
     $btnReject.Enabled = $reqOk
     $btnRevoke.Enabled = $clientOk
+    if ($lblReqHint) {
+        if ($chkWrite.Checked) { $lblReqHint.Text = T 'req_hint_on' 'Changes enabled; select a request' }
+        else { $lblReqHint.Text = T 'req_hint' 'Select a request and enable changes' }
+    }
 }
 
 function Add-CheckResult($r) {
@@ -559,47 +569,85 @@ $btnCheckDirect.Add_Click({ Invoke-Check 'direct' })
 $btnCheckAll.Add_Click({ Invoke-AllChecks })
 
 $btnApprove.Add_Click({
-    if (-not $chkWrite.Checked) { return }
-    if (-not $gridRequests.CurrentRow) { return }
+    if (-not $chkWrite.Checked) {
+        [System.Windows.Forms.MessageBox]::Show((T 'write_required' 'Enable changes first'), (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Warning') | Out-Null
+        return
+    }
+    if (-not $gridRequests.CurrentRow) {
+        [System.Windows.Forms.MessageBox]::Show((T 'req_select' 'Select a request first'), (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Warning') | Out-Null
+        return
+    }
     $i = $gridRequests.CurrentRow.Index
     if ($i -lt 0 -or $i -ge @($script:Requests).Count) { return }
     $r = $script:Requests[$i]
-    if ($r.status -ne 'pending') { return }
+    if ($r.status -ne 'pending') {
+        [System.Windows.Forms.MessageBox]::Show((T 'req_not_pending' 'Request is not pending'), (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Warning') | Out-Null
+        return
+    }
     $slot = $txtSlot.Text.Trim()
     $msg = T 'confirm_approve' 'Approve this client and assign a VPS profile?' + "`r`n" + $r.name + '  slot=' + $(if ($slot) { $slot } else { 'auto' })
     $answer = [System.Windows.Forms.MessageBox]::Show($msg, (T 'admin_title' 'Kiberkit Admin'), 'YesNo', 'Question')
     if ($answer -ne 'Yes') { return }
+    $lblStatus.Text = T 'refresh_busy' 'Working...'
+    $btnApprove.Enabled = $false
+    $btnReject.Enabled = $false
+    [Windows.Forms.Application]::DoEvents()
     try {
-        Approve-AdminRequest $r.id $slot | Out-Null
+        $res = Approve-AdminRequest $r.id $slot
         $lblReqDetail.Text = (T 'approved' 'Approved') + ': ' + $r.id
         Update-All
+        $done = T 'approve_done' 'Client approved' + "`r`n" + $r.name
+        if ($res.slot) { $done += '  slot=' + $res.slot }
+        if ($res.ip) { $done += '  ip=' + $res.ip }
+        [System.Windows.Forms.MessageBox]::Show($done, (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Information') | Out-Null
     } catch {
         [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, (T 'win_error' 'Error')) | Out-Null
     }
 })
 
 $btnReject.Add_Click({
-    if (-not $chkWrite.Checked) { return }
-    if (-not $gridRequests.CurrentRow) { return }
+    if (-not $chkWrite.Checked) {
+        [System.Windows.Forms.MessageBox]::Show((T 'write_required' 'Enable changes first'), (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Warning') | Out-Null
+        return
+    }
+    if (-not $gridRequests.CurrentRow) {
+        [System.Windows.Forms.MessageBox]::Show((T 'req_select' 'Select a request first'), (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Warning') | Out-Null
+        return
+    }
     $i = $gridRequests.CurrentRow.Index
     if ($i -lt 0 -or $i -ge @($script:Requests).Count) { return }
     $r = $script:Requests[$i]
-    if ($r.status -ne 'pending') { return }
+    if ($r.status -ne 'pending') {
+        [System.Windows.Forms.MessageBox]::Show((T 'req_not_pending' 'Request is not pending'), (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Warning') | Out-Null
+        return
+    }
     $msg = T 'confirm_reject' 'Reject this client request?' + "`r`n" + $r.name
     $answer = [System.Windows.Forms.MessageBox]::Show($msg, (T 'admin_title' 'Kiberkit Admin'), 'YesNo', 'Question')
     if ($answer -ne 'Yes') { return }
+    $lblStatus.Text = T 'refresh_busy' 'Working...'
+    $btnApprove.Enabled = $false
+    $btnReject.Enabled = $false
+    [Windows.Forms.Application]::DoEvents()
     try {
         Reject-AdminRequest $r.id | Out-Null
         $lblReqDetail.Text = (T 'rejected' 'Rejected') + ': ' + $r.id
         Update-All
+        $done = (T 'reject_done' 'Request rejected') + "`r`n" + $r.name
+        [System.Windows.Forms.MessageBox]::Show($done, (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Information') | Out-Null
     } catch {
         [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, (T 'win_error' 'Error')) | Out-Null
     }
 })
 
 $btnRevoke.Add_Click({
-    if (-not $chkWrite.Checked) { return }
-    if (-not $gridClients.CurrentRow) { return }
+    if (-not $chkWrite.Checked) {
+        [System.Windows.Forms.MessageBox]::Show((T 'write_required' 'Enable changes first'), (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Warning') | Out-Null
+        return
+    }
+    if (-not $gridClients.CurrentRow) {
+        [System.Windows.Forms.MessageBox]::Show((T 'req_select' 'Select a client first'), (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Warning') | Out-Null
+        return
+    }
     $i = $gridClients.CurrentRow.Index
     if ($i -lt 0 -or $i -ge @($script:Clients).Count) { return }
     $c = $script:Clients[$i]
@@ -607,9 +655,14 @@ $btnRevoke.Add_Click({
     $msg = T 'confirm_revoke' 'Revoke this control client?' + "`r`n" + $c.Name + '  ' + $c.WgIp
     $answer = [System.Windows.Forms.MessageBox]::Show($msg, (T 'admin_title' 'Kiberkit Admin'), 'YesNo', 'Question')
     if ($answer -ne 'Yes') { return }
+    $lblStatus.Text = T 'refresh_busy' 'Working...'
+    $btnRevoke.Enabled = $false
+    [Windows.Forms.Application]::DoEvents()
     try {
         Revoke-AdminClient $c.Id | Out-Null
         Update-All
+        $done = (T 'revoke_done' 'Client access revoked') + "`r`n" + $c.Name
+        [System.Windows.Forms.MessageBox]::Show($done, (T 'admin_title' 'Kiberkit Admin'), 'OK', 'Information') | Out-Null
     } catch {
         [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, (T 'win_error' 'Error')) | Out-Null
     }

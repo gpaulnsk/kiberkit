@@ -2,15 +2,15 @@
 
 Готовый ZIP для клиента:
 <https://kiberkit.duckdns.org/mini/pilot/KiberkitMini-Pilot-0.2.0-Client4.zip>
-(размер `23 519 302`, sha256
-`6ED60E80D8FAB00C1062DB2F3A6598017592A7A76AE65455EE9F62FA3462EBFA`).
+(размер `23 519 475`, sha256
+`F6ED1DE62E1835AD9A60CD0AA777751F09E4F16806357305250682FEF4BFF8DE`).
 Внутри — payload 0.2.0, `1-START-PILOT.cmd`, `2-DIAGNOSTICS.cmd` и
 `README-PILOT-RU.txt`.
 
 Пилотный канал обновления: `https://kiberkit.duckdns.org/mini/pilot/`.
 Основной `/mini/latest-mini.json` остаётся 0.1.4 и не затрагивается.
 Payload 0.2.0: `kiberkit-mini-0.2.0.zip`, sha256
-`7341A21EA85DD83A36E6F6595B97AC52F9662C8BDDB4C8D6E18512D8A9F6A2B8`.
+`90EC45FEE549495DED722182C5AFF0D2EA4B1D9E68DB2075D470B0BA8F14154E`.
 
 ## Что делает клиент
 
@@ -25,6 +25,22 @@ Payload 0.2.0: `kiberkit-mini-0.2.0.zip`, sha256
 Обновление 0.1.4 → 0.2.0 с пилотного канала проверено на временной копии:
 `UPDATE_RESULT=UPDATED`, `version=0.2.0`, `configs/settings` сохранены,
 bootstrap/keygen/enrollment на месте.
+
+## Текущий статус client4
+
+Заявка `req_95ce5da1cb4d9a3e` уже **approved**: клиент
+`client_e35b58b47d71fcb7`, слот `98`, адрес `10.8.2.98`.
+Старый peer `10.8.2.4` не тронут.
+
+Окно на client4 было запущено старой сборкой и подвисло на синхронном
+старте pending-ядра, поэтому статус не опрашивался. В новой сборке старт
+асинхронный, старое окно закрывается установщиком, а при наличии
+сохранённой заявки статус проверяется сразу при открытии.
+
+Поэтому на client4 нужно **повторно скачать обновлённый ZIP** (ссылка та
+же) и запустить `1-START-PILOT.cmd`. Новая заявка не создастся: скрипт
+увидит `data\enrollment.json`, сразу получит `approved`, установит
+профиль и запустит трей.
 
 ## На client4
 
