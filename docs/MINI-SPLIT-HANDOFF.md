@@ -1,7 +1,7 @@
 # Киберкит: handoff после этапов 1–5 и пилота 0.2.0
 
 Дата: 10.12.2026. Репозиторий: `C:\OpenCode\Kiberkit-Mini`.
-Ветка: `feat/kiberkit-split`. HEAD на момент handoff: `e245e30`.
+Ветка: `feat/kiberkit-split`. HEAD на момент handoff: `d9d121f`.
 Рабочее дерево чистое, ветка запушена в `hub`.
 
 ## 1. Что это за проект
@@ -43,8 +43,8 @@
 - **Основной канал:** `https://kiberkit.duckdns.org/mini/latest-mini.json` =
   0.1.4, sha `222B3128…79EB15`.
 - **Пилотный канал:** `https://kiberkit.duckdns.org/mini/pilot/` = 0.2.0,
-  payload sha `7341A21E…A2B8`; ZIP client4 sha
-  `6ED60E80…EBFA`, размер `23 519 302`.
+  payload sha `90EC45FE…154E`; ZIP client4 sha
+  `F6ED1DE6…F8DE`, размер `23 519 475`.
 - **Пилотный ZIP:**
   `https://kiberkit.duckdns.org/mini/pilot/KiberkitMini-Pilot-0.2.0-Client4.zip`
 
@@ -55,6 +55,8 @@ Data plane не менялся:
 - контейнер `amnezia-wg` на `amnezia-awg2:latest`;
 - UDP `51821`, сеть `10.8.2.0/24`, сервер `10.8.2.2`;
 - 22 старых peer на момент handoff; client1/client3–22 не трогались.
+- Пилот client4 уже **approved**: `client_e35b58b47d71fcb7`, слот `98`,
+  `10.8.2.98`; старый peer `10.8.2.4` сохранён.
 
 Добавлен control plane:
 
@@ -119,10 +121,10 @@ State/report endpoints проверены; `/api/v2/admin` снаружи 404.
 
 ## 7. Что осталось сделать
 
-1. **Реальный пилот client4.** Скачать ZIP, распаковать в
-   `C:\Temp\KiberkitMini-Pilot`, запустить `1-START-PILOT.cmd`.
-   Заявка уйдёт автоматически с именем client4. На машине владельца
-   `Start-Admin.cmd` → «Заявки» → включить запись → approve (слот 98).
+1. **Реальный пилот client4 — заявка уже approved.** На client4 повторно
+   скачать обновлённый ZIP, распаковать в `C:\Temp\KiberkitMini-Pilot`,
+   запустить `1-START-PILOT.cmd`. Старое окно закрывается установщиком,
+   сохранённая заявка подхватывается сразу, профиль ставится автоматически.
    Проверить ChatGPT/Gemini/YouTube, Avito, AliExpress, Telegram,
    системный прокси, перезагрузку.
 2. После PASS: сохранить отчёт в `docs`, удалить/отозвать старый peer
