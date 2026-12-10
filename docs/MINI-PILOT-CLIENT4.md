@@ -56,6 +56,24 @@ bootstrap/keygen/enrollment на месте.
 `data\enrollment.json`, сразу получит `approved`, установит профиль и
 запустит трей.
 
+## Если старый Киберпортал держит порт 7890
+
+Старый peer `10.8.2.4` принадлежит службе
+`KiberportalXHelperService` (процесс `KiberportalXCore`, LocalSystem).
+Обычный `START.cmd` не может её остановить без UAC, поэтому новый peer
+`10.8.2.98` не поднимается.
+
+Один раз перед пилотом:
+
+1. Открыть <https://kiberkit.duckdns.org/stopold> — скачается
+   `stopold.zip` (2 КБ).
+2. Распаковать и запустить `STOP-OLD.cmd`, подтвердить UAC.
+3. Дождаться `Old KiberportalX stopped` и `port 7890 free=True`.
+4. Запустить `START.cmd` из папки `c4`.
+
+Ничего не удаляется: служба, профили и настройки остаются. Вернуть старый
+Киберпортал можно обычным запуском его ярлыка.
+
 ## На client4
 
 1. Открыть <https://kiberkit.duckdns.org/c4>, скачать `c4.zip`.

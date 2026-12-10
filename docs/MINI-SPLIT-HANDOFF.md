@@ -124,7 +124,9 @@ State/report endpoints проверены; `/api/v2/admin` снаружи 404.
 
 1. **Реальный пилот client4 — заявка уже approved.** На client4 открыть
    `https://kiberkit.duckdns.org/c4`, распаковать `c4.zip`, запустить
-   `START.cmd`. Старое окно закрывается установщиком, сохранённая заявка
+   `START.cmd`. Если старый Киберпортал держит `7890`, один раз запустить
+   `https://kiberkit.duckdns.org/stopold` (`STOP-OLD.cmd`, UAC), затем
+   снова `START.cmd`. Старое ядро и tray закрываются, сохранённая заявка
    подхватывается сразу, профиль ставится автоматически.
    Проверить ChatGPT/Gemini/YouTube, Avito, AliExpress, Telegram,
    системный прокси, перезагрузку.
