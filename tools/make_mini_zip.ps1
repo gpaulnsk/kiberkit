@@ -18,6 +18,12 @@ if (-not (Test-Path $Source)) { throw ('source not found: ' + $Source) }
 if (-not $Version) { $Version = (Get-Content (Join-Path $Source 'VERSION') -TotalCount 1).Trim() }
 if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
 
+$keygenBuilder = Join-Path $repo 'tools\build_keygen.ps1'
+if (Test-Path $keygenBuilder) {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $keygenBuilder | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'keygen build failed' }
+}
+
 $stage = Join-Path $env:TEMP ('mini-stage-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
 
