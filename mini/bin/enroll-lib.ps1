@@ -192,6 +192,8 @@ function Test-MiniOldPortal {
 
 function Stop-MiniOldPortalNow {
     $root = Get-MiniRoot
+    Stop-MiniOrphanCore
+    Stop-MiniTrayShells
     if (-not (Test-MiniOldPortal)) { return }
     $script = Join-Path $root 'bin\stop-old.ps1'
     if (-not (Test-Path $script)) { throw 'old portal is running and bin\stop-old.ps1 is missing' }
