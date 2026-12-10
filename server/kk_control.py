@@ -1,0 +1,566 @@
+#!/usr/bin/env python3
+"""Kiberkit Mini control plane v2.
+
+Public client endpoints:
+  POST /api/v2/request
+  GET  /api/v2/request/<id>
+  POST /api/v2/state
+  POST /api/v2/report
+
+Admin endpoints (loopback/SSH only, X-Admin-Token):
+  GET  /api/v2/admin/requests
+  POST /api/v2/admin/requests/<id>/approve
+  POST /api/v2/admin/requests/<id>/reject
+  GET  /api/v2/admin/clients
+  POST /api/v2/admin/clients/<id>/revoke
+
+No private client keys are stored or returned. The profile template keeps
+__KK_LOCAL_KEY__ for the client-side runtime.
+"""
+
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import sqlite3
+import subprocess
+import sys
+import threading
+import time
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+CONFIG_PATH = os.path.join(BASE, "config.json")
+DEFAULT_CONFIG = {
+    "host": "127.0.0.1",
+    "port": 8098,
+    "db": os.path.join(BASE, "control.db"),
+    "admin_token_file": os.path.join(BASE, "admin.token"),
+    "wg_conf": "/opt/amnezia/wg0.conf",
+    "container": "amnezia-wg",
+    "interface": "wg0",
+    "server_public_key": "",
+    "profile_template": os.path.join(BASE, "profile.template.yaml"),
+    "allowed_slots": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 98],
+    "request_ttl_seconds": 604800,
+}
+
+LOCK = threading.Lock()
+
+
+def load_config():
+    cfg = dict(DEFAULT_CONFIG)
+    if os.path.exists(CONFIG_PATH):
+        with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+            cfg.update(json.load(f))
+    return cfg
+
+
+CONFIG = load_config()
+DB_PATH = CONFIG["db"]
+
+
+def now_iso():
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def sha256(value):
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def token():
+    return secrets.token_urlsafe(32)
+
+
+def db():
+    conn = sqlite3.connect(DB_PATH, timeout=20)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+    conn = db()
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS requests (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            machine_id TEXT,
+            public_key TEXT NOT NULL,
+            status TEXT NOT NULL,
+            pending_hash TEXT NOT NULL,
+            created TEXT NOT NULL,
+            expires TEXT NOT NULL,
+            slot INTEGER,
+            ip TEXT,
+            profile TEXT,
+            device_hash TEXT,
+            device_plain TEXT,
+            approved_at TEXT,
+            rejected_at TEXT
+        );
+        CREATE TABLE IF NOT EXISTS clients (
+            id TEXT PRIMARY KEY,
+            request_id TEXT NOT NULL,
+            name TEXT NOT NULL,
+            public_key TEXT NOT NULL,
+            ip TEXT NOT NULL,
+            slot INTEGER NOT NULL,
+            status TEXT NOT NULL,
+            created TEXT NOT NULL,
+            last_seen TEXT
+        );
+        CREATE TABLE IF NOT EXISTS reports (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            request_id TEXT,
+            client_id TEXT,
+            created TEXT NOT NULL,
+            payload TEXT NOT NULL
+        );
+        """
+    )
+    conn.commit()
+    conn.close()
+
+
+def valid_public_key(value):
+    try:
+        raw = base64.b64decode(value, validate=True)
+        return len(raw) == 32
+    except Exception:
+        return False
+
+
+def read_admin_token():
+    path = CONFIG["admin_token_file"]
+    with open(path, "r", encoding="ascii") as f:
+        return f.read().strip()
+
+
+def admin_ok(handler):
+    value = handler.headers.get("X-Admin-Token", "")
+    try:
+        expected = read_admin_token()
+    except Exception:
+        return False
+    return bool(value) and hmac.compare_digest(value, expected)
+
+
+def request_auth(handler, row, pending=False):
+    value = handler.headers.get("Authorization", "")
+    if not value.startswith("Bearer "):
+        return False
+    supplied = value[7:].strip()
+    if pending:
+        return hmac.compare_digest(sha256(supplied), row["pending_hash"])
+    return bool(row["device_hash"]) and hmac.compare_digest(sha256(supplied), row["device_hash"])
+
+
+def read_conf():
+    with open(CONFIG["wg_conf"], "r", encoding="utf-8") as f:
+        return f.read()
+
+
+def write_conf(text):
+    tmp = CONFIG["wg_conf"] + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    os.replace(tmp, CONFIG["wg_conf"])
+
+
+def backup_conf():
+    path = CONFIG["wg_conf"] + ".bak-v2-" + time.strftime("%Y%m%d-%H%M%S")
+    with open(CONFIG["wg_conf"], "rb") as src, open(path, "wb") as dst:
+        dst.write(src.read())
+
+
+def peer_blocks(text):
+    return list(re.finditer(r"(?ms)^\[Peer\][ \t]*\r?\n(.*?)(?=^\[|\Z)", text))
+
+
+def conf_has_key(text, public_key):
+    for m in peer_blocks(text):
+        if re.search(r"(?m)^\s*PublicKey\s*=\s*" + re.escape(public_key) + r"\s*$", m.group(1)):
+            return True
+    return False
+
+
+def conf_has_ip(text, ip):
+    return re.search(r"(?m)^\s*AllowedIPs\s*=.*\b" + re.escape(ip) + r"/32\b", text) is not None
+
+
+def awg(args, timeout=20):
+    proc = subprocess.run(
+        ["docker", "exec", CONFIG["container"], "awg"] + args,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        timeout=timeout,
+        text=True,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError((proc.stderr or proc.stdout).strip() or "awg failed")
+    return proc.stdout
+
+
+def add_peer(public_key, ip):
+    backup_conf()
+    text = read_conf()
+    if conf_has_key(text, public_key):
+        raise RuntimeError("public key already exists")
+    if conf_has_ip(text, ip):
+        raise RuntimeError("IP already exists")
+    new_text = text.rstrip() + "\n\n[Peer]\nPublicKey = " + public_key + "\nAllowedIPs = " + ip + "/32\n"
+    write_conf(new_text)
+    try:
+        awg(["set", CONFIG["interface"], "peer", public_key, "allowed-ips", ip + "/32"])
+        awg(["show", CONFIG["interface"]])
+    except Exception:
+        write_conf(text)
+        raise
+
+
+def remove_peer(public_key):
+    backup_conf()
+    text = read_conf()
+    target = None
+    for m in peer_blocks(text):
+        if re.search(r"(?m)^\s*PublicKey\s*=\s*" + re.escape(public_key) + r"\s*$", m.group(1)):
+            target = m
+            break
+    if not target:
+        raise RuntimeError("peer not found")
+    new_text = text[:target.start()] + text[target.end():]
+    write_conf(new_text)
+    try:
+        awg(["set", CONFIG["interface"], "peer", public_key, "remove"])
+        awg(["show", CONFIG["interface"]])
+    except Exception:
+        write_conf(text)
+        raise
+
+
+def profile_for(ip):
+    with open(CONFIG["profile_template"], "r", encoding="utf-8") as f:
+        text = f.read()
+    text = text.replace("__KK_WG_IP__", ip + "/24")
+    text = text.replace("__KK_SERVER_PUBLIC_KEY__", CONFIG["server_public_key"])
+    return text
+
+
+def slot_ip(slot):
+    return "10.8.2." + str(int(slot))
+
+
+def used_slots(conn):
+    rows = conn.execute("SELECT slot FROM clients WHERE status = 'active'").fetchall()
+    return {int(r["slot"]) for r in rows}
+
+
+def conf_used_slots():
+    text = read_conf()
+    used = set()
+    for m in re.finditer(r"(?m)^\s*AllowedIPs\s*=.*?10\.8\.2\.(\d+)/32", text):
+        used.add(int(m.group(1)))
+    return used
+
+
+def allocate_slot(conn, requested):
+    used = used_slots(conn)
+    try:
+        used |= conf_used_slots()
+    except Exception:
+        pass
+    allowed = [int(x) for x in CONFIG["allowed_slots"]]
+    if requested is not None:
+        slot = int(requested)
+        if slot not in allowed:
+            raise RuntimeError("slot is not allowed")
+        if slot in used:
+            raise RuntimeError("slot is already used")
+        return slot
+    for slot in allowed:
+        if slot not in used:
+            return slot
+    raise RuntimeError("no free slots")
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "KiberkitControl/1"
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt, *args):
+        sys.stderr.write("%s - %s\n" % (self.client_address[0], fmt % args))
+
+    def send_json(self, code, obj):
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def read_json(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length < 1 or length > 1024 * 1024:
+                return None
+            return json.loads(self.rfile.read(length).decode("utf-8"))
+        except Exception:
+            return None
+
+    def do_POST(self):
+        try:
+            self.route_post()
+        except Exception as e:
+            self.send_json(500, {"error": str(e)})
+
+    def do_GET(self):
+        try:
+            self.route_get()
+        except Exception as e:
+            self.send_json(500, {"error": str(e)})
+
+    def route_post(self):
+        path = self.path.split("?", 1)[0]
+        if path == "/api/v2/request":
+            body = self.read_json() or {}
+            name = str(body.get("name", "")).strip()[:64]
+            machine = str(body.get("machine_id", "")).strip()[:128]
+            public_key = str(body.get("public_key", "")).strip()
+            if not name or not valid_public_key(public_key):
+                self.send_json(400, {"error": "name and valid public_key are required"})
+                return
+            with LOCK:
+                conn = db()
+                dup = conn.execute("SELECT id FROM clients WHERE public_key=? AND status='active'", (public_key,)).fetchone()
+                if dup:
+                    conn.close()
+                    self.send_json(409, {"error": "public key already active"})
+                    return
+                rid = "req_" + secrets.token_hex(8)
+                pending = token()
+                created = now_iso()
+                expires = datetime.fromtimestamp(time.time() + int(CONFIG["request_ttl_seconds"]), timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+                conn.execute(
+                    "INSERT INTO requests(id,name,machine_id,public_key,status,pending_hash,created,expires) VALUES(?,?,?,?,?,?,?,?)",
+                    (rid, name, machine, public_key, "pending", sha256(pending), created, expires),
+                )
+                conn.commit()
+                conn.close()
+            self.send_json(201, {"request_id": rid, "pending_token": pending, "status": "pending", "expires_at": expires})
+            return
+        m = re.match(r"^/api/v2/admin/requests/([A-Za-z0-9_]+)/(approve|reject)$", path)
+        if m:
+            self.admin_action(m.group(1), m.group(2))
+            return
+        m = re.match(r"^/api/v2/admin/clients/([A-Za-z0-9_]+)/revoke$", path)
+        if m:
+            self.admin_revoke(m.group(1))
+            return
+        if path == "/api/v2/state":
+            body = self.read_json() or {}
+            auth = self.headers.get("Authorization", "")
+            if not auth.startswith("Bearer "):
+                self.send_json(401, {"error": "missing token"})
+                return
+            supplied = auth[7:].strip()
+            with LOCK:
+                conn = db()
+                rows = conn.execute("SELECT c.id, c.status, r.device_hash AS dh FROM clients c JOIN requests r ON r.id=c.request_id WHERE c.status='active'").fetchall()
+                hit = None
+                for r in rows:
+                    if r["dh"] and hmac.compare_digest(sha256(supplied), r["dh"]):
+                        hit = r
+                        break
+                if not hit:
+                    conn.close()
+                    self.send_json(401, {"error": "unknown token"})
+                    return
+                conn.execute("UPDATE clients SET last_seen=? WHERE id=?", (now_iso(), hit["id"]))
+                conn.commit()
+                conn.close()
+            self.send_json(200, {"ok": True})
+            return
+        if path == "/api/v2/report":
+            body = self.read_json()
+            if body is None:
+                self.send_json(400, {"error": "invalid json"})
+                return
+            auth = self.headers.get("Authorization", "")
+            if not auth.startswith("Bearer "):
+                self.send_json(401, {"error": "missing token"})
+                return
+            supplied = auth[7:].strip()
+            with LOCK:
+                conn = db()
+                row = conn.execute("SELECT * FROM requests WHERE pending_hash=? OR device_hash=?", (sha256(supplied), sha256(supplied))).fetchone()
+                client = None
+                # device tokens are matched against clients through request_id
+                if row is None:
+                    for c in conn.execute("SELECT c.*, r.device_hash AS dh FROM clients c JOIN requests r ON r.id=c.request_id WHERE c.status='active'").fetchall():
+                        if c["dh"] and hmac.compare_digest(sha256(supplied), c["dh"]):
+                            client = c
+                            break
+                if row is None and client is None:
+                    conn.close()
+                    self.send_json(401, {"error": "unknown token"})
+                    return
+                conn.execute(
+                    "INSERT INTO reports(request_id,client_id,created,payload) VALUES(?,?,?,?)",
+                    (row["id"] if row else None, client["id"] if client else None, now_iso(), json.dumps(body, ensure_ascii=False)[:200000]),
+                )
+                conn.commit()
+                conn.close()
+            self.send_json(200, {"ok": True})
+            return
+        self.send_json(404, {"error": "not found"})
+
+    def route_get(self):
+        path = self.path.split("?", 1)[0]
+        if path.startswith("/api/v2/admin/"):
+            self.admin_get(path)
+            return
+        m = re.match(r"^/api/v2/request/([A-Za-z0-9_]+)$", path)
+        if not m:
+            self.send_json(404, {"error": "not found"})
+            return
+        rid = m.group(1)
+        with LOCK:
+            conn = db()
+            row = conn.execute("SELECT * FROM requests WHERE id=?", (rid,)).fetchone()
+            if not row:
+                conn.close()
+                self.send_json(404, {"error": "not found"})
+                return
+            if not request_auth(self, row, pending=True) and not request_auth(self, row, pending=False):
+                conn.close()
+                self.send_json(401, {"error": "unknown token"})
+                return
+            if row["status"] == "approved" and row["profile"]:
+                body = {"status": "approved", "profile_id": "profile-" + rid, "profile": row["profile"]}
+                if row["device_plain"]:
+                    body["device_token"] = row["device_plain"]
+                    conn.execute("UPDATE requests SET device_plain=NULL WHERE id=?", (rid,))
+                    conn.commit()
+                conn.close()
+                self.send_json(200, body)
+                return
+            conn.close()
+        self.send_json(200, {"status": row["status"]})
+
+    def admin_get(self, path):
+        if not admin_ok(self):
+            self.send_json(401, {"error": "admin token required"})
+            return
+        conn = db()
+        if path == "/api/v2/admin/requests":
+            rows = conn.execute("SELECT id,name,machine_id,public_key,status,created,expires,slot,ip,approved_at,rejected_at FROM requests ORDER BY created DESC LIMIT 200").fetchall()
+            conn.close()
+            self.send_json(200, {"requests": [dict(r) for r in rows]})
+            return
+        if path == "/api/v2/admin/clients":
+            rows = conn.execute("SELECT id,request_id,name,public_key,ip,slot,status,created,last_seen FROM clients ORDER BY slot").fetchall()
+            conn.close()
+            self.send_json(200, {"clients": [dict(r) for r in rows]})
+            return
+        conn.close()
+        self.send_json(404, {"error": "not found"})
+
+    def admin_action(self, rid, action):
+        if not admin_ok(self):
+            self.send_json(401, {"error": "admin token required"})
+            return
+        body = self.read_json() or {}
+        with LOCK:
+            conn = db()
+            row = conn.execute("SELECT * FROM requests WHERE id=?", (rid,)).fetchone()
+            if not row:
+                conn.close()
+                self.send_json(404, {"error": "request not found"})
+                return
+            if row["status"] != "pending":
+                conn.close()
+                self.send_json(409, {"error": "request is not pending"})
+                return
+            if action == "reject":
+                conn.execute("UPDATE requests SET status='rejected', rejected_at=? WHERE id=?", (now_iso(), rid))
+                conn.commit()
+                conn.close()
+                self.send_json(200, {"status": "rejected"})
+                return
+            try:
+                slot = allocate_slot(conn, body.get("slot"))
+                ip = slot_ip(slot)
+                profile = profile_for(ip)
+                peer_added = False
+                add_peer(row["public_key"], ip)
+                peer_added = True
+                device = token()
+                conn.execute(
+                    "UPDATE requests SET status='approved', slot=?, ip=?, profile=?, device_hash=?, device_plain=?, approved_at=? WHERE id=?",
+                    (slot, ip, profile, sha256(device), device, now_iso(), rid),
+                )
+                cid = "client_" + secrets.token_hex(8)
+                conn.execute(
+                    "INSERT INTO clients(id,request_id,name,public_key,ip,slot,status,created) VALUES(?,?,?,?,?,?,?,?)",
+                    (cid, rid, row["name"], row["public_key"], ip, slot, "active", now_iso()),
+                )
+                conn.commit()
+                conn.close()
+                peer_added = False
+                self.send_json(200, {"status": "approved", "client_id": cid, "ip": ip, "slot": slot})
+            except Exception as e:
+                conn.close()
+                if 'peer_added' in locals() and peer_added:
+                    try:
+                        remove_peer(row["public_key"])
+                    except Exception:
+                        pass
+                self.send_json(400, {"error": str(e)})
+
+    def admin_revoke(self, cid):
+        if not admin_ok(self):
+            self.send_json(401, {"error": "admin token required"})
+            return
+        with LOCK:
+            conn = db()
+            row = conn.execute("SELECT * FROM clients WHERE id=?", (cid,)).fetchone()
+            if not row:
+                conn.close()
+                self.send_json(404, {"error": "client not found"})
+                return
+            if row["status"] != "active":
+                conn.close()
+                self.send_json(409, {"error": "client is not active"})
+                return
+            try:
+                remove_peer(row["public_key"])
+                conn.execute("UPDATE clients SET status='revoked' WHERE id=?", (cid,))
+                conn.execute("UPDATE requests SET status='revoked' WHERE id=?", (row["request_id"],))
+                conn.commit()
+                conn.close()
+                self.send_json(200, {"status": "revoked"})
+            except Exception as e:
+                conn.close()
+                self.send_json(400, {"error": str(e)})
+
+
+def main():
+    init_db()
+    if not CONFIG["server_public_key"]:
+        raise SystemExit("server_public_key is empty")
+    if not os.path.exists(CONFIG["admin_token_file"]):
+        raise SystemExit("admin token file not found")
+    server = ThreadingHTTPServer((CONFIG["host"], int(CONFIG["port"])), Handler)
+    sys.stderr.write("kiberkit control listening on %s:%s\n" % (CONFIG["host"], CONFIG["port"]))
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

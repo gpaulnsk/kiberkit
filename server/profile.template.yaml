@@ -1,0 +1,46 @@
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: warning
+dns:
+  enable: true
+  listen: 127.0.0.1:1053
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  default-nameserver:
+    - 77.88.8.8
+  nameserver:
+    - https://1.1.1.1/dns-query
+    - https://dns.google/dns-query
+proxies:
+  - name: VPS
+    type: wireguard
+    server: 46.226.165.226
+    port: 51821
+    ip: __KK_WG_IP__
+    allowed-ips: ["0.0.0.0/0", "::/0"]
+    mtu: 1280
+    udp: true
+    remote-dns-resolve: true
+    private-key: __KK_LOCAL_KEY__
+    public-key: __KK_SERVER_PUBLIC_KEY__
+    amnezia-wg-option:
+      jc: 6
+      jmin: 10
+      jmax: 50
+      s1: 70
+      s2: 63
+      s3: 56
+      s4: 12
+      h1: 1
+      h2: 2
+      h3: 3
+      h4: 4
+proxy-groups:
+  - name: VPS
+    type: select
+    proxies:
+      - VPS
+rules:
+  - MATCH,VPS

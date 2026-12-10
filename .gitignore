@@ -98,3 +98,8 @@ mini/bin/allow-shared.txt
 admin/settings.json
 admin/data/
 admin/logs/
+server/config.json
+server/control.db
+server/admin.token
+server/__pycache__/
+server/*.pyc
