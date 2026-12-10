@@ -17,6 +17,10 @@ routes = [
     ("/stopold/", "/mini/pilot/stopold.zip"),
     ("/mini/stopold", "/mini/pilot/stopold.zip"),
     ("/mini/stopold/", "/mini/pilot/stopold.zip"),
+    ("/report", "/mini/pilot/report.zip"),
+    ("/report/", "/mini/pilot/report.zip"),
+    ("/mini/report", "/mini/pilot/report.zip"),
+    ("/mini/report/", "/mini/pilot/report.zip"),
 ]
 missing = [
     (route, target)
