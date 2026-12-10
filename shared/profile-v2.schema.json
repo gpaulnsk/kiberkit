@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kiberkit Mini profile v2 metadata",
+  "type": "object",
+  "required": ["schema", "requires_local_key", "private_key_placeholder"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": 2 },
+    "requires_local_key": { "const": true },
+    "private_key_placeholder": { "const": "__KK_LOCAL_KEY__" },
+    "server_id": { "type": "string", "minLength": 1 },
+    "profile_version": { "type": "string", "minLength": 1 },
+    "public_key": { "type": "string" }
+  }
+}

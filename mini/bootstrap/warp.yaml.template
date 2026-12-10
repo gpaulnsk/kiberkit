@@ -1,0 +1,49 @@
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: warning
+dns:
+  enable: true
+  listen: 127.0.0.1:1053
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  default-nameserver:
+    - 77.88.8.8
+  nameserver:
+    - https://1.1.1.1/dns-query
+    - https://dns.google/dns-query
+proxies:
+  - name: WARP-443
+    type: masque
+    server: 162.159.198.2
+    port: 443
+    sni: 4pda.to
+    network: h2
+    ip: 172.16.0.2
+    mtu: 1280
+    udp: true
+    private-key: __WARP_PRIVATE_KEY__
+    public-key: __WARP_PUBLIC_KEY__
+  - name: WARP-500
+    type: masque
+    server: 162.159.198.2
+    port: 500
+    sni: 4pda.to
+    network: h2
+    ip: 172.16.0.2
+    mtu: 1280
+    udp: true
+    private-key: __WARP_PRIVATE_KEY__
+    public-key: __WARP_PUBLIC_KEY__
+proxy-groups:
+  - name: WARP
+    type: fallback
+    proxies:
+      - WARP-443
+      - WARP-500
+rules:
+  - DOMAIN-SUFFIX,whatsapp.com,WARP
+  - DOMAIN-SUFFIX,telegram.org,WARP
+  - DOMAIN-SUFFIX,youtube.com,WARP
+  - MATCH,DIRECT

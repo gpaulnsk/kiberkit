@@ -1,0 +1,21 @@
+{
+  "captured_at": "2026-12-10",
+  "client": {
+    "version": "0.1.4",
+    "core": "mihomo v1.19.34"
+  },
+  "server": {
+    "host": "46.226.165.226",
+    "wg_port": 51821,
+    "container": "amnezia-wg",
+    "image": "amnezia-awg2:latest",
+    "image_id": "sha256:035b2ef11ed0f46cd62e0731215b34e91655db86b0ad9063c74332f2bc48aa0c",
+    "amneziawg_go": "0.0.20250522",
+    "amneziawg_tools": "3.1.20260812"
+  },
+  "contracts": {
+    "profile_schema": 2,
+    "private_key_placeholder": "__KK_LOCAL_KEY__",
+    "local_key_path": "data/wg-private.key"
+  }
+}

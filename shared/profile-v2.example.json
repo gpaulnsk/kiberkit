@@ -1,0 +1,8 @@
+{
+  "schema": 2,
+  "requires_local_key": true,
+  "private_key_placeholder": "__KK_LOCAL_KEY__",
+  "server_id": "vps-example",
+  "profile_version": "2026.12.1",
+  "public_key": "SERVER_PUBLIC_KEY_PLACEHOLDER"
+}

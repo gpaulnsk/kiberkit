@@ -1,0 +1,45 @@
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: warning
+dns:
+  enable: true
+  listen: 127.0.0.1:1053
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  default-nameserver:
+    - 77.88.8.8
+  nameserver:
+    - https://1.1.1.1/dns-query
+    - https://dns.google/dns-query
+proxies:
+  - name: VPS-TEST
+    type: wireguard
+    server: 192.0.2.10
+    port: 51821
+    ip: 10.8.2.99/24
+    allowed-ips: ["0.0.0.0/0", "::/0"]
+    mtu: 1280
+    udp: true
+    private-key: __KK_LOCAL_KEY__
+    public-key: TEST_SERVER_PUBLIC_KEY
+    amnezia-wg-option:
+      jc: 6
+      jmin: 10
+      jmax: 50
+      s1: 70
+      s2: 63
+      s3: 56
+      s4: 12
+      h1: 1
+      h2: 2
+      h3: 3
+      h4: 4
+proxy-groups:
+  - name: VPS
+    type: select
+    proxies:
+      - VPS-TEST
+rules:
+  - MATCH,VPS
