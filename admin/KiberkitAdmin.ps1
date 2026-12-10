@@ -221,15 +221,16 @@ $lblMini2 = New-Text '-' 8.5 $false $muted 16 70 $cardMini
 $cardVps = New-Card 320 10 280 112 (T 'vps_title' 'VPS') $pageOverview
 $lblVps = New-Text '-' 12 $true $textColor 16 40 $cardVps
 $lblVps2 = New-Text '-' 8.5 $false $muted 16 70 $cardVps
+$lblVps2.AutoSize = $false
+$lblVps2.Size = New-Object Drawing.Size(248, 34)
+$lblVps2.AutoEllipsis = $true
+$lblVps2.TextAlign = 'MiddleLeft'
 $cardClients = New-Card 620 10 270 112 (T 'clients_title' 'Clients') $pageOverview
 $lblClients = New-Text '-' 18 $true $textColor 16 40 $cardClients
 $lblClients2 = New-Text '-' 8.5 $false $muted 16 76 $cardClients
 $cardPending = New-Card 20 140 280 112 (T 'pending_title' 'Requests') $pageOverview
 $lblPending = New-Text '-' 18 $true $textColor 16 40 $cardPending
-$lblPending2 = New-Text (T 'pending_none' 'No pending requests; API stage 3 is not connected') 8.5 $false $muted 16 76 $cardPending
-$cardState = New-Card 320 140 570 112 (T 'last_update' 'Updated') $pageOverview
-$lblState = New-Text '-' 9 $false $muted 16 40 $cardState
-$lblState2 = New-Text '-' 8.5 $false $muted 16 70 $cardState
+$lblPending2 = New-Text (T 'pending_none' 'No pending requests') 8.5 $false $muted 16 76 $cardPending
 
 # requests
 $lblReqSrc = New-Text ((T 'req_source' 'Control API') + ': -') 8.5 $false $muted 20 4 $pageRequests
@@ -367,7 +368,7 @@ function Update-Overview {
     if (-not $s) { $s = Get-AdminServerStatus $script:Settings; $script:ServerStatus = $s }
     if ($s.Reachable) { $lblVps.Text = T 'reachable' 'Reachable'; $lblVps.ForeColor = $green }
     else { $lblVps.Text = T 'unreachable' 'Unreachable'; $lblVps.ForeColor = $red }
-    $lblVps2.Text = ($s.Hostname + '  ' + $s.Container)
+    $lblVps2.Text = $s.Hostname + "`r`n" + ($s.Container -replace '=', ' ')
 
     $pending = @($script:Requests | Where-Object { $_.status -eq 'pending' })
     $lblClients.Text = [string]@($script:Clients).Count
@@ -379,8 +380,6 @@ function Update-Overview {
     } else {
         $lblPending2.Text = (($pending | ForEach-Object { [string]$_.name } | Select-Object -First 4) -join ', ') + '  |  ' + $ctlState
     }
-    $lblState.Text = ('Mini=' + $state + '; VPS=' + $s.Reachable + '; registry=' + $script:Settings.registry + '; control=' + $(if ($script:ControlError) { 'error' } else { 'ok' }))
-    $lblState2.Text = ('peers=' + $s.Peers + '; awg=' + $s.Awg + '; go=' + $s.Go)
 }
 
 function Update-Requests {
@@ -433,7 +432,16 @@ function Update-Clients {
         $rowsData += [pscustomobject]@{ Slot = $c.Slot; Name = $c.Name; Id = $c.Id; Status = $c.Status; WgIp = $c.WgIp; Kit = $c.Kit; LastSeen = $c.LastSeen; TrafficMb = $c.TrafficMb; Source = 'legacy' }
     }
     $rowsData += $controlRows
-    $script:Clients = @($rowsData | Sort-Object Name, Slot)
+    foreach ($c in $rowsData) {
+        $num = 9999
+        $n = [string]$c.Name
+        if ($n -match '^client(\d+)$') {
+            $num = [int]$Matches[1]
+            $c.Name = 'client{0:D2}' -f $num
+        }
+        $c | Add-Member -NotePropertyName SortKey -NotePropertyValue $num -Force
+    }
+    $script:Clients = @($rowsData | Sort-Object SortKey, Name, Slot)
     $rows = @()
     foreach ($c in $script:Clients) {
         $rows += ,@($c.Slot, $c.Name, $c.Status, $c.WgIp, $c.Kit, $c.LastSeen, $c.TrafficMb, $c.Source)
