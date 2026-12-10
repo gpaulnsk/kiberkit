@@ -135,7 +135,7 @@ function Get-AdminServerStatus($Settings) {
     }
     $remote = 'echo HOST=$(hostname); echo CONT=$(docker ps --format "{{.Names}}={{.Status}}" | grep amnezia-wg || true); echo PEERS=$(docker exec amnezia-wg awg show wg0 2>/dev/null | grep -c "^peer:" || true); echo AWG=$(docker exec amnezia-wg awg --version 2>&1 | head -1); echo GO=$(docker exec amnezia-wg amneziawg-go --version 2>&1 | head -1)'
     try {
-        $lines = @(& ssh -o BatchMode=yes -o ConnectTimeout=5 ($Settings.sshUser + '@' + $Settings.vpsHost) $remote 2>&1)
+        $lines = @(& ssh -o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 ($Settings.sshUser + '@' + $Settings.vpsHost) $remote 2>&1)
         foreach ($line in $lines) {
             $t = ([string]$line).Trim()
             if ($t -match '^HOST=(.*)$') { $out.Hostname = $Matches[1]; $out.Reachable = $true }
@@ -151,7 +151,7 @@ function Get-AdminServerStatus($Settings) {
 function Invoke-AdminCtl([string]$Arguments) {
     $s = Get-AdminSettings
     $remote = 'python3 /opt/kiberkit-control/kkctl.py ' + $Arguments
-    $out = @(& ssh -o BatchMode=yes -o ConnectTimeout=8 ($s.sshUser + '@' + $s.vpsHost) $remote 2>&1)
+    $out = @(& ssh -o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 ($s.sshUser + '@' + $s.vpsHost) $remote 2>&1)
     if ($LASTEXITCODE -ne 0) {
         throw (($out -join ' ').Trim())
     }

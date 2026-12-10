@@ -478,12 +478,19 @@ function Update-All {
     $lblStatus.Text = T 'refresh_busy' 'Refreshing...'
     [Windows.Forms.Application]::DoEvents()
     $script:ServerStatus = Get-AdminServerStatus $script:Settings
+    [Windows.Forms.Application]::DoEvents()
     Update-Requests
+    [Windows.Forms.Application]::DoEvents()
     Update-Clients
+    [Windows.Forms.Application]::DoEvents()
     Update-Reports
+    [Windows.Forms.Application]::DoEvents()
     Update-Pending
+    [Windows.Forms.Application]::DoEvents()
     Update-Overview
+    [Windows.Forms.Application]::DoEvents()
     Update-Server
+    [Windows.Forms.Application]::DoEvents()
     $mode = if ($chkWrite.Checked) { T 'write_on' 'Changes enabled' } else { T 'write_off' 'Read only' }
     $lblStatus.Text = ((T 'last_update' 'Updated') + ' ' + (Get-Date).ToString('HH:mm:ss') + '  |  ' + $mode)
 }
@@ -742,8 +749,17 @@ $gridReports.Add_SelectionChanged({
 })
 
 Show-Page 'overview'
-Update-All
 if ($Page -and $Page -ne 'overview') { Show-Page $Page }
+
+$form.Add_Shown({
+    Update-All
+})
+$form.Add_FormClosing({
+    try { $mutex.ReleaseMutex() } catch { }
+})
+$form.Add_FormClosed({
+    [Environment]::Exit(0)
+})
 
 if ($Screenshot) {
     $form.StartPosition = 'Manual'
