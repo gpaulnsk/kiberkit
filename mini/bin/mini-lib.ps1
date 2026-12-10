@@ -135,6 +135,53 @@ function Get-MiniSecret {
     return $s
 }
 
+function Get-MiniFeatureDefaults {
+    return [ordered]@{
+        'profile.v2' = $false
+        'enrollment' = $false
+        'warp.rotation' = $false
+        'admin.write' = $false
+    }
+}
+
+function Test-MiniFeature([string]$Name) {
+    $root = Get-MiniRoot
+    $defaults = Get-MiniFeatureDefaults
+    $value = $false
+    if ($defaults.Contains($Name)) { $value = [bool]$defaults[$Name] }
+    $path = Join-Path $root 'data\features.json'
+    if (Test-Path $path) {
+        try {
+            $j = Get-Content $path -Raw -Encoding UTF8 | ConvertFrom-Json
+            $p = $j.PSObject.Properties[$Name]
+            if ($p -and $null -ne $p.Value) { $value = [bool]$p.Value }
+        } catch {
+            Write-MiniLog ('features read failed: ' + $_.Exception.Message)
+        }
+    }
+    $envName = 'KK_FEATURE_' + (($Name -replace '[^A-Za-z0-9]', '_').ToUpper())
+    $envValue = [Environment]::GetEnvironmentVariable($envName)
+    if ($envValue) { $value = [bool]($envValue -match '^(1|true|yes|on)$') }
+    return [bool]$value
+}
+
+function Get-MiniLocalPrivateKey {
+    $root = Get-MiniRoot
+    $path = Join-Path $root 'data\wg-private.key'
+    if (-not (Test-Path $path)) {
+        throw ('local WireGuard key not found: ' + $path)
+    }
+    $key = (Get-Content $path -TotalCount 1 -Encoding ASCII).Trim()
+    if (-not $key) { throw 'local WireGuard key is empty' }
+    try {
+        $raw = [Convert]::FromBase64String($key)
+    } catch {
+        throw 'local WireGuard key is not valid base64'
+    }
+    if ($raw.Length -ne 32) { throw 'local WireGuard key must be 32 bytes' }
+    return $key
+}
+
 # Build a runtime copy of the client profile: force local ports, API,
 # no LAN, no TUN. Keeps the rest of the profile byte-for-byte as text.
 function New-MiniRuntimeConfig {
@@ -148,6 +195,14 @@ function New-MiniRuntimeConfig {
     )
     $text = [IO.File]::ReadAllText($ProfilePath, [Text.Encoding]::UTF8)
     if ($text.Length -gt 0 -and $text[0] -eq [char]0xFEFF) { $text = $text.Substring(1) }
+    $localKeyPlaceholder = '__KK_LOCAL_KEY__'
+    if ($text.IndexOf($localKeyPlaceholder, [StringComparison]::Ordinal) -ge 0) {
+        if (-not (Test-MiniFeature 'profile.v2')) {
+            throw 'profile v2 is disabled (feature profile.v2)'
+        }
+        $localKey = Get-MiniLocalPrivateKey
+        $text = $text.Replace($localKeyPlaceholder, $localKey)
+    }
     $lines = @($text -split "`r?`n")
     $out = New-Object System.Collections.Generic.List[string]
     $inDns = $false
