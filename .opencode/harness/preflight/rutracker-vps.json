@@ -2,22 +2,22 @@
   "schema": 2,
   "task": "rutracker.org via VPS",
   "session_id": "ses_e70594131ffd8CvZ5CgEDsAwhh",
-  "project": "C:/Temp/!OpenCode-Киберпортал",
+  "project": "C:/OpenCode/Киберпортал",
   "plan_sha256_at_preflight": "bf75cdea6b83cd0963bf21cd4b5370b07d6433fe8a98fb762c4e034d21fd3f86",
-  "plan_path": "C:/Temp/!OpenCode-Киберпортал/docs/ai/harness/plans/rutracker-vps/plan.json",
-  "profile_path": "C:/Temp/!OpenCode-Киберпортал/docs/ai/harness/profiles/cli.json",
+  "plan_path": "C:/OpenCode/Киберпортал/docs/ai/harness/plans/rutracker-vps/plan.json",
+  "profile_path": "C:/OpenCode/Киберпортал/docs/ai/harness/profiles/cli.json",
   "profile_sha256": "5c6deee2683e8a612d4f4748470a1e72b23b2e85d163a2d9d962339d17e005fc",
   "head_sha": "3376e071c1a5296f8c7282134292cd2c9dda8b59",
   "checks": [
     {
       "id": "agents",
       "ok": true,
-      "detail": "C:/Temp/!OpenCode-Киберпортал/AGENTS.md present"
+      "detail": "C:/OpenCode/Киберпортал/AGENTS.md present"
     },
     {
       "id": "project_root",
       "ok": true,
-      "detail": "C:/Temp/!OpenCode-Киберпортал"
+      "detail": "C:/OpenCode/Киберпортал"
     },
     {
       "id": "git_head",
@@ -27,7 +27,7 @@
     {
       "id": "profile",
       "ok": true,
-      "detail": "C:/Temp/!OpenCode-Киберпортал/docs/ai/harness/profiles/cli.json"
+      "detail": "C:/OpenCode/Киберпортал/docs/ai/harness/profiles/cli.json"
     },
     {
       "id": "profile_issues",
@@ -52,7 +52,7 @@
     {
       "id": "plan_profile",
       "ok": true,
-      "detail": "C:/Temp/!OpenCode-Киберпортал/docs/ai/harness/profiles/cli.json matches"
+      "detail": "C:/OpenCode/Киберпортал/docs/ai/harness/profiles/cli.json matches"
     },
     {
       "id": "plan_profile_sha256",
@@ -67,7 +67,7 @@
     {
       "id": "plan_path",
       "ok": true,
-      "detail": "C:/Temp/!OpenCode-Киберпортал/docs/ai/harness/plans/rutracker-vps/plan.json inside plans root"
+      "detail": "C:/OpenCode/Киберпортал/docs/ai/harness/plans/rutracker-vps/plan.json inside plans root"
     },
     {
       "id": "legacy",

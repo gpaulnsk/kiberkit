@@ -85,7 +85,7 @@
    **16.10: «нейросети не работают» — ФИКС ПРИМЕНЁН И ПРОВЕРЕН E2E.** Корень архитектуры:
    `%APPDATA%\KiberportalX\config.yaml` — ТОЛЬКО view (GUI перезаписывает при старте, ядро не читает);
    реальный конфиг ядра — в `C:\Windows\System32\config\systemprofile\AppData\Roaming\KiberportalX\`
-   (ядро = дочерний процесс службы, session 0/SYSTEM, доступа от paul2 нет). Правки маршрутов = ТОЛЬКО
+   (ядро = дочерний процесс службы, session 0/SYSTEM, доступа от paul нет). Правки маршрутов = ТОЛЬКО
    профиль (патчер `%TEMP%\opencode\patch_profile_ai.py`: 9 AI-доменных правил САМОМ ВЕРХУ в 12 файлов,
    группа ChatGPT-Швеция без DIRECT) → elevated `Restart-Service KiberportalXHelperService` (UAC) →
    старт GUI (без GUI ядро НЕ поднимется). Контроль: deepl/chatgpt/claude → 46.226.165.226 (FI),
@@ -228,7 +228,7 @@
 
 <!-- harness -->
 Проект ведётся по харнессу.
-Порядок работы: C:/Users/Paul2/.config/opencode/docs/ai/harness/orchestrator.md.
+Порядок работы: C:/Users/Paul/.config/opencode/docs/ai/harness/orchestrator.md.
 Без утверждённого плана и профиля работа не начинается.
 Если для проверки запускается локальный сервис — только на `127.0.0.1`, на фиксированном порту; после задачи его нужно остановить. Процесс, оставленный работать, считается дефектом.
-Первый шаг: node C:/Users/Paul2/.config/opencode/scripts/plan.mjs gate --plan "<project plan>".
+Первый шаг: node C:/Users/Paul/.config/opencode/scripts/plan.mjs gate --plan "<project plan>".

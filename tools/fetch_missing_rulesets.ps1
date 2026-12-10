@@ -1,7 +1,7 @@
 # Fetch missing ruleset files to exact paths from runtime config.yaml.
 # Config has "path fixed: NAME -> HASH" annotation lines; url follows within next lines.
-$cfgPath = "C:\Users\Paul2\AppData\Roaming\KiberportalX\config.yaml"
-$rulesDir = "C:\Users\Paul2\AppData\Roaming\KiberportalX\profiles\providers\1791922948349\rules"
+$cfgPath = "C:\Users\Paul\AppData\Roaming\KiberportalX\config.yaml"
+$rulesDir = "C:\Users\Paul\AppData\Roaming\KiberportalX\profiles\providers\1791922948349\rules"
 
 $lines = Get-Content $cfgPath
 $jobs = @()

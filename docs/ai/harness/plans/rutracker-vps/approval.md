@@ -21,6 +21,6 @@ SHA-256 профиля: 5c6deee2683e8a612d4f4748470a1e72b23b2e85d163a2d9d962339d
 
 ## Внешняя запись
 
-Файл: C:/Users/Paul2/.config/opencode/approvals/opencode-9df1aa1b/rutracker-vps-8226812b.json
+Файл: C:/Users/Paul/.config/opencode/approvals/opencode-9df1aa1b/rutracker-vps-8226812b.json
 HMAC-SHA256: f908b764caa03451
-approved_at: 2026-11-15T08:08:16.338Z approved_by: Paul2
+approved_at: 2026-11-15T08:08:16.338Z approved_by: Paul

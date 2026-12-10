@@ -3,7 +3,7 @@
   "contract_version": 3,
   "task": "rutracker.org via VPS",
   "created_at": "2026-11-10T21:31:57.992Z",
-  "profile": "C:/Temp/!OpenCode-Киберпортал/docs/ai/harness/profiles/cli.json",
+  "profile": "C:/OpenCode/Киберпортал/docs/ai/harness/profiles/cli.json",
   "profile_sha256": "5c6deee2683e8a612d4f4748470a1e72b23b2e85d163a2d9d962339d17e005fc",
   "steps": [
     {

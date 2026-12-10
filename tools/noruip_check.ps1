@@ -12,7 +12,7 @@ $domains = @(
     "youtube.com","twitch.tv"
 )
 # which proxy group serves each domain (from runtime rules)
-$aiList = "C:\Users\Paul2\AppData\Roaming\KiberportalX\profiles\providers\1791922948349\rules\e9cf72be92b359747a6c7beebeec63ad"
+$aiList = "C:\Users\Paul\AppData\Roaming\KiberportalX\profiles\providers\1791922948349\rules\e9cf72be92b359747a6c7beebeec63ad"
 $aiDomains = @()
 foreach ($l in (Get-Content $aiList -Encoding UTF8)) { if ($l -match "DOMAIN(-SUFFIX)?,([^,]+)") { $aiDomains += $matches[2].Trim() } }
 function Get-Route($d) {

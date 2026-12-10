@@ -4,7 +4,7 @@
   "version": "1.5",
   "loaded_at": "2026-11-12T09:14:40.292Z",
   "updated_at": "2026-11-12T09:14:40.294Z",
-  "directory": "C:/Temp/!OpenCode-Киберпортал",
+  "directory": "C:/OpenCode/Киберпортал",
   "hooks": [
     "permission.evaluate",
     "tool.execute.before",
@@ -13,6 +13,6 @@
   "enabled": true,
   "decision": "loaded",
   "session_id": "",
-  "project": "C:/Temp/!OpenCode-Киберпортал",
+  "project": "C:/OpenCode/Киберпортал",
   "plan_path": ""
 }

@@ -21,7 +21,7 @@ $pattern = '(?ms)^  (?<name>\S+):\r?\n(?:    [^\r\n]*\r?\n)*?    path: "(?<path>
 $m2 = [regex]::Replace($text, $pattern, {
   param($m)
   $url = $m.Groups['url'].Value
-  $want = "C:\\Users\\Paul2\\AppData\\Roaming\\KiberportalX\\profiles\\providers\\1791922948349\\rules\\" + (MD5Hex $url)
+  $want = "C:\\Users\\Paul\\AppData\\Roaming\\KiberportalX\\profiles\\providers\\1791922948349\\rules\\" + (MD5Hex $url)
   $cur = $m.Groups['path'].Value
   if ($cur -eq $want) { return $m.Value }
   $null = $fixed.Add($m.Groups['name'].Value)

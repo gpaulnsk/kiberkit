@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PLAN = ROOT / "docs" / "ai" / "harness" / "plans" / "rutracker-vps" / "plan.json"
 DETAILS = PLAN.parent / "details"
 ARTIFACTS = ROOT / "artifacts"
-PLAN_MJS = Path(r"C:\Users\Paul2\.config\opencode\scripts\plan.mjs")
+PLAN_MJS = Path(r"C:\Users\Paul\.config\opencode\scripts\plan.mjs")
 EXPECTED_PROFILE_SUFFIX = "docs/ai/harness/profiles/cli.json"
 
 SSH_CHECK = ('ssh -T root@46.226.165.226 "curl -sS -m 20 -o /dev/null '

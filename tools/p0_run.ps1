@@ -5,7 +5,7 @@
 # non-ASCII project path never appears in a command line.
 
 param(
-    [string]$AppExe = 'C:\Users\Paul2\AppData\Local\Programs\ai.opencode.desktop\OpenCode.exe',
+    [string]$AppExe = 'C:\Users\Paul\AppData\Local\Programs\ai.opencode.desktop\OpenCode.exe',
     [string]$Log = 'C:\Temp\kiberportal-switch\p0.txt'
 )
 

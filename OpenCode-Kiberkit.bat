@@ -19,5 +19,5 @@ echo Restarting OpenCode with HTTPS_PROXY=http://127.0.0.1:7890 ...
 taskkill /F /IM OpenCode.exe >nul 2>&1
 taskkill /F /IM opencode-cli.exe >nul 2>&1
 ping -n 3 127.0.0.1 >nul
-start "" "C:\Users\Paul2\AppData\Local\Programs\ai.opencode.desktop\OpenCode.exe"
+start "" "C:\Users\Paul\AppData\Local\Programs\ai.opencode.desktop\OpenCode.exe"
 endlocal

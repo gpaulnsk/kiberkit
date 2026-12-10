@@ -2,7 +2,7 @@
 # Маршруты: A = напрямую с РФ-IP (bypass), B = через ядро (mixed-port 7890, фактические правила).
 $ErrorActionPreference = 'Continue'
 $UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
-$out = 'C:\Temp\!Test opencode\tools\ali_probe_out.txt'
+$out = 'C:\OpenCode\Test\tools\ali_probe_out.txt'
 if (Test-Path $out) { Remove-Item $out }
 $tmp = Join-Path $env:TEMP 'ali_body.tmp'
 $targets = @(

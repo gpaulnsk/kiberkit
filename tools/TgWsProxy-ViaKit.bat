@@ -10,5 +10,5 @@ set "ALL_PROXY=http://127.0.0.1:7890"
 set "NO_PROXY=localhost,127.0.0.1,::1"
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command "if (-not (Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue)) { Write-Host '[WARN] kit proxy 7890 is not listening - starting anyway' }"
-start "" "C:\Users\Paul2\Desktop\TgWsProxy_windows.exe"
+start "" "C:\Users\Paul\Desktop\TgWsProxy_windows.exe"
 endlocal

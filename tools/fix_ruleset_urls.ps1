@@ -24,8 +24,8 @@ $hcNew = "url: 'http://www.gstatic.com/generate_204'"
 
 $files = @()
 $files += Get-ChildItem "$env:APPDATA\KiberportalX\profiles" -Filter *.yaml
-$files += Get-ChildItem "C:\Temp\!Test opencode\kiberkit\kit\profiles" -Filter *.yaml -ErrorAction SilentlyContinue
-$files += Get-Item "C:\Temp\!Test opencode\Kiber-amnezia-06.yaml" -ErrorAction SilentlyContinue
+$files += Get-ChildItem "C:\OpenCode\Test\kiberkit\kit\profiles" -Filter *.yaml -ErrorAction SilentlyContinue
+$files += Get-Item "C:\OpenCode\Test\Kiber-amnezia-06.yaml" -ErrorAction SilentlyContinue
 $files += Get-Item "C:\Temp\Amnezia\Kiber-amnezia-05.yaml" -ErrorAction SilentlyContinue
 
 $enc = New-Object System.Text.UTF8Encoding($false)

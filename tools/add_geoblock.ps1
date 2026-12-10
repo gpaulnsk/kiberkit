@@ -4,10 +4,10 @@
 # Purpose: if WARP egress switches to a non-Russian Cloudflare node, these sites
 # would break (they need a Russian IP). Forcing them DIRECT protects against that.
 $files = @(
-    "C:\Users\Paul2\AppData\Roaming\KiberportalX\profiles\1791922948349.yaml",
-    "C:\Temp\!Test opencode\Kiber-amnezia-06.yaml",
+    "C:\Users\Paul\AppData\Roaming\KiberportalX\profiles\1791922948349.yaml",
+    "C:\OpenCode\Test\Kiber-amnezia-06.yaml",
     "C:\Temp\Amnezia\Kiber-amnezia-05.yaml",
-    "C:\Temp\!Test opencode\kiberkit\kit\profiles\1791922948349.yaml"
+    "C:\OpenCode\Test\kiberkit\kit\profiles\1791922948349.yaml"
 )
 $provider = @(
     "  category-geoblock-ru:",

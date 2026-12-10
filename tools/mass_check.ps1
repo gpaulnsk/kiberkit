@@ -15,7 +15,7 @@ $proxy = "http://127.0.0.1:7890"
 $ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $lists = Join-Path $dir "lists"
-$rulesDir = "C:\Users\Paul2\AppData\Roaming\KiberportalX\profiles\providers\1791922948349\rules"
+$rulesDir = "C:\Users\Paul\AppData\Roaming\KiberportalX\profiles\providers\1791922948349\rules"
 
 function Get-DomainsFromFile($path, $isClashYaml) {
     $res = @()

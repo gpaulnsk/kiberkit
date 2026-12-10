@@ -9,7 +9,7 @@
 
 ## Инфраструктура
 - **VPS:** `46.226.165.226`, Ubuntu 24.04, Aeza (Helsinki, FI) — НЕ российский IP, OpenAI не блокирует.
-- **Доступ:** `ssh root@46.226.165.226` — ключ `C:\Users\Paul2\.ssh\id_ed25519` (пароль не нужен, настроено).
+- **Доступ:** `ssh root@46.226.165.226` — ключ `C:\Users\Paul\.ssh\id_ed25519` (пароль не нужен, настроено).
 - **Локальный клиентский конфиг (исходник):** `C:\Temp\Amnezia\Kiber-amnezia-05.yaml`
 - **Копия в проекте (актуальная):** `Kiber-amnezia-06.yaml` — именно её импортируют в приложение.
 - **Активный профиль приложения:** `%APPDATA%\KiberportalX\profiles\1791922948349.yaml`
@@ -210,7 +210,7 @@ kiberkit/
    затем `tools/fetch_missing_rulesets.ps1` — ядро при рестарте генерирует пути `md5(url)` со своими
    аннотациями `path fixed: ИМЯ -> хэш`; 13 из 18 файлов не совпали — докачаны curl-ом по точным путям
    из `config.yaml` в `profiles\providers\1791922948349\rules\` (итог: 18/18 файлов на месте).
-3. Для перезапуска ядра (оно — дочерний процесс службы, от paul2 убить нельзя):
+3. Для перезапуска ядра (оно — дочерний процесс службы, от paul убить нельзя):
    `taskkill /IM KiberportalX.exe /F` + `Start-Process powershell -Verb RunAs` (UAC!) с
    `Restart-Service KiberportalXHelperService -Force`; затем запустить GUI из `C:\Program Files\KiberportalX\`.
 4. WARP health-check в профилях заменён на `http://www.gstatic.com/generate_204`.
@@ -383,7 +383,7 @@ Tavily заработает для OpenCode только если его HTTP-т
   **ядро его не читает**. Правки этого файла на маршрутизацию НЕ влияют.
 - Реальный конфиг ядра: `C:\Windows\System32\config\systemprofile\AppData\Roaming\KiberportalX\config.yaml`.
   Процесс `KiberportalXCore` — дочерний child-процесс службы `KiberportalXHelperService`, работает в
-  session 0 под SYSTEM (systemprofile), доступа от paul2 туда НЕТ (отказ в доступе), cmdline нечитаема.
+  session 0 под SYSTEM (systemprofile), доступа от paul туда НЕТ (отказ в доступе), cmdline нечитаема.
 - **Доказательство (REJECT-проба):** правка runtime-конфига исчезала после рестарта, трафик не менялся.
   Вывод: правки runtime/`%APPDATA%`-config.yaml бессмысленны.
 - ⚠ **17.10 ОПРОВЕРЖЕНО (см. «ФИКС 17.10»):** путь `systemprofile\...\KiberportalX` **НЕ СУЩЕСТВУЕТ**
@@ -603,7 +603,7 @@ BIOS-SVM включён пользователем — фазы 7–10 прош�
 - ⚠ Правило безопасности того проекта (действует и для наших сессий): НЕ читать полноразмерные
   изображения (PNG/JPG ≥ 500 КБ) в контекст модели — шлюз даёт липкий 403 provider.auth; только
   превью ~600px или пиксельные пробы. Лечение рецидива: revert контекста к последнему живому ходу
-  (бэкап-экспорт сессии: `C:\Users\Paul2\AppData\Local\Temp\opencode\photo_session_export.json`).
+  (бэкап-экспорт сессии: `C:\Users\Paul\AppData\Local\Temp\opencode\photo_session_export.json`).
 
 ## Ключевые файлы проекта
 - `AGENTS.md` — компактные инструкции для агента

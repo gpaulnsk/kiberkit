@@ -15,9 +15,9 @@
 # category-geoblock-ru, идемпотентно, utf-8, LF. runtime config.yaml не трогаем.
 import os, shutil
 
-BASE = r"C:\Temp\!Test opencode"
+BASE = r"C:\OpenCode\Test"
 FILES = [
-    r"C:\Users\Paul2\AppData\Roaming\KiberportalX\profiles\1791922948349.yaml",
+    r"C:\Users\Paul\AppData\Roaming\KiberportalX\profiles\1791922948349.yaml",
     os.path.join(BASE, "Kiber-amnezia-06.yaml"),
     r"C:\Temp\Amnezia\Kiber-amnezia-05.yaml",
 ] + [os.path.join(BASE, "kiberkit", "configs", "client%d" % n, "profiles",

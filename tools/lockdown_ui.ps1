@@ -12,16 +12,16 @@ $KEEP_MOB  = @("portalDpi","portalConnect","startButton","networkSpeed","connect
 $ACTIVE    = "1791922948349"
 $OLD       = @("1788411573381","1791869125496","1791869882024","1791870991649")
 
-$cfgPath  = "C:\Users\Paul2\AppData\Roaming\KiberportalX\config.json"
-$spPath   = "C:\Users\Paul2\AppData\Roaming\kiberportal\KiberportalX\shared_preferences.json"
-$profDir  = "C:\Users\Paul2\AppData\Roaming\KiberportalX\profiles"
-$disDir   = "C:\Users\Paul2\AppData\Roaming\KiberportalX\profiles-disabled"
-$kitSp    = "C:\Temp\!Test opencode\kiberkit\kit\shared_preferences.json"
-$kitProf  = "C:\Temp\!Test opencode\kiberkit\kit\profiles"
-$kitDis   = "C:\Temp\!Test opencode\kiberkit\kit\profiles-disabled"
-$rulesSrc = "C:\Users\Paul2\AppData\Roaming\KiberportalX\profiles\providers\$ACTIVE\rules"
+$cfgPath  = "C:\Users\Paul\AppData\Roaming\KiberportalX\config.json"
+$spPath   = "C:\Users\Paul\AppData\Roaming\kiberportal\KiberportalX\shared_preferences.json"
+$profDir  = "C:\Users\Paul\AppData\Roaming\KiberportalX\profiles"
+$disDir   = "C:\Users\Paul\AppData\Roaming\KiberportalX\profiles-disabled"
+$kitSp    = "C:\OpenCode\Test\kiberkit\kit\shared_preferences.json"
+$kitProf  = "C:\OpenCode\Test\kiberkit\kit\profiles"
+$kitDis   = "C:\OpenCode\Test\kiberkit\kit\profiles-disabled"
+$rulesSrc = "C:\Users\Paul\AppData\Roaming\KiberportalX\profiles\providers\$ACTIVE\rules"
 $rulesDst = "$kitProf\providers\$ACTIVE\rules"
-$bak      = "C:\Temp\!Test opencode\settings-backup-1410"
+$bak      = "C:\OpenCode\Test\settings-backup-1410"
 
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 

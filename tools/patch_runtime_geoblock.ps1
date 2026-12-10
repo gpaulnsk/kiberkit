@@ -2,8 +2,8 @@
 #  1) add category-geoblock-ru rule-provider (mrs, roscomvpn-geosite)
 #  2) add RULE-SET,category-geoblock-ru,DIRECT after direct-ips
 #  3) pre-fetch the mrs file to md5(url) path used by the core
-$cfgPath = "C:\Users\Paul2\AppData\Roaming\KiberportalX\config.yaml"
-$rulesDir = "C:\Users\Paul2\AppData\Roaming\KiberportalX\profiles\providers\1791922948349\rules"
+$cfgPath = "C:\Users\Paul\AppData\Roaming\KiberportalX\config.yaml"
+$rulesDir = "C:\Users\Paul\AppData\Roaming\KiberportalX\profiles\providers\1791922948349\rules"
 $url = "https://cdn.jsdelivr.net/gh/hydraponique/roscomvpn-geosite/release/mihomo/category-geoblock-ru.mrs"
 $md5 = [System.Security.Cryptography.MD5]::Create()
 $hash = ($md5.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($url)) | ForEach-Object { $_.ToString("x2") }) -join ""

@@ -7,7 +7,7 @@
 #>
 param(
     [string]$Proxy = 'http://127.0.0.1:7890',
-    [string]$Cli = 'C:\Users\Paul2\AppData\Roaming\ai.opencode.desktop\cli\2.2.5-x64\opencode-cli.exe',
+    [string]$Cli = 'C:\Users\Paul\AppData\Roaming\ai.opencode.desktop\cli\2.2.5-x64\opencode-cli.exe',
     [string]$Log = 'C:\Temp\opencode_proxy_test.txt'
 )
 

@@ -10,11 +10,11 @@ ANCHOR = re.compile(r"^(\s*)-\s*RULE-SET,ai,", re.M)
 # NOTE: slots client2..client10 were RENAMED on 15.10 -> actual folders are client3..client11
 #       (slot 2 = 10.8.2.2 belongs to the SERVER interface and was revoked).
 FILES = [
-    r"C:\Users\Paul2\AppData\Roaming\KiberportalX\profiles\1791922948349.yaml",
-    r"C:\Users\Paul2\AppData\Roaming\KiberportalX\config.yaml",
-    r"C:\Temp\!Test opencode\Kiber-amnezia-06.yaml",
+    r"C:\Users\Paul\AppData\Roaming\KiberportalX\profiles\1791922948349.yaml",
+    r"C:\Users\Paul\AppData\Roaming\KiberportalX\config.yaml",
+    r"C:\OpenCode\Test\Kiber-amnezia-06.yaml",
     r"C:\Temp\Amnezia\Kiber-amnezia-05.yaml",
-] + [r"C:\Temp\!Test opencode\kiberkit\configs\client%d\profiles\1791922948349.yaml" % n
+] + [r"C:\OpenCode\Test\kiberkit\configs\client%d\profiles\1791922948349.yaml" % n
      for n in range(3, 12)]
 
 for path in FILES:

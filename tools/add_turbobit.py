@@ -13,11 +13,11 @@ RULE = u"  - DOMAIN-SUFFIX,turbobit.net,ChatGPT-\u0428\u0432\u0435\u0446\u0438\u
 ANCHOR = re.compile(r"^(\s*)-\s*DOMAIN-SUFFIX,tavily\.com,", re.M)
 
 FILES = [
-    r"C:\Users\Paul2\AppData\Roaming\KiberportalX\profiles\1791922948349.yaml",
-    r"C:\Users\Paul2\AppData\Roaming\KiberportalX\config.yaml",
-    r"C:\Temp\!Test opencode\Kiber-amnezia-06.yaml",
+    r"C:\Users\Paul\AppData\Roaming\KiberportalX\profiles\1791922948349.yaml",
+    r"C:\Users\Paul\AppData\Roaming\KiberportalX\config.yaml",
+    r"C:\OpenCode\Test\Kiber-amnezia-06.yaml",
     r"C:\Temp\Amnezia\Kiber-amnezia-05.yaml",
-] + [r"C:\Temp\!Test opencode\kiberkit\configs\client%d\profiles\1791922948349.yaml" % n
+] + [r"C:\OpenCode\Test\kiberkit\configs\client%d\profiles\1791922948349.yaml" % n
      for n in range(3, 12)]
 
 for path in FILES:

@@ -4,7 +4,7 @@ $ver = (curl.exe -sS -x $proxy -m 30 https://api.github.com/repos/XTLS/Xray-core
 Write-Output "latest version: $ver"
 $url = "https://github.com/XTLS/Xray-core/releases/download/$ver/Xray-windows-64.zip"
 $zip = "$env:TEMP\xray-win.zip"
-$dest = "C:\Temp\!Test opencode\xray-test"
+$dest = "C:\OpenCode\Test\xray-test"
 curl.exe -sSL -x $proxy -m 120 -o $zip $url
 if ($LASTEXITCODE -ne 0) { Write-Output "DOWNLOAD FAILED"; exit 1 }
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
