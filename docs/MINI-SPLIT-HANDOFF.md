@@ -43,10 +43,11 @@
 - **Основной канал:** `https://kiberkit.duckdns.org/mini/latest-mini.json` =
   0.1.4, sha `222B3128…79EB15`.
 - **Пилотный канал:** `https://kiberkit.duckdns.org/mini/pilot/` = 0.2.0,
-  payload sha `90EC45FE…154E`; ZIP client4 sha
-  `F6ED1DE6…F8DE`, размер `23 519 475`.
-- **Пилотный ZIP:**
-  `https://kiberkit.duckdns.org/mini/pilot/KiberkitMini-Pilot-0.2.0-Client4.zip`
+  payload sha `90EC45FE…154E`; архив client4 sha
+  `5285D8A7…3D73`, размер `23 516 423`.
+- **Короткая ссылка для клиента:** `https://kiberkit.duckdns.org/c4`
+  (redirect на `/mini/pilot/c4.zip`); внутри корень `START.cmd`,
+  `DIAGNOSTICS.cmd`, `README.txt`, `payload`.
 
 ## 4. Сервер (VPS 46.226.165.226)
 
@@ -121,10 +122,10 @@ State/report endpoints проверены; `/api/v2/admin` снаружи 404.
 
 ## 7. Что осталось сделать
 
-1. **Реальный пилот client4 — заявка уже approved.** На client4 повторно
-   скачать обновлённый ZIP, распаковать в `C:\Temp\KiberkitMini-Pilot`,
-   запустить `1-START-PILOT.cmd`. Старое окно закрывается установщиком,
-   сохранённая заявка подхватывается сразу, профиль ставится автоматически.
+1. **Реальный пилот client4 — заявка уже approved.** На client4 открыть
+   `https://kiberkit.duckdns.org/c4`, распаковать `c4.zip`, запустить
+   `START.cmd`. Старое окно закрывается установщиком, сохранённая заявка
+   подхватывается сразу, профиль ставится автоматически.
    Проверить ChatGPT/Gemini/YouTube, Avito, AliExpress, Telegram,
    системный прокси, перезагрузку.
 2. После PASS: сохранить отчёт в `docs`, удалить/отозвать старый peer
