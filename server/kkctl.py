@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Local admin CLI for kk_control. Run only on the VPS loopback."""
+
+import json
+import sys
+import urllib.error
+import urllib.request
+
+TOKEN_FILE = "/opt/kiberkit-control/admin.token"
+BASE = "http://127.0.0.1:8098"
+
+
+def request(method, path, body=None):
+    with open(TOKEN_FILE, "r", encoding="ascii") as f:
+        token = f.read().strip()
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode("utf-8")
+    req = urllib.request.Request(BASE + path, data=data, method=method)
+    req.add_header("X-Admin-Token", token)
+    if data is not None:
+        req.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        print(e.read().decode("utf-8", "replace"))
+        raise SystemExit(1)
+
+
+def main():
+    args = sys.argv[1:]
+    if not args:
+        print("usage: kkctl requests|clients|reports|approve <id> [slot]|reject <id>|revoke <id>", file=sys.stderr)
+        return 2
+    cmd = args[0]
+    if cmd == "requests":
+        return print(json.dumps(request("GET", "/api/v2/admin/requests"), ensure_ascii=False))
+    if cmd == "clients":
+        return print(json.dumps(request("GET", "/api/v2/admin/clients"), ensure_ascii=False))
+    if cmd == "reports":
+        return print(json.dumps(request("GET", "/api/v2/admin/reports"), ensure_ascii=False))
+    if cmd == "approve":
+        if len(args) < 2:
+            raise SystemExit("approve requires request id")
+        body = {}
+        if len(args) >= 3 and args[2]:
+            body["slot"] = int(args[2])
+        return print(json.dumps(request("POST", "/api/v2/admin/requests/" + args[1] + "/approve", body), ensure_ascii=False))
+    if cmd == "reject":
+        if len(args) < 2:
+            raise SystemExit("reject requires request id")
+        return print(json.dumps(request("POST", "/api/v2/admin/requests/" + args[1] + "/reject", {}), ensure_ascii=False))
+    if cmd == "revoke":
+        if len(args) < 2:
+            raise SystemExit("revoke requires client id")
+        return print(json.dumps(request("POST", "/api/v2/admin/clients/" + args[1] + "/revoke", {}), ensure_ascii=False))
+    print("unknown command", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

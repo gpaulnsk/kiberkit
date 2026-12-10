@@ -148,6 +148,51 @@ function Get-AdminServerStatus($Settings) {
     return [pscustomobject]$out
 }
 
+function Invoke-AdminCtl([string]$Arguments) {
+    $s = Get-AdminSettings
+    $remote = 'python3 /opt/kiberkit-control/kkctl.py ' + $Arguments
+    $out = @(& ssh -o BatchMode=yes -o ConnectTimeout=8 ($s.sshUser + '@' + $s.vpsHost) $remote 2>&1)
+    if ($LASTEXITCODE -ne 0) {
+        throw (($out -join ' ').Trim())
+    }
+    $text = ($out -join "`n").Trim()
+    if (-not $text) { throw 'empty control response' }
+    return ($text | ConvertFrom-Json)
+}
+
+function Get-AdminControlRequests {
+    $r = Invoke-AdminCtl 'requests'
+    return @($r.requests)
+}
+
+function Get-AdminControlClients {
+    $r = Invoke-AdminCtl 'clients'
+    return @($r.clients)
+}
+
+function Get-AdminControlReports {
+    $r = Invoke-AdminCtl 'reports'
+    return @($r.reports)
+}
+
+function Approve-AdminRequest([string]$Id, [string]$Slot) {
+    if ($Id -notmatch '^[A-Za-z0-9_]+$') { throw 'invalid request id' }
+    if ($Slot -and $Slot -notmatch '^\d+$') { throw 'invalid slot' }
+    $ctlArgs = 'approve ' + $Id
+    if ($Slot) { $ctlArgs += ' ' + $Slot }
+    return Invoke-AdminCtl $ctlArgs
+}
+
+function Reject-AdminRequest([string]$Id) {
+    if ($Id -notmatch '^[A-Za-z0-9_]+$') { throw 'invalid request id' }
+    return Invoke-AdminCtl ('reject ' + $Id)
+}
+
+function Revoke-AdminClient([string]$Id) {
+    if ($Id -notmatch '^[A-Za-z0-9_]+$') { throw 'invalid client id' }
+    return Invoke-AdminCtl ('revoke ' + $Id)
+}
+
 function Invoke-AdminUrlCheck([string]$Url, [string]$Mode, [int]$ProxyPort = 7890, [int]$TimeoutSec = 15) {
     $curlArgs = @('-sS', '-L', '-m', [string]$TimeoutSec, '--connect-timeout', '8', '-A', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131', '-o', 'NUL', '-w', '%{http_code};%{time_total}')
     if ($Mode -eq 'proxy') { $curlArgs += @('-x', ('http://127.0.0.1:' + $ProxyPort)) }

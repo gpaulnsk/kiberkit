@@ -1,8 +1,8 @@
-# Киберкит Админ (этап 2, read-only)
+# Киберкит Админ (этап 5)
 
-Локальное Windows-приложение для просмотра состояния Киберкита. Ничего не
-меняет: нет approve/revoke, нет записи в реестр, `wg0.conf`, профили или
-настройки Mini.
+Локальное Windows-приложение: обзор, заявки, клиенты, сервер, отчёты и
+проверка ресурсов. Legacy-реестр показывается вместе с клиентами control API.
+Запись включается галочкой «Разрешить изменения» и требует подтверждения.
 
 ## Запуск
 
@@ -15,24 +15,27 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\KiberkitAdmin.ps1
 ## Источники
 
 - локальный Mini — `KiberkitMini.ps1 -Status`;
-- реестр клиентов — старый `data\clients.json` (автоопределение) или путь в
-  `settings.json`;
-- отчёты — `artifacts\inbox` старого проекта или свой путь;
-- сервер — read-only команды SSH (`hostname`, `docker ps`, `awg show`,
-  `awg --version`, `amneziawg-go --version`);
+- старый реестр — `data\clients.json` (автоопределение);
+- control API — `python3 /opt/kiberkit-control/kkctl.py` по SSH;
+- старые отчёты — `artifacts\inbox`;
+- новые отчёты — `/api/v2/admin/reports` через `kkctl`;
+- сервер — SSH (`hostname`, `docker ps`, `awg show`, версии);
 - проверка ресурсов — `curl.exe` через `127.0.0.1:7890` и напрямую.
 
-Проверка pending заявок появится после control API этапа 3; сейчас админка
-показывает локальный `admin\data\requests.json`, если он есть.
+## Запись
 
-## Настройки
-
-`settings.example.json` → `settings.json` (файл в gitignore). Пустые пути
-означают автоопределение.
+- **Заявки:** approve с необязательным слотом (пусто = авто) или reject.
+- **Клиенты:** revoke только для записей source=`control`; legacy-клиенты не
+  отзываются через control API.
+- Approve/revoke выполняются на VPS: `kkctl.py` меняет `wg0.conf` и живой
+  peer, с бэкапом и откатом.
+- Перед действием нужно включить «Разрешить изменения»; каждое действие
+  подтверждается диалогом.
 
 ## Ограничения этапа
 
-- только чтение;
-- нет approve/reject/revoke;
-- отчёты читаются из старого inbox, новый `/api/v2/report` ещё не подключён;
-- сервер опрашивается по SSH, без публичного admin API.
+- Профиль при approve пока один шаблон (`MATCH,VPS`).
+- Pending UI админки показывает заявки control API; локальный `requests.json`
+  больше не используется.
+- Старые клиенты и старый сайт не изменяются.
+- Публичного admin API нет: только SSH/loopback.

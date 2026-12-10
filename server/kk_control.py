@@ -469,6 +469,19 @@ class Handler(BaseHTTPRequestHandler):
             conn.close()
             self.send_json(200, {"clients": [dict(r) for r in rows]})
             return
+        if path == "/api/v2/admin/reports":
+            rows = conn.execute("SELECT id,request_id,client_id,created,payload FROM reports ORDER BY id DESC LIMIT 200").fetchall()
+            conn.close()
+            out = []
+            for r in rows:
+                item = dict(r)
+                try:
+                    item["payload"] = json.loads(item["payload"])
+                except Exception:
+                    pass
+                out.append(item)
+            self.send_json(200, {"reports": out})
+            return
         conn.close()
         self.send_json(404, {"error": "not found"})
 

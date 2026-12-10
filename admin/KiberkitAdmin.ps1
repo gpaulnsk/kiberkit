@@ -176,24 +176,34 @@ $form.Controls.Add($content)
 
 $lblPage = New-Text (T 'nav_overview' 'Overview') 18 $true $textColor 24 18 $content
 $lblSub = New-Text (T 'admin_subtitle' 'Local read-only console') 9 $false $muted 24 50 $content
+$chkWrite = New-Object System.Windows.Forms.CheckBox
+$chkWrite.Text = T 'admin_write' 'Allow changes'
+$chkWrite.Location = New-Object Drawing.Point(596, 20)
+$chkWrite.Size = New-Object Drawing.Size(158, 26)
+$chkWrite.BackColor = $bg
+$chkWrite.ForeColor = $muted
+$chkWrite.FlatStyle = 'Flat'
+$content.Controls.Add($chkWrite)
 $btnRefresh = New-Button (T 'refresh' 'Refresh') $accent2 766 18 120 34 $content
 
 $navOverview = New-Button (T 'nav_overview' 'Overview') $accent2 12 96 146 40 $railPanel
-$navClients = New-Button (T 'nav_clients' 'Clients') $rail 12 142 146 40 $railPanel
-$navServer = New-Button (T 'nav_server' 'Server') $rail 12 188 146 40 $railPanel
-$navReports = New-Button (T 'nav_reports' 'Reports') $rail 12 234 146 40 $railPanel
-$navCheck = New-Button (T 'nav_check' 'Check') $rail 12 280 146 40 $railPanel
-foreach ($b in @($navOverview, $navClients, $navServer, $navReports, $navCheck)) {
+$navRequests = New-Button (T 'nav_requests' 'Requests') $rail 12 142 146 40 $railPanel
+$navClients = New-Button (T 'nav_clients' 'Clients') $rail 12 188 146 40 $railPanel
+$navServer = New-Button (T 'nav_server' 'Server') $rail 12 234 146 40 $railPanel
+$navReports = New-Button (T 'nav_reports' 'Reports') $rail 12 280 146 40 $railPanel
+$navCheck = New-Button (T 'nav_check' 'Check') $rail 12 326 146 40 $railPanel
+foreach ($b in @($navOverview, $navRequests, $navClients, $navServer, $navReports, $navCheck)) {
     $b.TextAlign = 'MiddleLeft'
     $b.Padding = New-Object System.Windows.Forms.Padding(10, 0, 0, 0)
 }
 
 $pageOverview = New-Object System.Windows.Forms.Panel
+$pageRequests = New-Object System.Windows.Forms.Panel
 $pageClients = New-Object System.Windows.Forms.Panel
 $pageServer = New-Object System.Windows.Forms.Panel
 $pageReports = New-Object System.Windows.Forms.Panel
 $pageCheck = New-Object System.Windows.Forms.Panel
-foreach ($p in @($pageOverview, $pageClients, $pageServer, $pageReports, $pageCheck)) {
+foreach ($p in @($pageOverview, $pageRequests, $pageClients, $pageServer, $pageReports, $pageCheck)) {
     $p.Location = New-Object Drawing.Point(0, 88)
     $p.Size = New-Object Drawing.Size(910, 560)
     $p.BackColor = $bg
@@ -218,11 +228,38 @@ $cardState = New-Card 320 140 570 112 (T 'last_update' 'Updated') $pageOverview
 $lblState = New-Text '-' 9 $false $muted 16 40 $cardState
 $lblState2 = New-Text '-' 8.5 $false $muted 16 70 $cardState
 
+# requests
+$lblReqSrc = New-Text ((T 'req_source' 'Control API') + ': -') 8.5 $false $muted 20 4 $pageRequests
+$reqHeaders = [string[]]@((T 'col_id' 'ID'), (T 'col_name' 'Name'), (T 'col_status' 'Status'), (T 'col_time' 'Created'), (T 'col_slot' 'Slot'), (T 'col_wg' 'WG IP'))
+$gridRequests = New-Grid -X 20 -Y 30 -Width 870 -Height 380 -Headers $reqHeaders -Parent $pageRequests
+$lblReqDetail = New-Text (T 'selected_request' 'Selected request') 9 $false $muted 20 418 $pageRequests
+$lblReqDetail.AutoSize = $false
+$lblReqDetail.Size = New-Object Drawing.Size(870, 30)
+$lblReqSlot = New-Text (T 'req_slot' 'Slot (empty = auto)') 8.5 $false $muted 20 460 $pageRequests
+$txtSlot = New-Object System.Windows.Forms.TextBox
+$txtSlot.Location = New-Object Drawing.Point(160, 456)
+$txtSlot.Size = New-Object Drawing.Size(70, 28)
+$txtSlot.BackColor = $card2
+$txtSlot.ForeColor = $textColor
+$txtSlot.BorderStyle = 'FixedSingle'
+$pageRequests.Controls.Add($txtSlot)
+$btnApprove = New-Button (T 'approve' 'Approve') $accent2 250 454 120 34 $pageRequests
+$btnReject = New-Button (T 'reject' 'Reject') $card2 382 454 110 34 $pageRequests
+$btnReject.ForeColor = $red
+$btnReqRefresh = New-Button (T 'refresh' 'Refresh') $card2 760 454 110 34 $pageRequests
+$btnApprove.Enabled = $false
+$btnReject.Enabled = $false
+
 # clients
 $lblClientsSrc = New-Text ((T 'clients_source' 'Registry') + ': -') 8.5 $false $muted 20 4 $pageClients
-$clientHeaders = [string[]]@((T 'col_slot' 'Slot'), (T 'col_name' 'Name'), (T 'col_status' 'Status'), (T 'col_wg' 'WG IP'), (T 'col_kit' 'Kit'), (T 'col_seen' 'Last seen'), (T 'col_mb' 'MB'))
-$gridClients = New-Grid -X 20 -Y 30 -Width 870 -Height 450 -Headers $clientHeaders -Parent $pageClients
-$lblClientsDetail = New-Text '' 9 $false $muted 20 492 $pageClients
+$clientHeaders = [string[]]@((T 'col_slot' 'Slot'), (T 'col_name' 'Name'), (T 'col_status' 'Status'), (T 'col_wg' 'WG IP'), (T 'col_kit' 'Kit'), (T 'col_seen' 'Last seen'), (T 'col_mb' 'MB'), (T 'col_source' 'Source'))
+$gridClients = New-Grid -X 20 -Y 30 -Width 870 -Height 430 -Headers $clientHeaders -Parent $pageClients
+$lblClientsDetail = New-Text '' 9 $false $muted 20 470 $pageClients
+$lblClientsDetail.AutoSize = $false
+$lblClientsDetail.Size = New-Object Drawing.Size(650, 30)
+$btnRevoke = New-Button (T 'revoke' 'Revoke') $card2 740 466 120 32 $pageClients
+$btnRevoke.ForeColor = $red
+$btnRevoke.Enabled = $false
 
 # server
 $lblServerHost = New-Text '' 9 $false $textColor 20 8 $pageServer
@@ -243,7 +280,7 @@ $pageServer.Controls.Add($txtServerRaw)
 
 # reports
 $lblReportsSrc = New-Text ((T 'reports_source' 'Reports') + ': -') 8.5 $false $muted 20 4 $pageReports
-$reportHeaders = [string[]]@((T 'col_time' 'Time'), (T 'col_host' 'Host'), (T 'col_client' 'Client'), (T 'col_version' 'Version'), (T 'col_kind' 'Kind'), (T 'col_degraded' 'Degraded'))
+$reportHeaders = [string[]]@((T 'col_time' 'Time'), (T 'col_host' 'Host'), (T 'col_client' 'Client'), (T 'col_version' 'Version'), (T 'col_kind' 'Kind'), (T 'col_degraded' 'Degraded'), (T 'col_source' 'Source'))
 $gridReports = New-Grid -X 20 -Y 30 -Width 870 -Height 390 -Headers $reportHeaders -Parent $pageReports
 $lblReportDetail = New-Text (T 'report_details' 'Selected report') 9 $false $muted 20 432 $pageReports
 $lblReportDetail.AutoSize = $false
@@ -274,10 +311,12 @@ $script:Settings = Get-AdminSettings
 $script:Clients = @()
 $script:Reports = @()
 $script:Pending = @()
+$script:Requests = @()
 $script:ServerStatus = $null
+$script:ControlError = ''
 
 function Set-ActiveNav($Active) {
-    foreach ($b in @($navOverview, $navClients, $navServer, $navReports, $navCheck)) {
+    foreach ($b in @($navOverview, $navRequests, $navClients, $navServer, $navReports, $navCheck)) {
         $b.BackColor = $rail
         $b.ForeColor = $muted
     }
@@ -286,9 +325,10 @@ function Set-ActiveNav($Active) {
 }
 
 function Show-Page([string]$Name) {
-    foreach ($p in @($pageOverview, $pageClients, $pageServer, $pageReports, $pageCheck)) { $p.Visible = $false }
+    foreach ($p in @($pageOverview, $pageRequests, $pageClients, $pageServer, $pageReports, $pageCheck)) { $p.Visible = $false }
     switch ($Name) {
         'overview' { $pageOverview.Visible = $true; $lblPage.Text = T 'nav_overview' 'Overview'; Set-ActiveNav $navOverview }
+        'requests' { $pageRequests.Visible = $true; $lblPage.Text = T 'nav_requests' 'Requests'; Set-ActiveNav $navRequests }
         'clients' { $pageClients.Visible = $true; $lblPage.Text = T 'nav_clients' 'Clients'; Set-ActiveNav $navClients }
         'server' { $pageServer.Visible = $true; $lblPage.Text = T 'nav_server' 'Server'; Set-ActiveNav $navServer }
         'reports' { $pageReports.Visible = $true; $lblPage.Text = T 'nav_reports' 'Reports'; Set-ActiveNav $navReports }
@@ -310,42 +350,95 @@ function Update-Overview {
     else { $lblVps.Text = T 'unreachable' 'Unreachable'; $lblVps.ForeColor = $red }
     $lblVps2.Text = ($s.Hostname + '  ' + $s.Container)
 
+    $pending = @($script:Requests | Where-Object { $_.status -eq 'pending' })
     $lblClients.Text = [string]@($script:Clients).Count
-    $lblClients2.Text = T 'clients_source' 'Registry'
-    $lblPending.Text = [string]@($script:Pending).Count
-    $lblState.Text = ('Mini=' + $state + '; VPS=' + $s.Reachable + '; registry=' + $script:Settings.registry)
+    $lblClients2.Text = (T 'clients_source' 'Registry') + ' + control'
+    $lblPending.Text = [string]$pending.Count
+    if ($pending.Count -eq 0) {
+        $lblPending2.Text = T 'pending_none' 'No pending requests'
+    } else {
+        $lblPending2.Text = ($pending | ForEach-Object { [string]$_.name } | Select-Object -First 4) -join ', '
+    }
+    $lblState.Text = ('Mini=' + $state + '; VPS=' + $s.Reachable + '; registry=' + $script:Settings.registry + '; control=' + $(if ($script:ControlError) { 'error' } else { 'ok' }))
     $lblState2.Text = ('peers=' + $s.Peers + '; awg=' + $s.Awg + '; go=' + $s.Go)
 }
 
+function Update-Requests {
+    $script:Requests = @()
+    $script:ControlError = ''
+    try {
+        $script:Requests = @(Get-AdminControlRequests)
+    } catch {
+        $script:ControlError = $_.Exception.Message
+    }
+    $rows = @()
+    foreach ($r in $script:Requests) {
+        $rows += ,@($r.id, $r.name, $r.status, $r.created, $r.slot, $r.ip)
+    }
+    Set-GridRows $gridRequests $rows
+    $lblReqSrc.Text = ((T 'req_source' 'Control API') + ': ' + $(if ($script:ControlError) { 'error: ' + $script:ControlError } else { 'ok' }))
+    $lblReqDetail.Text = T 'selected_request' 'Selected request'
+    Update-ActionStates
+}
+
 function Update-Clients {
-    $script:Clients = @(Get-AdminClients $script:Settings.registry)
+    $rowsData = @()
+    foreach ($c in @(Get-AdminClients $script:Settings.registry)) {
+        $rowsData += [pscustomobject]@{ Slot = $c.Slot; Name = $c.Name; Id = $c.Id; Status = $c.Status; WgIp = $c.WgIp; Kit = $c.Kit; LastSeen = $c.LastSeen; TrafficMb = $c.TrafficMb; Source = 'legacy' }
+    }
+    $controlError = ''
+    try {
+        foreach ($c in @(Get-AdminControlClients)) {
+            $rowsData += [pscustomobject]@{ Slot = [int]$c.slot; Name = [string]$c.name; Id = [string]$c.id; Status = [string]$c.status; WgIp = [string]$c.ip; Kit = 'v2'; LastSeen = [string]$c.last_seen; TrafficMb = ''; Source = 'control' }
+        }
+    } catch {
+        $controlError = $_.Exception.Message
+    }
+    $script:Clients = @($rowsData | Sort-Object Slot)
     $rows = @()
     foreach ($c in $script:Clients) {
-        $rows += ,@($c.Slot, $c.Name, $c.Status, $c.WgIp, $c.Kit, $c.LastSeen, $c.TrafficMb)
+        $rows += ,@($c.Slot, $c.Name, $c.Status, $c.WgIp, $c.Kit, $c.LastSeen, $c.TrafficMb, $c.Source)
     }
     Set-GridRows $gridClients $rows
-    $lblClientsSrc.Text = ((T 'clients_source' 'Registry') + ': ' + $script:Settings.registry)
+    $lblClientsSrc.Text = ((T 'clients_source' 'Registry') + ': ' + $script:Settings.registry + $(if ($controlError) { '; control error' } else { '; control ok' }))
+    Update-ActionStates
 }
 
 function Update-Reports {
-    $script:Reports = @(Get-AdminReports $script:Settings.reportsDir)
+    $rowsData = @()
+    foreach ($r in @(Get-AdminReports $script:Settings.reportsDir)) {
+        $rowsData += [pscustomobject]@{ Time = $r.Time; Host = $r.Host; Client = $r.Client; Version = $r.Version; Kind = $r.Kind; Degraded = $r.Degraded; Reason = $r.Reason; Url = ''; File = $r.File; Source = 'legacy' }
+    }
+    try {
+        foreach ($r in @(Get-AdminControlReports)) {
+            $p = $r.payload
+            $rowsData += [pscustomobject]@{
+                Time = [string]$r.created
+                Host = $(if ($p -and $p.host) { [string]$p.host } else { 'control' })
+                Client = $(if ($r.client_id) { [string]$r.client_id } elseif ($r.request_id) { [string]$r.request_id } else { '' })
+                Version = $(if ($p -and $p.client_version) { [string]$p.client_version } else { '' })
+                Kind = 'v2'
+                Degraded = ''
+                Reason = ''
+                Url = $(if ($p -and $p.url) { [string]$p.url } else { '' })
+                File = ''
+                Source = 'control'
+            }
+        }
+    } catch { }
+    $script:Reports = @($rowsData)
     $rows = @()
     foreach ($r in $script:Reports) {
-        $rows += ,@($r.Time, $r.Host, $r.Client, $r.Version, $r.Kind, $r.Degraded)
+        $rows += ,@($r.Time, $r.Host, $r.Client, $r.Version, $r.Kind, $r.Degraded, $r.Source)
     }
     Set-GridRows $gridReports $rows
-    $lblReportsSrc.Text = ((T 'reports_source' 'Reports') + ': ' + $script:Settings.reportsDir)
+    $lblReportsSrc.Text = ((T 'reports_source' 'Reports') + ': legacy + control')
     $lblReportDetail.Text = T 'report_details' 'Selected report'
 }
 
 function Update-Pending {
-    $script:Pending = @(Get-AdminPending $script:Settings.pendingFile)
+    $script:Pending = @($script:Requests | Where-Object { $_.status -eq 'pending' })
     $lblPending.Text = [string]@($script:Pending).Count
-    if (@($script:Pending).Count -eq 0) {
-        $lblPending2.Text = T 'pending_none' 'No pending requests; API stage 3 is not connected'
-    } else {
-        $lblPending2.Text = (@($script:Pending) | ForEach-Object { [string]$_.name } | Select-Object -First 4) -join ', '
-    }
 }
 
 function Update-Server {
@@ -371,16 +464,50 @@ function Update-All {
     $lblStatus.Text = T 'refresh_busy' 'Refreshing...'
     [Windows.Forms.Application]::DoEvents()
     $script:ServerStatus = Get-AdminServerStatus $script:Settings
+    Update-Requests
     Update-Clients
     Update-Reports
     Update-Pending
     Update-Overview
     Update-Server
-    $lblStatus.Text = ((T 'last_update' 'Updated') + ' ' + (Get-Date).ToString('HH:mm:ss') + '  |  ' + (T 'readonly' 'Read only'))
+    $mode = if ($chkWrite.Checked) { T 'write_on' 'Changes enabled' } else { T 'write_off' 'Read only' }
+    $lblStatus.Text = ((T 'last_update' 'Updated') + ' ' + (Get-Date).ToString('HH:mm:ss') + '  |  ' + $mode)
+}
+
+function Update-ActionStates {
+    if (-not $chkWrite.Checked) {
+        $btnApprove.Enabled = $false
+        $btnReject.Enabled = $false
+        $btnRevoke.Enabled = $false
+        return
+    }
+    $reqOk = $false
+    if ($gridRequests.CurrentRow) {
+        $i = $gridRequests.CurrentRow.Index
+        if ($i -ge 0 -and $i -lt @($script:Requests).Count) {
+            $reqOk = ([string]$script:Requests[$i].status -eq 'pending')
+        }
+    }
+    $clientOk = $false
+    if ($gridClients.CurrentRow) {
+        $i = $gridClients.CurrentRow.Index
+        if ($i -ge 0 -and $i -lt @($script:Clients).Count) {
+            $c = $script:Clients[$i]
+            $clientOk = ($c.Source -eq 'control' -and [string]$c.Status -eq 'active')
+        }
+    }
+    $btnApprove.Enabled = $reqOk
+    $btnReject.Enabled = $reqOk
+    $btnRevoke.Enabled = $clientOk
 }
 
 function Add-CheckResult($r) {
-    [void]$gridCheck.Rows.Add([object[]]@($r.Url, $r.Mode, $r.Code, $r.Time))
+    [void]$gridCheck.Rows.Add()
+    $row = $gridCheck.Rows[$gridCheck.Rows.Count - 1]
+    $row.Cells[0].Value = [string]$r.Url
+    $row.Cells[1].Value = [string]$r.Mode
+    $row.Cells[2].Value = [string]$r.Code
+    $row.Cells[3].Value = [string]$r.Time
 }
 
 function Invoke-Check([string]$Mode) {
@@ -420,23 +547,94 @@ function Invoke-AllChecks {
 }
 
 $navOverview.Add_Click({ Show-Page 'overview' })
+$navRequests.Add_Click({ Show-Page 'requests' })
 $navClients.Add_Click({ Show-Page 'clients' })
 $navServer.Add_Click({ Show-Page 'server' })
 $navReports.Add_Click({ Show-Page 'reports' })
 $navCheck.Add_Click({ Show-Page 'check' })
 $btnRefresh.Add_Click({ Update-All })
+$chkWrite.Add_CheckedChanged({ Update-ActionStates })
 $btnCheckProxy.Add_Click({ Invoke-Check 'proxy' })
 $btnCheckDirect.Add_Click({ Invoke-Check 'direct' })
 $btnCheckAll.Add_Click({ Invoke-AllChecks })
+
+$btnApprove.Add_Click({
+    if (-not $chkWrite.Checked) { return }
+    if (-not $gridRequests.CurrentRow) { return }
+    $i = $gridRequests.CurrentRow.Index
+    if ($i -lt 0 -or $i -ge @($script:Requests).Count) { return }
+    $r = $script:Requests[$i]
+    if ($r.status -ne 'pending') { return }
+    $slot = $txtSlot.Text.Trim()
+    $msg = T 'confirm_approve' 'Approve this client and assign a VPS profile?' + "`r`n" + $r.name + '  slot=' + $(if ($slot) { $slot } else { 'auto' })
+    $answer = [System.Windows.Forms.MessageBox]::Show($msg, (T 'admin_title' 'Kiberkit Admin'), 'YesNo', 'Question')
+    if ($answer -ne 'Yes') { return }
+    try {
+        Approve-AdminRequest $r.id $slot | Out-Null
+        $lblReqDetail.Text = (T 'approved' 'Approved') + ': ' + $r.id
+        Update-All
+    } catch {
+        [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, (T 'win_error' 'Error')) | Out-Null
+    }
+})
+
+$btnReject.Add_Click({
+    if (-not $chkWrite.Checked) { return }
+    if (-not $gridRequests.CurrentRow) { return }
+    $i = $gridRequests.CurrentRow.Index
+    if ($i -lt 0 -or $i -ge @($script:Requests).Count) { return }
+    $r = $script:Requests[$i]
+    if ($r.status -ne 'pending') { return }
+    $msg = T 'confirm_reject' 'Reject this client request?' + "`r`n" + $r.name
+    $answer = [System.Windows.Forms.MessageBox]::Show($msg, (T 'admin_title' 'Kiberkit Admin'), 'YesNo', 'Question')
+    if ($answer -ne 'Yes') { return }
+    try {
+        Reject-AdminRequest $r.id | Out-Null
+        $lblReqDetail.Text = (T 'rejected' 'Rejected') + ': ' + $r.id
+        Update-All
+    } catch {
+        [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, (T 'win_error' 'Error')) | Out-Null
+    }
+})
+
+$btnRevoke.Add_Click({
+    if (-not $chkWrite.Checked) { return }
+    if (-not $gridClients.CurrentRow) { return }
+    $i = $gridClients.CurrentRow.Index
+    if ($i -lt 0 -or $i -ge @($script:Clients).Count) { return }
+    $c = $script:Clients[$i]
+    if ($c.Source -ne 'control' -or $c.Status -ne 'active') { return }
+    $msg = T 'confirm_revoke' 'Revoke this control client?' + "`r`n" + $c.Name + '  ' + $c.WgIp
+    $answer = [System.Windows.Forms.MessageBox]::Show($msg, (T 'admin_title' 'Kiberkit Admin'), 'YesNo', 'Question')
+    if ($answer -ne 'Yes') { return }
+    try {
+        Revoke-AdminClient $c.Id | Out-Null
+        Update-All
+    } catch {
+        [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, (T 'win_error' 'Error')) | Out-Null
+    }
+})
+
+$gridRequests.Add_SelectionChanged({
+    if ($gridRequests.SelectedRows.Count -gt 0) {
+        $i = $gridRequests.SelectedRows[0].Index
+        if ($i -ge 0 -and $i -lt @($script:Requests).Count) {
+            $r = $script:Requests[$i]
+            $lblReqDetail.Text = ('id=' + $r.id + '  name=' + $r.name + '  status=' + $r.status + '  machine=' + $r.machine_id + '  created=' + $r.created)
+        }
+    }
+    Update-ActionStates
+})
 
 $gridClients.Add_SelectionChanged({
     if ($gridClients.SelectedRows.Count -gt 0) {
         $i = $gridClients.SelectedRows[0].Index
         if ($i -ge 0 -and $i -lt @($script:Clients).Count) {
             $c = $script:Clients[$i]
-            $lblClientsDetail.Text = ('slot=' + $c.Slot + '  name=' + $c.Name + '  id=' + $c.Id + '  status=' + $c.Status + '  wg=' + $c.WgIp + '  kit=' + $c.Kit + '  last_seen=' + $c.LastSeen)
+            $lblClientsDetail.Text = ('slot=' + $c.Slot + '  name=' + $c.Name + '  id=' + $c.Id + '  source=' + $c.Source + '  status=' + $c.Status + '  wg=' + $c.WgIp + '  kit=' + $c.Kit + '  last_seen=' + $c.LastSeen)
         }
     }
+    Update-ActionStates
 })
 
 $gridReports.Add_SelectionChanged({
@@ -444,7 +642,7 @@ $gridReports.Add_SelectionChanged({
         $i = $gridReports.SelectedRows[0].Index
         if ($i -ge 0 -and $i -lt @($script:Reports).Count) {
             $r = $script:Reports[$i]
-            $lblReportDetail.Text = ('file=' + $r.File + "`r`n" + 'host=' + $r.Host + '  client=' + $r.Client + '  version=' + $r.Version + '  kind=' + $r.Kind + '  degraded=' + $r.Degraded + '  reason=' + $r.Reason)
+            $lblReportDetail.Text = ('source=' + $r.Source + '  file=' + $r.File + "`r`n" + 'host=' + $r.Host + '  client=' + $r.Client + '  version=' + $r.Version + '  kind=' + $r.Kind + '  degraded=' + $r.Degraded + '  reason=' + $r.Reason + '  url=' + $r.Url)
         }
     }
 })

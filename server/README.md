@@ -31,6 +31,21 @@ handle /api/v2/report   { reverse_proxy 127.0.0.1:8098 }
 Админские `/api/v2/admin/*` в Caddy не публикуются. Старый
 `reverse_proxy /api/* 127.0.0.1:8099` остаётся для старых endpoint'ов.
 
+## Админский CLI
+
+`kkctl.py` работает только на VPS loopback и читает admin-токен из файла:
+
+```bash
+python3 /opt/kiberkit-control/kkctl.py requests
+python3 /opt/kiberkit-control/kkctl.py clients
+python3 /opt/kiberkit-control/kkctl.py reports
+python3 /opt/kiberkit-control/kkctl.py approve <request_id> [slot]
+python3 /opt/kiberkit-control/kkctl.py reject <request_id>
+python3 /opt/kiberkit-control/kkctl.py revoke <client_id>
+```
+
+Локальная админка вызывает его по SSH; токен не покидает VPS.
+
 ## Тест
 
 ```bash
