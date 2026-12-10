@@ -27,6 +27,22 @@ Payload 0.2.0: `kiberkit-mini-0.2.0.zip`, sha256
 `UPDATE_RESULT=UPDATED`, `version=0.2.0`, `configs/settings` сохранены,
 bootstrap/keygen/enrollment на месте.
 
+## Результат 10.12.2026
+
+Пилотный туннель **поднят**:
+
+- peer `10.8.2.98`, endpoint `109.174.48.53:52548`, handshake
+  `12:26:25Z`, трафик rx/tx `16 152 / 28 166`;
+- старый peer `10.8.2.4` замолчал (последний handshake `12:23:18Z`);
+- клиент: ядро `mihomo` pid `8064`, порты `7890/1053/9090`, профиль
+  `client4.yaml` (862 байта), локальный ключ `M/c9…`, в логе
+  `match Match using VPS[VPS-NODE]`;
+- отчёт клиента от `12:26:33Z` подтвердил чистый профиль и новый ключ.
+
+Осталось проверить на client4: ChatGPT/Gemini/YouTube, Avito,
+AliExpress, Telegram, системный прокси `1 / 127.0.0.1:7890`,
+перезагрузку/автозапуск.
+
 ## Текущий статус client4
 
 Заявка `req_95ce5da1cb4d9a3e` уже **approved**: клиент
