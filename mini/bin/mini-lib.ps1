@@ -347,8 +347,33 @@ function Start-MiniCore {
     }
 }
 
+function Stop-MiniOrphanCore {
+    $root = Get-MiniRoot
+    $coreDir = Join-Path $root 'core'
+    try {
+        Get-CimInstance Win32_Process -Filter "Name='mihomo.exe'" -ErrorAction SilentlyContinue | Where-Object {
+            $_.ExecutablePath -and ($_.ExecutablePath -like ($coreDir + '\*'))
+        } | ForEach-Object {
+            Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+            Write-MiniLog ('orphan core stopped by path: ' + $_.ProcessId)
+        }
+    } catch { }
+    try {
+        $settings = Get-MiniSettings
+        $conn = Get-NetTCPConnection -LocalPort ([int]$settings.proxyPort) -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($conn) {
+            $p = Get-Process -Id $conn.OwningProcess -ErrorAction SilentlyContinue
+            if ($p -and $p.ProcessName -like 'mihomo*') {
+                Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+                Write-MiniLog ('orphan core stopped on port ' + $settings.proxyPort + ': ' + $p.Id)
+            }
+        }
+    } catch { }
+}
+
 function Stop-MiniCore {
     $root = Get-MiniRoot
+    Stop-MiniOrphanCore
     $data = Join-Path $root 'data'
     $pidFile = Join-Path $data 'mihomo.pid'
     if (-not (Test-Path $pidFile)) { return $false }
