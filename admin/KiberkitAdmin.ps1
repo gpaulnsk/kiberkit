@@ -284,7 +284,7 @@ $lblServerPeers = New-Text '' 9 $false $textColor 16 64 $cardSrvWg
 $lblServerAwg = New-Text '' 9 $false $muted 16 90 $cardSrvWg
 $lblServerGo = New-Text '' 9 $false $muted 16 116 $cardSrvWg
 
-$cardSrvRaw = New-Card 20 175 870 250 (T 'srv_raw' 'Raw SSH output') $pageServer
+$cardSrvRaw = New-Card 20 175 870 250 (T 'srv_raw' 'SSH') $pageServer
 $txtServerRaw = New-Object System.Windows.Forms.TextBox
 $txtServerRaw.Location = New-Object Drawing.Point(16, 38)
 $txtServerRaw.Size = New-Object Drawing.Size(838, 196)
