@@ -143,7 +143,7 @@ function Set-GridRows($Grid, $Rows) {
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = T 'admin_title' 'Kiberkit Admin'
-$form.ClientSize = New-Object Drawing.Size(1080, 680)
+$form.ClientSize = New-Object Drawing.Size(900, 680)
 $form.BackColor = $bg
 $form.ForeColor = $textColor
 $form.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', 9.5
@@ -171,7 +171,7 @@ New-Text 'read-only' 7.5 $false $muted 66 42 $railPanel | Out-Null
 
 $content = New-Object System.Windows.Forms.Panel
 $content.Location = New-Object Drawing.Point(170, 0)
-$content.Size = New-Object Drawing.Size(910, 680)
+$content.Size = New-Object Drawing.Size(730, 680)
 $content.BackColor = $bg
 $form.Controls.Add($content)
 
@@ -179,13 +179,13 @@ $lblPage = New-Text (T 'nav_overview' 'Overview') 18 $true $textColor 24 18 $con
 $lblSub = New-Text (T 'admin_subtitle' 'Local read-only console') 9 $false $muted 24 50 $content
 $chkWrite = New-Object System.Windows.Forms.CheckBox
 $chkWrite.Text = T 'admin_write' 'Allow changes'
-$chkWrite.Location = New-Object Drawing.Point(596, 20)
+$chkWrite.Location = New-Object Drawing.Point(416, 20)
 $chkWrite.Size = New-Object Drawing.Size(158, 26)
 $chkWrite.BackColor = $bg
 $chkWrite.ForeColor = $muted
 $chkWrite.FlatStyle = 'Flat'
 $content.Controls.Add($chkWrite)
-$btnRefresh = New-Button (T 'refresh_all' 'Refresh all') $accent2 766 18 120 34 $content
+$btnRefresh = New-Button (T 'refresh_all' 'Refresh all') $accent2 586 18 120 34 $content
 $tipMain = New-Object System.Windows.Forms.ToolTip
 $tipMain.SetToolTip($btnRefresh, (T 'refresh_all_tip' 'Reload VPS, requests, clients and reports'))
 
@@ -208,37 +208,37 @@ $pageReports = New-Object System.Windows.Forms.Panel
 $pageCheck = New-Object System.Windows.Forms.Panel
 foreach ($p in @($pageOverview, $pageRequests, $pageClients, $pageServer, $pageReports, $pageCheck)) {
     $p.Location = New-Object Drawing.Point(0, 88)
-    $p.Size = New-Object Drawing.Size(910, 560)
+    $p.Size = New-Object Drawing.Size(730, 560)
     $p.BackColor = $bg
     $p.Visible = $false
     $content.Controls.Add($p)
 }
 
 # overview
-$cardMini = New-Card 20 10 280 112 (T 'mini_title' 'Local Mini') $pageOverview
+$cardMini = New-Card 20 10 340 112 (T 'mini_title' 'Local Mini') $pageOverview
 $lblMini = New-Text '-' 12 $true $textColor 16 40 $cardMini
 $lblMini2 = New-Text '-' 8.5 $false $muted 16 70 $cardMini
-$cardVps = New-Card 320 10 280 112 (T 'vps_title' 'VPS') $pageOverview
+$cardVps = New-Card 380 10 330 112 (T 'vps_title' 'VPS') $pageOverview
 $lblVps = New-Text '-' 12 $true $textColor 16 40 $cardVps
 $lblVps2 = New-Text '-' 8.5 $false $muted 16 70 $cardVps
 $lblVps2.AutoSize = $false
-$lblVps2.Size = New-Object Drawing.Size(248, 34)
+$lblVps2.Size = New-Object Drawing.Size(298, 34)
 $lblVps2.AutoEllipsis = $true
 $lblVps2.TextAlign = 'MiddleLeft'
-$cardClients = New-Card 620 10 270 112 (T 'clients_title' 'Clients') $pageOverview
+$cardClients = New-Card 20 140 340 112 (T 'clients_title' 'Clients') $pageOverview
 $lblClients = New-Text '-' 18 $true $textColor 16 40 $cardClients
 $lblClients2 = New-Text '-' 8.5 $false $muted 16 76 $cardClients
-$cardPending = New-Card 20 140 280 112 (T 'pending_title' 'Requests') $pageOverview
+$cardPending = New-Card 380 140 330 112 (T 'pending_title' 'Requests') $pageOverview
 $lblPending = New-Text '-' 18 $true $textColor 16 40 $cardPending
 $lblPending2 = New-Text (T 'pending_none' 'No pending requests') 8.5 $false $muted 16 76 $cardPending
 
 # requests
 $lblReqSrc = New-Text ((T 'req_source' 'Control API') + ': -') 8.5 $false $muted 20 4 $pageRequests
 $reqHeaders = [string[]]@((T 'col_id' 'ID'), (T 'col_name' 'Name'), (T 'col_status' 'Status'), (T 'col_time' 'Created'), (T 'col_slot' 'Slot'), (T 'col_wg' 'WG IP'))
-$gridRequests = New-Grid -X 20 -Y 30 -Width 870 -Height 380 -Headers $reqHeaders -Parent $pageRequests
+$gridRequests = New-Grid -X 20 -Y 30 -Width 690 -Height 380 -Headers $reqHeaders -Parent $pageRequests
 $lblReqDetail = New-Text (T 'selected_request' 'Selected request') 9 $false $muted 20 418 $pageRequests
 $lblReqDetail.AutoSize = $false
-$lblReqDetail.Size = New-Object Drawing.Size(870, 30)
+$lblReqDetail.Size = New-Object Drawing.Size(690, 30)
 $lblReqSlot = New-Text (T 'req_slot' 'Slot (empty = auto)') 8.5 $false $muted 20 460 $pageRequests
 $txtSlot = New-Object System.Windows.Forms.TextBox
 $txtSlot.Location = New-Object Drawing.Point(160, 456)
@@ -253,7 +253,7 @@ $btnReject.ForeColor = $red
 $btnReprofile = New-Button (T 'reprofile' 'Reissue profile') $card2 500 454 150 34 $pageRequests
 $lblReqHint = New-Text (T 'req_hint' 'Select a request and enable changes') 8.5 $false $muted 20 492 $pageRequests
 $lblReqHint.AutoSize = $false
-$lblReqHint.Size = New-Object Drawing.Size(700, 24)
+$lblReqHint.Size = New-Object Drawing.Size(670, 24)
 $btnApprove.Enabled = $false
 $btnReject.Enabled = $false
 $btnReprofile.Enabled = $false
@@ -261,7 +261,7 @@ $btnReprofile.Enabled = $false
 # clients
 $lblClientsSrc = New-Text ((T 'clients_source' 'Registry') + ': -') 8.5 $false $muted 20 4 $pageClients
 $clientHeaders = [string[]]@((T 'col_slot' 'Slot'), (T 'col_name' 'Name'), (T 'col_status' 'Status'), (T 'col_wg' 'WG IP'), (T 'col_kit' 'Kit'), (T 'col_seen' 'Last seen'), (T 'col_mb' 'MB'), (T 'col_source' 'Source'))
-$gridClients = New-Grid -X 20 -Y 30 -Width 870 -Height 430 -Headers $clientHeaders -Parent $pageClients
+$gridClients = New-Grid -X 20 -Y 30 -Width 690 -Height 430 -Headers $clientHeaders -Parent $pageClients
 $gridClients.AutoSizeColumnsMode = 'AllCells'
 $gridClients.AllowUserToResizeColumns = $true
 $gridClients.ColumnHeadersDefaultCellStyle.Alignment = 'MiddleCenter'
@@ -270,27 +270,30 @@ $gridClients.Columns[6].DefaultCellStyle.Alignment = 'MiddleCenter'
 $lblClientsDetail = New-Text '' 9 $false $muted 20 470 $pageClients
 $lblClientsDetail.AutoSize = $false
 $lblClientsDetail.Size = New-Object Drawing.Size(650, 30)
-$btnRevoke = New-Button (T 'revoke' 'Revoke') $card2 740 466 120 32 $pageClients
+$btnRevoke = New-Button (T 'revoke' 'Revoke') $card2 540 466 120 32 $pageClients
 $btnRevoke.ForeColor = $red
 $btnRevoke.Enabled = $false
 
 # server
-$cardSrvConn = New-Card 20 10 420 150 (T 'srv_conn' 'Connection') $pageServer
+$cardSrvConn = New-Card 20 10 340 150 (T 'srv_conn' 'Connection') $pageServer
 $lblServerHost = New-Text '' 10 $true $textColor 16 38 $cardSrvConn
 $lblServerHostname = New-Text '' 9 $false $muted 16 66 $cardSrvConn
+$lblServerHostname.AutoSize = $false
+$lblServerHostname.Size = New-Object Drawing.Size(308, 24)
+$lblServerHostname.AutoEllipsis = $true
 $lblServerReach = New-Text '' 9 $true $muted 16 92 $cardSrvConn
-$lblServerError = New-Text '' 8.5 $false $red 16 118 $cardSrvConn 388
+$lblServerError = New-Text '' 8.5 $false $red 16 118 $cardSrvConn 308
 
-$cardSrvWg = New-Card 460 10 430 150 (T 'srv_wg' 'WG module') $pageServer
+$cardSrvWg = New-Card 380 10 330 150 (T 'srv_wg' 'WG module') $pageServer
 $lblServerCont = New-Text '' 9 $false $textColor 16 38 $cardSrvWg
 $lblServerPeers = New-Text '' 9 $false $textColor 16 64 $cardSrvWg
 $lblServerAwg = New-Text '' 9 $false $muted 16 90 $cardSrvWg
 $lblServerGo = New-Text '' 9 $false $muted 16 116 $cardSrvWg
 
-$cardSrvRaw = New-Card 20 175 870 250 (T 'srv_raw' 'SSH') $pageServer
+$cardSrvRaw = New-Card 20 175 690 250 (T 'srv_raw' 'SSH') $pageServer
 $txtServerRaw = New-Object System.Windows.Forms.TextBox
 $txtServerRaw.Location = New-Object Drawing.Point(16, 38)
-$txtServerRaw.Size = New-Object Drawing.Size(838, 196)
+$txtServerRaw.Size = New-Object Drawing.Size(658, 196)
 $txtServerRaw.Multiline = $true
 $txtServerRaw.ReadOnly = $true
 $txtServerRaw.ScrollBars = 'Both'
@@ -300,13 +303,13 @@ $txtServerRaw.ForeColor = $muted
 $txtServerRaw.BorderStyle = 'FixedSingle'
 $txtServerRaw.Font = New-Object Drawing.Font -ArgumentList 'Consolas', 9
 $cardSrvRaw.Controls.Add($txtServerRaw)
-$btnServerRefresh = New-Button (T 'srv_check' 'Check server') $accent2 720 440 170 34 $pageServer
+$btnServerRefresh = New-Button (T 'srv_check' 'Check server') $accent2 520 440 170 34 $pageServer
 $lblServerChecked = New-Text '' 8.5 $false $muted 20 450 $pageServer
 
 # reports
 $lblReportsSrc = New-Text (T 'reports_desc' 'Client diagnostics: site checks, errors, versions') 8.5 $false $muted 20 4 $pageReports
 $reportHeaders = [string[]]@((T 'col_time' 'Time'), (T 'col_host' 'Host'), (T 'col_client' 'Client'), (T 'col_version' 'Version'), (T 'col_kind' 'Kind'), (T 'col_degraded' 'Degraded'), (T 'col_source' 'Source'))
-$gridReports = New-Grid -X 20 -Y 30 -Width 870 -Height 390 -Headers $reportHeaders -Parent $pageReports
+$gridReports = New-Grid -X 20 -Y 30 -Width 710 -Height 390 -Headers $reportHeaders -Parent $pageReports
 $gridReports.AutoSizeColumnsMode = 'AllCells'
 $gridReports.ColumnHeadersDefaultCellStyle.Alignment = 'MiddleCenter'
 $gridReports.DefaultCellStyle.Alignment = 'MiddleCenter'
@@ -315,24 +318,24 @@ for ($i = 0; $i -lt $gridReports.Columns.Count; $i++) {
 }
 $lblReportDetail = New-Text (T 'report_details' 'Selected report') 9 $false $muted 20 432 $pageReports
 $lblReportDetail.AutoSize = $false
-$lblReportDetail.Size = New-Object Drawing.Size(870, 100)
+$lblReportDetail.Size = New-Object Drawing.Size(710, 100)
 
 # check
 $txtUrl = New-Object System.Windows.Forms.TextBox
 $txtUrl.Text = 'https://www.gstatic.com/generate_204'
 $txtUrl.Location = New-Object Drawing.Point(20, 10)
-$txtUrl.Size = New-Object Drawing.Size(520, 30)
+$txtUrl.Size = New-Object Drawing.Size(690, 30)
 $txtUrl.BackColor = $card2
 $txtUrl.ForeColor = $textColor
 $txtUrl.BorderStyle = 'FixedSingle'
 $txtUrl.Font = New-Object Drawing.Font -ArgumentList 'Segoe UI', 10
 $pageCheck.Controls.Add($txtUrl)
-$btnCheckProxy = New-Button (T 'check_proxy' 'Via proxy') $accent2 550 8 105 34 $pageCheck
-$btnCheckDirect = New-Button (T 'check_direct' 'Direct') $card2 662 8 95 34 $pageCheck
-$btnCheckAll = New-Button (T 'check_all' 'Check set') $accent2 765 8 125 34 $pageCheck
-$lblCheck = New-Text (T 'check_idle' 'Enter a URL or check the set') 9 $false $muted 20 48 $pageCheck
+$btnCheckProxy = New-Button (T 'check_proxy' 'Via proxy') $accent2 20 48 105 34 $pageCheck
+$btnCheckDirect = New-Button (T 'check_direct' 'Direct') $card2 132 48 95 34 $pageCheck
+$btnCheckAll = New-Button (T 'check_all' 'Check set') $accent2 234 48 125 34 $pageCheck
+$lblCheck = New-Text (T 'check_idle' 'Enter a URL or check the set') 9 $false $muted 20 92 $pageCheck
 $checkHeaders = [string[]]@((T 'col_url' 'URL'), (T 'col_mode' 'Mode'), (T 'col_code' 'Code'), (T 'col_sec' 'Time, s'))
-$gridCheck = New-Grid -X 20 -Y 74 -Width 870 -Height 430 -Headers $checkHeaders -Parent $pageCheck
+$gridCheck = New-Grid -X 20 -Y 118 -Width 690 -Height 386 -Headers $checkHeaders -Parent $pageCheck
 
 $lblStatus = New-Text (T 'readonly' 'Read only') 8.5 $false $muted 20 646 $content
 
@@ -462,7 +465,7 @@ function Update-Clients {
     $gridClients.AutoResizeColumns([System.Windows.Forms.DataGridViewAutoSizeColumnsMode]::AllCells)
     $sum = 0
     foreach ($col in $gridClients.Columns) { $sum += [int]$col.Width }
-    $gridClients.Width = [Math]::Min(870, $sum + 20)
+    $gridClients.Width = [Math]::Min(690, $sum + 20)
     $lblClientsSrc.Text = ((T 'clients_source' 'Registry') + ': ' + $script:Settings.registry + $(if ($controlError) { '; control error' } else { '; control ok' }))
     Update-ActionStates
 }
@@ -510,7 +513,7 @@ function Update-Reports {
     $gridReports.AutoResizeColumns([System.Windows.Forms.DataGridViewAutoSizeColumnsMode]::AllCells)
     $sum = 0
     foreach ($col in $gridReports.Columns) { $sum += [int]$col.Width }
-    $gridReports.Width = [Math]::Min(870, $sum + 20)
+    $gridReports.Width = [Math]::Min(710, $sum + 20)
     $lblReportsSrc.Text = (T 'reports_desc' 'Client diagnostics: site checks, errors, versions') + '  |  ' + (T 'reports_source' 'Source') + ': legacy + control'
     $lblReportDetail.Text = T 'report_details' 'Selected report'
 }
@@ -546,7 +549,10 @@ function Update-Server([switch]$Force) {
     $lblServerCont.Text = (T 'srv_container' 'Container') + ': ' + $contName
     if ($contState) { $lblServerCont.Text += '  (' + $contState + ')' }
     $lblServerPeers.Text = (T 'srv_peers' 'Peers') + ': ' + $s.Peers
-    $lblServerAwg.Text = 'awg: ' + $s.Awg
+    $awgParts = @($s.Awg -split ' ')
+    $awgShort = $awgParts[0]
+    if ($awgParts.Count -gt 1) { $awgShort += ' ' + $awgParts[1] }
+    $lblServerAwg.Text = 'awg: ' + $awgShort
     $lblServerGo.Text = 'amneziawg-go: ' + $s.Go
     $txtServerRaw.Text = @(
         'host=' + $s.Host,
