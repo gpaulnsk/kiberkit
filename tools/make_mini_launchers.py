@@ -202,6 +202,8 @@ ru_extra = {
     'enr_no_bootstrap': 'Bootstrap-профиль не найден',
     'enr_existing': 'Уже настроенный профиль не меняется',
     'enr_wait': 'Ожидание...',
+    'enr_sending': 'Отправка...',
+    'enr_checking': 'Проверяю...',
     'enr_ready': 'Готово к заявке',
     'enr_profile': 'Профиль',
     'enr_close': 'Закрыть',

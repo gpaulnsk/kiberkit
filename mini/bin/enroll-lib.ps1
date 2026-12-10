@@ -154,9 +154,9 @@ function Set-MiniPendingProfile {
 function Invoke-MiniPendingStart {
     $root = Get-MiniRoot
     $script = Join-Path $root 'KiberkitMini.ps1'
-    $cliArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script, '-Start', '-ProfileName', 'pending')
-    & powershell.exe @cliArgs
-    if ($LASTEXITCODE -ne 0) { throw 'pending core start failed' }
+    $cliArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', $script, '-Start', '-ProfileName', 'pending')
+    Start-Process -FilePath 'powershell.exe' -ArgumentList $cliArgs -WindowStyle Hidden | Out-Null
+    Write-MiniLog 'pending core start requested'
 }
 
 function Stop-MiniEnrollCore {
