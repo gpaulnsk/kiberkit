@@ -165,12 +165,29 @@ function Test-MiniFeature([string]$Name) {
     return [bool]$value
 }
 
+function Protect-MiniLocalKey {
+    $path = Join-Path (Get-MiniRoot) 'data\wg-private.key'
+    if (-not (Test-Path $path)) { return $false }
+    try {
+        $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+        & icacls.exe $path /inheritance:r /grant:r ($user + ':(R,W)') 2>$null | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            Write-MiniLog 'local key ACL restricted'
+            return $true
+        }
+    } catch {
+        Write-MiniLog ('local key ACL failed: ' + $_.Exception.Message)
+    }
+    return $false
+}
+
 function Get-MiniLocalPrivateKey {
     $root = Get-MiniRoot
     $path = Join-Path $root 'data\wg-private.key'
     if (-not (Test-Path $path)) {
         throw ('local WireGuard key not found: ' + $path)
     }
+    Protect-MiniLocalKey | Out-Null
     $key = (Get-Content $path -TotalCount 1 -Encoding ASCII).Trim()
     if (-not $key) { throw 'local WireGuard key is empty' }
     try {

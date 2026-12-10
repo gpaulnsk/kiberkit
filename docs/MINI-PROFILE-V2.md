@@ -31,3 +31,4 @@ mini\bin\kk-keygen.exe check --private mini\data\wg-private.key --public mini\da
 
 `kk-keygen.exe` не коммитится (`*.exe` в gitignore); сборка выполняется
 перед упаковкой клиента. Приватный ключ не печатается в stdout.
+При первом чтении Mini ограничивает ACL файла ключа текущим пользователем.
