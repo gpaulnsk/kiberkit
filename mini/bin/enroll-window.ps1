@@ -1,5 +1,8 @@
 param(
-    [string]$Screenshot = ''
+    [string]$Screenshot = '',
+    [string]$Name = '',
+    [switch]$AutoRequest,
+    [switch]$ForcePending
 )
 
 $ErrorActionPreference = 'Continue'
@@ -63,7 +66,7 @@ New-Text (T 'enr_title' 'Connect to Kiberkit') 18 $true $textColor 24 20 $form |
 $lblIntro = New-Text (T 'enr_intro' 'Enter a name and send a request. After admin approval the profile is installed automatically.') 9 $false $muted 24 56 $form 490
 $lblName = New-Text (T 'enr_name' 'Computer name') 9 $false $muted 24 112 $form
 $txtName = New-Object System.Windows.Forms.TextBox
-$txtName.Text = [Environment]::MachineName
+$txtName.Text = if ($Name) { $Name } else { [Environment]::MachineName }
 $txtName.Location = New-Object Drawing.Point(24, 134)
 $txtName.Size = New-Object Drawing.Size(492, 30)
 $txtName.BackColor = $card2
@@ -134,7 +137,7 @@ function Send-Request {
         $btnCheck.Enabled = $true
         $timer.Start()
 
-        if (-not $script:HasApproved) {
+        if (-not $script:HasApproved -or $ForcePending) {
             $bootstrap = Join-Path $root 'bootstrap\warp.yaml'
             if (Test-Path $bootstrap) {
                 Set-MiniPendingProfile | Out-Null
@@ -162,6 +165,9 @@ $btnCheck.Add_Click({ Update-State })
 $btnClose.Add_Click({ $form.Close() })
 $form.Add_FormClosing({
     $timer.Stop()
+})
+$form.Add_Shown({
+    if ($AutoRequest -and -not $script:State) { Send-Request }
 })
 
 if ($script:State) {

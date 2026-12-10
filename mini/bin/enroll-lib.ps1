@@ -104,6 +104,12 @@ function Install-MiniEnrollProfile($State, [string]$ProfileText, [string]$Device
     if ($name -notmatch '^[A-Za-z0-9_-]{1,40}$') { $name = 'client' }
     $dir = Join-Path $root ('configs\' + $name)
     $profiles = Join-Path $dir 'profiles'
+    if (Test-Path $dir) {
+        $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+        $backupDir = Join-Path $root ('backups\profile-before-enroll-' + $name + '-' + $stamp)
+        New-Item -ItemType Directory -Path (Split-Path $backupDir -Parent) -Force | Out-Null
+        Copy-Item $dir $backupDir -Recurse -Force
+    }
     if (-not (Test-Path $profiles)) { New-Item -ItemType Directory -Path $profiles -Force | Out-Null }
     $yaml = Join-Path $profiles ($name + '.yaml')
     [IO.File]::WriteAllText($yaml, $ProfileText, (New-Object Text.UTF8Encoding($false)))
@@ -115,6 +121,8 @@ function Install-MiniEnrollProfile($State, [string]$ProfileText, [string]$Device
     $settings.systemProxy = $true
     Save-MiniSettings $settings
 
+    $dataDir = Join-Path $root 'data'
+    if (-not (Test-Path $dataDir)) { New-Item -ItemType Directory -Path $dataDir -Force | Out-Null }
     $features = Join-Path $root 'data\features.json'
     $obj = [ordered]@{}
     if (Test-Path $features) {
