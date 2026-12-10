@@ -19,6 +19,36 @@ function Copy-Program([string]$Source, [string]$Destination) {
     }
 }
 
+function Test-OldPortalRunning {
+    $svc = Get-Service -Name 'KiberportalXHelperService' -ErrorAction SilentlyContinue
+    if ($svc -and $svc.Status -ne 'Stopped') { return $true }
+    foreach ($n in @('KiberportalX', 'KiberportalXCore', 'KiberportalXHelperService')) {
+        if (Get-Process -Name $n -ErrorAction SilentlyContinue) { return $true }
+    }
+    $conn = $null
+    try {
+        $conn = Get-NetTCPConnection -LocalPort 7890 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+    } catch { }
+    if ($conn) {
+        $p = Get-Process -Id $conn.OwningProcess -ErrorAction SilentlyContinue
+        if ($p -and $p.ProcessName -notlike 'mihomo*') { return $true }
+    }
+    return $false
+}
+
+if (Test-OldPortalRunning) {
+    $stopOld = Join-Path $PSScriptRoot 'stop-old.ps1'
+    if (-not (Test-Path $stopOld)) { throw 'old KiberportalX is running and stop-old.ps1 is missing' }
+    Write-Host 'Stopping old KiberportalX (UAC)...'
+    try {
+        $p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $stopOld, '-NoPause')
+    } catch {
+        throw 'UAC cancelled: old KiberportalX was not stopped'
+    }
+    if (-not $p -or $p.ExitCode -ne 0) { throw 'old KiberportalX is still running' }
+    Write-Host 'Old KiberportalX stopped.'
+}
+
 if (Test-Path (Join-Path $Target 'KiberkitMini.ps1')) {
     Write-Host 'Stopping old Kiberkit Mini...'
     try { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Target 'KiberkitMini.ps1') -Stop | Out-Null } catch { }

@@ -2,7 +2,8 @@
 # Self-elevating. Deletes nothing.
 
 param(
-    [switch]$NoPause
+    [switch]$NoPause,
+    [switch]$Wait
 )
 
 $ErrorActionPreference = 'Continue'
@@ -17,11 +18,17 @@ $isAdmin = (New-Object Security.Principal.WindowsPrincipal([Security.Principal.W
 if (-not $isAdmin) {
     $argLine = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '"'
     if ($NoPause) { $argLine += ' -NoPause' }
+    if ($Wait) { $argLine += ' -Wait' }
     try {
-        Start-Process -FilePath powershell.exe -Verb RunAs -ArgumentList $argLine
+        $p = Start-Process -FilePath powershell.exe -Verb RunAs -ArgumentList $argLine -PassThru
         Write-Host 'UAC requested: approve the prompt in the elevated window.'
+        if ($Wait -and $p) {
+            $p.WaitForExit()
+            exit $p.ExitCode
+        }
     } catch {
         Write-Host ('ERROR: could not elevate: ' + $_.Exception.Message)
+        exit 1
     }
     exit 0
 }
@@ -82,7 +89,7 @@ Write-Host ''
 Write-Host 'Old KiberportalX stopped. Nothing was deleted.'
 Write-Host 'Now run START.cmd from the c4 folder.'
 Write-Host ('Log: ' + $log)
-if (-not $NoPause) {
+if (-not $NoPause -and -not $Wait) {
     Write-Host ''
     Write-Host 'Press Enter to close...'
     [void](Read-Host)

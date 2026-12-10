@@ -12,7 +12,7 @@ $stage = Join-Path $env:TEMP ('kk-pilot-pkg-' + [guid]::NewGuid().ToString('N'))
 $payload = Join-Path $stage 'payload'
 New-Item -ItemType Directory -Path $payload -Force | Out-Null
 Expand-Archive -Path $PayloadZip -DestinationPath $payload -Force
-foreach ($f in @('START.cmd', 'DIAGNOSTICS.cmd', 'install-pilot.ps1', 'README.txt')) {
+foreach ($f in @('START.cmd', 'DIAGNOSTICS.cmd', 'install-pilot.ps1', 'stop-old.ps1', 'README.txt')) {
     Copy-Item (Join-Path $root ('tools\pilot\' + $f)) (Join-Path $stage $f) -Force
 }
 # Make cmd files CRLF and README text UTF-8 with BOM for Notepad.
