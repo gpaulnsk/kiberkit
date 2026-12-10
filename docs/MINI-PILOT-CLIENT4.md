@@ -11,6 +11,12 @@ bootstrap/keygen/enrollment на месте.
 
 ## На client4
 
+Самый простой путь: скачать и запустить
+<https://kiberkit.duckdns.org/mini/pilot/Pilot-Client4.cmd>.
+Он обновит программу с пилотного канала до 0.2.0 и откроет enrollment.
+
+Либо вручную:
+
 1. Обновить программу с пилотного канала (без смены профиля):
 
 ```powershell
