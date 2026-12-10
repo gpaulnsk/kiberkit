@@ -129,12 +129,11 @@ State/report endpoints проверены; `/api/v2/admin` снаружи 404.
    проверены после перезагрузки.
 2. **Откат/старый peer.** Старый peer `10.8.2.4` пока сохранён как
    откат. Удалить/отозвать — по решению владельца после наблюдения.
-3. **Полная маршрутизация — шаблон готов, установка на client4.**
-   `server/profile.full.template.yaml`: VPS + WARP, AI/RU/YouTube/
-   Telegram/geoblock/torrent, 19 rule-provider'ов на
-   `https://kiberkit.duckdns.org/mini/rules/`. `kkctl reprofile` переиздал
-   профиль client4 (29 088 байт), `mihomo -t` прошёл. Осталось запустить
-   `START.cmd` из папки `c4` и проверить маршруты.
+3. **Полная маршрутизация — PASS.** `server/profile.full.template.yaml`:
+   VPS + WARP, AI/RU/YouTube/Telegram/geoblock/torrent, 19
+   rule-provider'ов на `https://kiberkit.duckdns.org/mini/rules/`.
+   `kkctl reprofile` переиздал профиль client4 (29 088 байт),
+   `mihomo -t` прошёл, после перезагрузки всё работает стабильно.
 4. **Выбор профиля/сервера в админке** (сейчас один шаблон).
 5. **Миграция остальных клиентов** по одному, со старым китом как
    откатом.
