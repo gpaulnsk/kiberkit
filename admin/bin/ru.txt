@@ -79,3 +79,4 @@ confirm_reprofile=Переиздать профиль для этого клие
 reprofile_done=Профиль переиздан
 reprofile_client_hint=На клиенте запустите START.cmd
 req_not_approved=Заявка ещё не одобрена
+refresh_all=Обновить всё

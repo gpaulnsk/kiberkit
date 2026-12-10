@@ -13,6 +13,7 @@ Add-Type -AssemblyName System.Drawing
 
 $mutex = New-Object Threading.Mutex -ArgumentList @($false, 'KiberkitAdminWindow')
 if (-not $mutex.WaitOne(0)) { exit 0 }
+$script:Refreshing = $false
 
 $bg = [Drawing.ColorTranslator]::FromHtml('#0f1115')
 $rail = [Drawing.ColorTranslator]::FromHtml('#0b0e14')
@@ -184,7 +185,7 @@ $chkWrite.BackColor = $bg
 $chkWrite.ForeColor = $muted
 $chkWrite.FlatStyle = 'Flat'
 $content.Controls.Add($chkWrite)
-$btnRefresh = New-Button (T 'refresh' 'Refresh') $accent2 766 18 120 34 $content
+$btnRefresh = New-Button (T 'refresh_all' 'Refresh all') $accent2 766 18 120 34 $content
 
 $navOverview = New-Button (T 'nav_overview' 'Overview') $accent2 12 96 146 40 $railPanel
 $navRequests = New-Button (T 'nav_requests' 'Requests') $rail 12 142 146 40 $railPanel
@@ -475,6 +476,9 @@ function Update-Server {
 }
 
 function Update-All {
+    if ($script:Refreshing) { return }
+    $script:Refreshing = $true
+    try {
     $lblStatus.Text = T 'refresh_busy' 'Refreshing...'
     [Windows.Forms.Application]::DoEvents()
     $script:ServerStatus = Get-AdminServerStatus $script:Settings
@@ -493,6 +497,9 @@ function Update-All {
     [Windows.Forms.Application]::DoEvents()
     $mode = if ($chkWrite.Checked) { T 'write_on' 'Changes enabled' } else { T 'write_off' 'Read only' }
     $lblStatus.Text = ((T 'last_update' 'Updated') + ' ' + (Get-Date).ToString('HH:mm:ss') + '  |  ' + $mode)
+    } finally {
+        $script:Refreshing = $false
+    }
 }
 
 function Update-ActionStates {
@@ -575,6 +582,7 @@ $navServer.Add_Click({ Show-Page 'server' })
 $navReports.Add_Click({ Show-Page 'reports' })
 $navCheck.Add_Click({ Show-Page 'check' })
 $btnRefresh.Add_Click({ Update-All })
+$btnReqRefresh.Add_Click({ Update-All })
 $chkWrite.Add_CheckedChanged({ Update-ActionStates })
 $btnCheckProxy.Add_Click({ Invoke-Check 'proxy' })
 $btnCheckDirect.Add_Click({ Invoke-Check 'direct' })
