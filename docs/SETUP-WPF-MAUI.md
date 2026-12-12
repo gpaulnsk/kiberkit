@@ -248,3 +248,24 @@ Proxmox-хост — Debian; **Visual Studio, WPF и MAUI на нём не
    nested virt/GPU.
 5. Proxmox-хост использовать для сервера/CI, а не как рабочую станцию
    с Visual Studio.
+
+## 12. Windows Server 2025 VM
+
+Да, но с оговорками.
+
+- **Visual Studio 2026 официально поддерживает Windows Server 2025**
+  Standard/Datacenter (с Desktop Experience). Server Core и Minimal
+  Server Interface для IDE не подходят — там только Build Tools.
+- WPF и .NET 10 на Server 2025 с Desktop Experience работают.
+- MAUI/Android workload можно поставить; сборка APK, скорее всего,
+  пойдёт. Но Android Emulator официально ориентирован на Windows
+  10/11, а не Server; на Server 2025 он может работать через WHPX,
+  но это не гарантировано.
+- Практично: собирать APK в Server 2025 VM, а тестировать на физическом
+  Android-телефоне. Эмулятор — только если есть nested virt и WHPX.
+- Windows Server 2025 тяжелее Windows 11 для десктопной работы; дать
+  VM 8 vCPU, 16 ГБ RAM, 100+ ГБ SSD.
+- Если это Server Core — ставить VS бессмысленно; нужна отдельная
+  Windows 11/Server 2025 Desktop Experience VM.
+- Не ставить VS на боевой сервер с другими ролями: отдельная VM или
+  снапшот.
