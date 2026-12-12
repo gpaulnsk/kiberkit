@@ -49,7 +49,10 @@
   `Autostart`, `MihomoProcess` (pid, ротация логов, ожидание API и портов),
   ACL ключа через icacls. WPF-Мини: профиль, connect/disconnect, состояние,
   автозапуск, логи, диагностика, настройки; тема DESIGN, снимок окна
-  проверен. Боевой connect с `mihomo.exe` и реальным профилем — следующий шаг.
+  проверен. Боевой self-test на VM (13.12.2026): mihomo v1.19.34,
+  прокси через ядро 204 (0.52 с), direct 204, системный прокси
+  set/reset, core stopped — `result=PASS`. Реальный профиль с VPS/WARP
+  ещё не гонялся.
 - Android-конвейер (13.12.2026): Release APK (29.7 МБ) собран на server2025
   (`tools/vm-publish-apk.ps1`), установлен на `kk-atd` (VM 101), MainActivity
   запустилась за 1 с, процесс жив, `FATAL`/`AndroidRuntime` в logcat нет.

@@ -124,12 +124,12 @@ public sealed class MihomoProcess : IDisposable
 
     public bool Stop(string coreDir)
     {
-        StopOrphans(coreDir);
-        if (!File.Exists(PidFile)) return false;
+        var orphans = StopOrphans(coreDir);
+        if (!File.Exists(PidFile)) return orphans > 0;
         if (!int.TryParse(File.ReadAllText(PidFile).Trim(), out var pid) || pid <= 0)
         {
             File.Delete(PidFile);
-            return false;
+            return orphans > 0;
         }
 
         Process? process = null;
@@ -144,13 +144,13 @@ public sealed class MihomoProcess : IDisposable
         if (process is null)
         {
             File.Delete(PidFile);
-            return false;
+            return orphans > 0;
         }
 
         if (!process.ProcessName.StartsWith("mihomo", StringComparison.OrdinalIgnoreCase))
         {
             File.Delete(PidFile);
-            return false;
+            return orphans > 0;
         }
 
         try
@@ -200,14 +200,19 @@ public sealed class MihomoProcess : IDisposable
         return document.RootElement.TryGetProperty("version", out var version) ? version.GetString() ?? "?" : "?";
     }
 
-    private static void StopOrphans(string coreDir)
+    private static int StopOrphans(string coreDir)
     {
+        var stopped = 0;
         foreach (var process in Process.GetProcessesByName("mihomo"))
         {
             try
             {
                 var path = process.MainModule?.FileName;
-                if (path is not null && path.StartsWith(coreDir, StringComparison.OrdinalIgnoreCase)) process.Kill();
+                if (path is not null && path.StartsWith(coreDir, StringComparison.OrdinalIgnoreCase))
+                {
+                    process.Kill();
+                    stopped++;
+                }
             }
             catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
             {
@@ -217,6 +222,7 @@ public sealed class MihomoProcess : IDisposable
                 process.Dispose();
             }
         }
+        return stopped;
     }
 
     private static void Kill(Process process)

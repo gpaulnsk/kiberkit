@@ -10,6 +10,18 @@ public partial class App : Application
 {
     protected override void OnStartup(StartupEventArgs e)
     {
+        var selfIndex = Array.IndexOf(e.Args, "--selftest");
+        if (selfIndex >= 0)
+        {
+            var outIndex = Array.IndexOf(e.Args, "--out");
+            var outPath = outIndex >= 0 && outIndex + 1 < e.Args.Length
+                ? e.Args[outIndex + 1]
+                : Path.Combine(Path.GetTempPath(), "kk-mini-selftest.txt");
+            var exit = Task.Run(() => SelfTest.RunAsync(outPath)).GetAwaiter().GetResult();
+            Shutdown(exit);
+            return;
+        }
+
         var index = Array.IndexOf(e.Args, "--screenshot");
         if (index >= 0 && index + 1 < e.Args.Length)
         {
