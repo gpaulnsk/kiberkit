@@ -155,6 +155,9 @@ State/report endpoints проверены; `/api/v2/admin` снаружи 404.
 11. **Android/APK:** отдельный клиент, не альтернатива Windows-EXE;
     варианты и требования — `docs/ANDROID-APK-OPTIONS.md`. Пока не
     начинаем.
+12. **Единый проект Windows + Android + сервер:**
+    `docs/MULTIPLATFORM-PROJECT.md`; рекомендуется monorepo с WPF
+    Windows, Kotlin Compose Android и общим Python-сервером.
 
 ## 8. Важные грабли
 

@@ -38,6 +38,7 @@
 
 > Android/APK — **отдельная платформа**, не альтернатива Windows-EXE.
 > Варианты и требования: `docs/ANDROID-APK-OPTIONS.md`.
+> Единый проект Windows + Android + сервер: `docs/MULTIPLATFORM-PROJECT.md`.
 
 ## 3. Вариант A — упаковка PowerShell
 

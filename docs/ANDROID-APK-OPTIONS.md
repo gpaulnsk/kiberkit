@@ -3,6 +3,7 @@
 Дата: 12.12.2026. Это дополнение к `docs/EXE-OPTIONS.md`.
 Android — **отдельная платформа**, а не альтернатива Windows-EXE.
 Windows-админка и сервер остаются; Android-клиент — новый продукт.
+Единый проект Windows + Android + сервер: `docs/MULTIPLATFORM-PROJECT.md`.
 
 ## 1. Что можно переиспользовать
 

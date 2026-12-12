@@ -21,6 +21,8 @@
   пока не начинаем).
 - Android/APK: `docs/ANDROID-APK-OPTIONS.md` (отдельный клиент,
   не альтернатива Windows-EXE; пока не начинаем).
+- Единый проект Windows + Android + сервер:
+  `docs/MULTIPLATFORM-PROJECT.md` (monorepo native; рекомендация).
 - Подробности и следующие шаги: `docs/MINI-SPLIT-HANDOFF.md`,
   `docs/MINI-PILOT-CLIENT4.md`.
 
