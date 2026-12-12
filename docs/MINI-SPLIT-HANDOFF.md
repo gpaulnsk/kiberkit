@@ -158,6 +158,8 @@ State/report endpoints проверены; `/api/v2/admin` снаружи 404.
 12. **Единый проект Windows + Android + сервер:**
     `docs/MULTIPLATFORM-PROJECT.md`; рекомендуется monorepo с WPF
     Windows, Kotlin Compose Android и общим Python-сервером.
+13. **WPF + MAUI:** установочный чек-лист `docs/SETUP-WPF-MAUI.md`;
+    пробуем C#-only, при нестабильности Android — Kotlin/Compose.
 
 ## 8. Важные грабли
 

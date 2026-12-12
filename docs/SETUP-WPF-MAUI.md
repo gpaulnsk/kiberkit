@@ -1,0 +1,199 @@
+# Установка для WPF + MAUI (Windows + Android)
+
+Дата: 12.12.2026. Это установочный чек-лист под попытку WPF + MAUI.
+Код пока не начинаем: сначала ставим инструменты и проверяем сборку
+пустых проектов.
+
+## 1. Что должно быть на машине
+
+- Windows 10/11 x64 (лучше Windows 11);
+- 16 ГБ RAM минимум, 32 ГБ желательно;
+- 30–50 ГБ свободного места (VS + Android SDK + эмулятор);
+- включённая виртуализация (Hyper-V/WHPX) — если нужен эмулятор;
+- Git;
+- Go 1.27.5 уже есть в `C:\Tools\Go`;
+- аккаунт GitHub — позже.
+
+Сейчас на машине **нет** `dotnet` и Visual Studio. Их нужно поставить.
+
+## 2. Visual Studio 2026 Community
+
+Скачать Visual Studio 2026 Community и в установщике выбрать workloads:
+
+- [ ] **.NET desktop development** — WPF, WinForms, .NET 10 SDK;
+- [ ] **.NET Multi-platform App UI development** — MAUI, Android;
+- [ ] **Windows 10/11 SDK** — в составе workload;
+- [ ] **.NET 10 SDK** — в составе workload.
+
+В Individual components проверить/добавить:
+
+- [ ] Android SDK (API 36 / Android 16);
+- [ ] Android SDK Build-Tools;
+- [ ] Android Emulator;
+- [ ] Android platform-tools (`adb`);
+- [ ] Microsoft OpenJDK (JDK 17/21 — тот, что предлагает workload);
+- [ ] Android NDK (side-by-side) — если будем собирать Go/C-ядро;
+- [ ] CMake — для NDK/JNI;
+- [ ] Git for Windows (если ещё нет).
+
+Если Android SDK не ставится через VS — поставить **Android Studio**
+(только для SDK Manager/AVD/logcat) или Android command-line tools.
+
+## 3. Проверка .NET/MAUI
+
+Открыть новый терминал PowerShell:
+
+```powershell
+dotnet --info
+dotnet workload list
+```
+
+Ожидается .NET 10 SDK и workload `maui` / `maui-android`.
+Если workload нет:
+
+```powershell
+dotnet workload install maui
+# или только Android:
+dotnet workload install maui-android
+```
+
+Если что-то сломалось:
+
+```powershell
+dotnet workload repair
+```
+
+Проверить шаблоны:
+
+```powershell
+dotnet new list | Select-String -Pattern 'wpf|maui'
+```
+
+## 4. Android SDK и эмулятор
+
+Проверить переменные/пути:
+
+```powershell
+adb version
+adb devices
+```
+
+Если `adb` не найден, добавить в PATH:
+
+```text
+%LOCALAPPDATA%\Android\Sdk\platform-tools
+```
+
+В Android SDK Manager установить:
+
+- [ ] Platforms: Android 16 (API 36);
+- [ ] Build-Tools 36.x;
+- [ ] Platform-Tools;
+- [ ] Emulator;
+- [ ] System Image: Google APIs x86_64 API 36 (для эмулятора).
+
+Создать AVD в Android Studio/Device Manager. Если эмулятор не нужен —
+подключить физический Android-телефон по USB с включённой отладкой.
+
+## 5. Go + gomobile (для VPN-ядра)
+
+Go уже есть. Проверить:
+
+```powershell
+go version
+```
+
+Поставить gomobile:
+
+```powershell
+go install golang.org/x/mobile/cmd/gomobile@latest
+gomobile init
+```
+
+Для сборки под Android нужен NDK. Проверить:
+
+```powershell
+$env:ANDROID_NDK_HOME
+```
+
+Если пусто — указать путь к NDK из Android SDK, например:
+
+```text
+%LOCALAPPDATA%\Android\Sdk\ndk\<version>
+```
+
+На первом этапе можно не собирать своё Go-ядро, а использовать готовый
+AAR/библиотеку AmneziaWG/CMFA. NDK/gomobile понадобятся, когда будем
+интегрировать mihomo/AmneziaWG в MAUI.
+
+## 6. Java/Android keystore
+
+JDK ставится с workload. Проверить:
+
+```powershell
+keytool -help
+```
+
+Создать release keystore (не коммитить, хранить в секрете):
+
+```powershell
+keytool -genkeypair -v -keystore kiberkit-release.keystore `
+  -alias kiberkit -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Для GitHub Actions пароль/файл — в Secrets, не в репозитории.
+
+## 7. Опционально
+
+- **Android Studio** — удобный SDK Manager, AVD, logcat; не обязательна
+  для MAUI, но полезна.
+- **Inno Setup 6** — установщик WPF-приложения.
+- **GitHub CLI** — релизы/артефакты.
+- **Windows App SDK** — не нужен, если Windows остаётся на WPF; MAUI
+  Windows (WinUI 3) мы не используем.
+
+## 8. Проверка пустых проектов
+
+Создать временную папку и проверить, что оба стека собираются:
+
+```powershell
+mkdir C:\Temp\kk-maui-test
+cd C:\Temp\kk-maui-test
+
+dotnet new sln -n Kiberkit.Test
+dotnet new wpf -n Kiberkit.Windows.Wpf -f net10.0-windows
+dotnet new maui -n Kiberkit.Android.Maui
+dotnet sln add .\Kiberkit.Windows.Wpf\Kiberkit.Windows.Wpf.csproj
+dotnet sln add .\Kiberkit.Android.Maui\Kiberkit.Android.Maui.csproj
+
+dotnet build .\Kiberkit.Windows.Wpf\Kiberkit.Windows.Wpf.csproj
+dotnet build .\Kiberkit.Android.Maui\Kiberkit.Android.Maui.csproj -f net10.0-android
+```
+
+Если Android-сборка требует Android SDK 36/JDK — проверить, что workload
+видит их. Для MAUI Android можно собрать APK:
+
+```powershell
+dotnet publish .\Kiberkit.Android.Maui\Kiberkit.Android.Maui.csproj `
+  -f net10.0-android -c Release
+```
+
+## 9. Что прислать после установки
+
+- вывод `dotnet --info`;
+- вывод `dotnet workload list`;
+- вывод `adb devices`;
+- `go version`;
+- ошибки сборки тестовых WPF/MAUI проектов, если будут.
+
+По этим данным можно фиксировать версии и начинать solution
+`Kiberkit.sln` с проектами Core/Windows/Android.
+
+## 10. Важные ограничения
+
+- MAUI Android — не WPF: UI будет отдельный, XAML не разделяется.
+- `VpnService`, foreground service и JNI всё равно нативные.
+- targetSdk для Play — 36; для GitHub/F-Droid можно APK без Play.
+- Если MAUI Android окажется нестабильным (фон, VPN, уведомления) —
+  переходим на Kotlin/Compose; сервер/API/профиль при этом не меняются.
+- Windows-подпись — SignPath позже; Android — keystore/Play App Signing.

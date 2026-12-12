@@ -23,6 +23,7 @@
   не альтернатива Windows-EXE; пока не начинаем).
 - Единый проект Windows + Android + сервер:
   `docs/MULTIPLATFORM-PROJECT.md` (monorepo native; рекомендация).
+- Установка под попытку WPF + MAUI: `docs/SETUP-WPF-MAUI.md`.
 - Подробности и следующие шаги: `docs/MINI-SPLIT-HANDOFF.md`,
   `docs/MINI-PILOT-CLIENT4.md`.
 

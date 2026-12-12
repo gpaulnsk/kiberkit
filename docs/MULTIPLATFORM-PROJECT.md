@@ -182,6 +182,8 @@ kiberkit/
 - .NET 10 SDK, Android SDK 36, JDK, Android NDK/CMake;
 - Go + gomobile для Android-ядра; keystore.
 
+Подробный чек-лист установки: `docs/SETUP-WPF-MAUI.md`.
+
 Как реализовать:
 
 - WPF — как в разделе WPF;
