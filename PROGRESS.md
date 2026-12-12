@@ -55,6 +55,9 @@
   Тестовый клиент `kk-wpf-test` (слот 22) — `docs/TEST-CLIENT.md`.
   WARP/MASQUE на этой VM нестабилен, поэтому runtime добавляет
   `kiberkit.duckdns.org → DIRECT` для загрузки rule-provider'ов.
+  WireGuard-ключи генерируются в C# (BouncyCastle X25519, тест-вектор
+  RFC 7748); в Мини есть вкладка «Регистрация»: заявка, опрос статуса,
+  установка профиля с бэкапом.
 - Android-конвейер (13.12.2026): Release APK (29.7 МБ) собран на server2025
   (`tools/vm-publish-apk.ps1`), установлен на `kk-atd` (VM 101), MainActivity
   запустилась за 1 с, процесс жив, `FATAL`/`AndroidRuntime` в logcat нет.
