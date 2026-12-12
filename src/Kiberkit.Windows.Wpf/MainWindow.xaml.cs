@@ -1,23 +1,358 @@
-﻿using System.Text;
+﻿using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using System.Windows.Threading;
+using Kiberkit.Core.Diagnostics;
+using Kiberkit.Core.Mini;
+using Kiberkit.Core.Settings;
+using Kiberkit.Core.Windows.Core;
+using Kiberkit.Core.Windows.Net;
+using Kiberkit.Core.Windows.Security;
+using Kiberkit.Core.Windows.Startup;
 
 namespace Kiberkit.Windows.Wpf;
 
-/// <summary>
-/// Interaction logic for MainWindow.xaml
-/// </summary>
+public sealed record MiniCheckRow(string Url, string Mode, int Code, double Time, string Error);
+
 public partial class MainWindow : Window
 {
+    private const string AutostartName = "KiberkitMini";
+
+    private readonly string _root;
+    private readonly SettingsStore _settingsStore;
+    private readonly SecretStore _secrets;
+    private readonly MihomoProcess _core;
+    private readonly WinInetProxy _proxy;
+    private readonly ObservableCollection<MiniCheckRow> _checks = [];
+    private readonly DispatcherTimer _timer;
+    private readonly MiniSettings _settings;
+
+    private string? _profilePath;
+    private bool _initializing;
+    private bool _busy;
+
     public MainWindow()
     {
         InitializeComponent();
+
+        _root = Environment.GetEnvironmentVariable("KK_MINI_ROOT") is { Length: > 0 } custom
+            ? custom
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Kiberkit", "Mini");
+        _settingsStore = new SettingsStore(Path.Combine(_root, "settings.json"));
+        _secrets = new SecretStore(Path.Combine(_root, "data", "secret.txt"));
+        _core = new MihomoProcess(_root);
+        _proxy = new WinInetProxy(Path.Combine(_root, "data", "proxy-backup.json"));
+        _settings = _settingsStore.Load();
+        CheckGrid.ItemsSource = _checks;
+
+        _initializing = true;
+        ProxyPortBox.Text = _settings.ProxyPort.ToString();
+        DnsPortBox.Text = _settings.DnsPort.ToString();
+        ApiPortBox.Text = _settings.ApiPort.ToString();
+        ChkSystemProxy.IsChecked = _settings.SystemProxy;
+        ChkAutostart.IsChecked = SafeAutostartEnabled();
+        _initializing = false;
+
+        try
+        {
+            _proxy.RestoreIfDead(_settings.ProxyPort);
+        }
+        catch (Exception ex)
+        {
+            StatusLine.Text = "proxy check: " + ex.Message;
+        }
+
+        Loaded += (_, _) =>
+        {
+            ResolveProfile();
+            UpdateStatus();
+            RefreshLogs();
+        };
+
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        _timer.Tick += (_, _) => { UpdateStatus(); RefreshLogs(); };
+        _timer.Start();
+
+        Closed += (_, _) =>
+        {
+            _timer.Stop();
+            _core.Dispose();
+        };
     }
+
+    private void ResolveProfile()
+    {
+        _profilePath = null;
+        ProfileName.Text = "не найден";
+
+        var directory = Path.Combine(_root, "configs");
+        if (!Directory.Exists(directory))
+        {
+            StatusLine.Text = "нет папки configs: " + directory;
+            return;
+        }
+
+        var files = Directory.GetFiles(directory, "*.yaml", SearchOption.AllDirectories)
+            .Where(path => path.Contains(Path.DirectorySeparatorChar + "profiles" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (files.Length == 0) return;
+
+        _profilePath = files.FirstOrDefault(path =>
+            string.Equals(Path.GetFileNameWithoutExtension(path), _settings.Profile, StringComparison.OrdinalIgnoreCase)) ?? files[0];
+        ProfileName.Text = Path.GetFileNameWithoutExtension(_profilePath);
+    }
+
+    private async void Connect_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+
+        try
+        {
+            SetBusy(true, "запуск ядра...");
+            if (_profilePath is null)
+            {
+                ResolveProfile();
+                if (_profilePath is null) throw new InvalidOperationException("профиль не найден в configs");
+            }
+
+            var text = File.ReadAllText(_profilePath);
+            var keyPath = Path.Combine(_root, "data", "wg-private.key");
+            string? key = null;
+            if (File.Exists(keyPath))
+            {
+                LocalKeyProtector.Protect(keyPath);
+                key = File.ReadAllText(keyPath).Trim();
+            }
+
+            var secret = _secrets.GetOrCreate();
+            var built = RuntimeConfig.Build(text, _settings.ProxyPort, _settings.DnsPort, _settings.ApiPort, secret, key);
+
+            var dataDir = Path.Combine(_root, "data");
+            Directory.CreateDirectory(dataDir);
+            var runtime = Path.Combine(dataDir, "runtime.yaml");
+            File.WriteAllText(runtime, built.Yaml, new UTF8Encoding(false));
+
+            var exe = FindCoreExe() ?? throw new InvalidOperationException("mihomo.exe не найден в core");
+            var result = await _core.StartAsync(exe, runtime, _settings.ProxyPort, _settings.DnsPort, _settings.ApiPort, secret);
+
+            _settings.Profile = Path.GetFileNameWithoutExtension(_profilePath);
+            _settingsStore.Save(_settings);
+            if (_settings.SystemProxy) _proxy.Set(_settings.ProxyPort);
+
+            StatusLine.Text = built.DnsListenFound
+                ? $"подключено: v{result.Version}, pid {result.Pid}"
+                : $"подключено: v{result.Version}, pid {result.Pid} (dns.listen не найден)";
+        }
+        catch (Exception ex)
+        {
+            StatusLine.Text = "error: " + ex.Message;
+        }
+        finally
+        {
+            SetBusy(false);
+            UpdateStatus();
+            RefreshLogs();
+        }
+    }
+
+    private void Disconnect_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var stopped = _core.Stop(Path.Combine(_root, "core"));
+            var reset = _proxy.Reset(_settings.ProxyPort);
+            StatusLine.Text = $"отключено: core={(stopped ? "остановлен" : "не запущен")}, proxy={(reset ? "восстановлен" : "без изменений")}";
+        }
+        catch (Exception ex)
+        {
+            StatusLine.Text = "error: " + ex.Message;
+        }
+
+        UpdateStatus();
+        RefreshLogs();
+    }
+
+    private void Reload_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var reloaded = _settingsStore.Load();
+            _settings.Profile = reloaded.Profile;
+            _settings.SystemProxy = reloaded.SystemProxy;
+            _settings.ProxyPort = reloaded.ProxyPort;
+            _settings.DnsPort = reloaded.DnsPort;
+            _settings.ApiPort = reloaded.ApiPort;
+            ResolveProfile();
+            StatusLine.Text = _profilePath is null ? "профиль не найден" : "профиль: " + Path.GetFileNameWithoutExtension(_profilePath);
+        }
+        catch (Exception ex)
+        {
+            StatusLine.Text = "error: " + ex.Message;
+        }
+
+        UpdateStatus();
+    }
+
+    private void Save_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadPort(ProxyPortBox, "proxy", out var proxyPort) ||
+            !TryReadPort(DnsPortBox, "dns", out var dnsPort) ||
+            !TryReadPort(ApiPortBox, "api", out var apiPort))
+        {
+            return;
+        }
+
+        _settings.ProxyPort = proxyPort;
+        _settings.DnsPort = dnsPort;
+        _settings.ApiPort = apiPort;
+        _settings.SystemProxy = ChkSystemProxy.IsChecked == true;
+        _settingsStore.Save(_settings);
+        StatusLine.Text = "настройки сохранены";
+        UpdateStatus();
+    }
+
+    private bool TryReadPort(TextBox box, string name, out int port)
+    {
+        if (int.TryParse(box.Text.Trim(), out port) && port is >= 1 and <= 65535) return true;
+        StatusLine.Text = $"порт {name} должен быть числом 1..65535";
+        return false;
+    }
+
+    private void Autostart_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_initializing) return;
+
+        try
+        {
+            if (ChkAutostart.IsChecked == true) Autostart.Set(AutostartName, AutostartCommand());
+            else Autostart.Remove(AutostartName);
+            StatusLine.Text = ChkAutostart.IsChecked == true ? "автозапуск включён" : "автозапуск выключен";
+        }
+        catch (Exception ex)
+        {
+            StatusLine.Text = "error: " + ex.Message;
+        }
+    }
+
+    private static string AutostartCommand()
+    {
+        var exe = Process.GetCurrentProcess().MainModule?.FileName ?? string.Empty;
+        return "\"" + exe + "\"";
+    }
+
+    private bool SafeAutostartEnabled()
+    {
+        try
+        {
+            return Autostart.IsEnabled(AutostartName);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private void UpdateStatus()
+    {
+        var status = _core.GetStatus(_settings.ProxyPort);
+        CoreState.Text = status.Running ? "RUNNING" : "STOPPED";
+        CoreState.Foreground = ResolveBrush(status.Running ? "SuccessBrush" : "MuteBrush");
+        CoreDetail.Text = status.Running
+            ? $"pid {status.Pid}  //  proxy {(status.ProxyListening ? "up" : "down")}"
+            : "ядро не запущено";
+
+        var proxySet = false;
+        try
+        {
+            proxySet = _proxy.IsSet(_settings.ProxyPort);
+        }
+        catch (Exception)
+        {
+        }
+
+        PortsText.Text = $"proxy {_settings.ProxyPort}  dns {_settings.DnsPort}  api {_settings.ApiPort}\nsystem proxy: {(proxySet ? "on" : "off")}";
+        ConnectButton.IsEnabled = !_busy && !status.Running;
+        DisconnectButton.IsEnabled = !_busy && status.Running;
+    }
+
+    private void RefreshLogs()
+    {
+        var lines = new List<string>();
+        foreach (var name in new[] { "mihomo.out.log", "mihomo.err.log" })
+        {
+            var path = Path.Combine(_root, "logs", name);
+            if (!File.Exists(path)) continue;
+            try
+            {
+                lines.AddRange(File.ReadLines(path).TakeLast(30));
+            }
+            catch (IOException)
+            {
+            }
+        }
+
+        LogBox.Text = lines.Count == 0 ? "лог пуст" : string.Join("\n", lines);
+        LogBox.ScrollToEnd();
+    }
+
+    private void SetBusy(bool busy, string? message = null)
+    {
+        _busy = busy;
+        ReloadButton.IsEnabled = !busy;
+        SaveButton.IsEnabled = !busy;
+        if (message is not null) StatusLine.Text = message;
+        UpdateStatus();
+    }
+
+    private string? FindCoreExe()
+    {
+        var coreDir = Path.Combine(_root, "core");
+        foreach (var name in new[] { "mihomo.exe", "mihomo-windows-amd64-compatible.exe" })
+        {
+            var path = Path.Combine(coreDir, name);
+            if (File.Exists(path)) return path;
+        }
+        return null;
+    }
+
+    private async void CheckProxy_Click(object sender, RoutedEventArgs e) => await RunCheckAsync(proxyMode: true);
+
+    private async void CheckDirect_Click(object sender, RoutedEventArgs e) => await RunCheckAsync(proxyMode: false);
+
+    private async Task RunCheckAsync(bool proxyMode)
+    {
+        var text = UrlBox.Text.Trim();
+        if (!Uri.TryCreate(text, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            CheckStatus.Text = "нужен http(s) URL";
+            return;
+        }
+
+        CheckStatus.Text = "проверка...";
+        try
+        {
+            using var handler = proxyMode
+                ? new HttpClientHandler { Proxy = new WebProxy($"http://127.0.0.1:{_settings.ProxyPort}"), UseProxy = true }
+                : new HttpClientHandler { UseProxy = false };
+            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
+
+            var probe = await HttpProbe.ProbeAsync(client, uri);
+            _checks.Insert(0, new MiniCheckRow(uri.ToString(), proxyMode ? "proxy" : "direct", probe.Http, probe.Time, probe.Error ?? string.Empty));
+            CheckStatus.Text = $"{(proxyMode ? "proxy" : "direct")}: HTTP {probe.Http}  {probe.Time:0.000}s";
+        }
+        catch (Exception ex)
+        {
+            CheckStatus.Text = "error: " + ex.Message;
+        }
+    }
+
+    private Brush ResolveBrush(string key) => (Brush)FindResource(key);
 }
