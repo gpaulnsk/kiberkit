@@ -36,6 +36,13 @@
   установка профиля с бэкапом и features.json, HTTP/DNS-диагностика,
   `EnrollmentService`. **33 xUnit-теста, 0 падений** на VM.
   Генерация WG-ключей отложена до Core.Windows/Core.Android.
+- Фаза 2 WPF-админка (13.12.2026): `Kiberkit.Core.Admin` (settings,
+  kkctl по SSH, статус VPS), тема `DESIGN.md`, оболочка с 6 разделами,
+  обзор, заявки (approve/reject/reprofile), клиенты (revoke), сервер,
+  отчёты control API, проверка URL через прокси/напрямую.
+  Опасные действия — за гейтом «Разрешить изменения» + подтверждение.
+  Проверено снимком окна на VM; боевая проверка на VPS — после настройки
+  SSH-ключа и `%APPDATA%\Kiberkit\Admin\settings.json`.
 - Android-эмулятор (12.12.2026): в Windows VM непригоден (nested WHPX,
   загрузка 7–15+ минут). Поднята Linux VM 101 `kk-android` (192.168.1.110)
   с KVM: ATD API 35 грузится **30 с**, из snapshot — **4 с**. Основной
