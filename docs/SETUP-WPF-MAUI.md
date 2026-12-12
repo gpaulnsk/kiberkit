@@ -249,23 +249,59 @@ Proxmox-хост — Debian; **Visual Studio, WPF и MAUI на нём не
 5. Proxmox-хост использовать для сервера/CI, а не как рабочую станцию
    с Visual Studio.
 
-## 12. Windows Server 2025 VM
+## 12. Windows Server 2025 с графической частью
 
-Да, но с оговорками.
+Если VM установлена как **Server 2025 Standard/Datacenter with Desktop
+Experience** (не Server Core и не Minimal Server Interface), вариант
+подходит:
 
-- **Visual Studio 2026 официально поддерживает Windows Server 2025**
-  Standard/Datacenter (с Desktop Experience). Server Core и Minimal
-  Server Interface для IDE не подходят — там только Build Tools.
-- WPF и .NET 10 на Server 2025 с Desktop Experience работают.
-- MAUI/Android workload можно поставить; сборка APK, скорее всего,
-  пойдёт. Но Android Emulator официально ориентирован на Windows
-  10/11, а не Server; на Server 2025 он может работать через WHPX,
-  но это не гарантировано.
-- Практично: собирать APK в Server 2025 VM, а тестировать на физическом
-  Android-телефоне. Эмулятор — только если есть nested virt и WHPX.
-- Windows Server 2025 тяжелее Windows 11 для десктопной работы; дать
-  VM 8 vCPU, 16 ГБ RAM, 100+ ГБ SSD.
-- Если это Server Core — ставить VS бессмысленно; нужна отдельная
-  Windows 11/Server 2025 Desktop Experience VM.
-- Не ставить VS на боевой сервер с другими ролями: отдельная VM или
-  снапшот.
+- **Visual Studio 2026 официально поддерживается** на Server 2025;
+- WPF и .NET 10 работают;
+- MAUI/Android workload ставится, APK собирается;
+- Android Emulator на Server 2025 может работать через WHPX, но это
+  менее предсказуемо, чем на Windows 11; альтернатива — Linux VM с
+  эмулятором (раздел 13) или физический телефон;
+- Server Core/Minimal Server Interface для IDE не подходят — только
+  Build Tools;
+- дать VM 8 vCPU, 16 ГБ RAM, 100+ ГБ SSD; не ставить VS на боевой
+  сервер с другими ролями — отдельная VM или снапшот.
+
+## 13. Linux VM с Android Emulator на Proxmox
+
+Это рабочая альтернатива эмулятору внутри Windows Server VM, но не
+«всегда».
+
+Условия:
+
+- на Proxmox-хосте должна быть включена **nested virtualization**
+  (`kvm_intel.nested=1` / `kvm_amd.nested=1`);
+- Linux VM (Ubuntu/Debian) с CPU type `host`, 4+ vCPU, 8+ ГБ RAM;
+- внутри VM доступен `/dev/kvm`; проверить `kvm-ok`/`ls -l /dev/kvm`;
+- x86_64 system image Android 16 (API 36); ARM-образ без KVM будет
+  очень медленным;
+- GPU не обязателен: можно `-gpu swiftshader_indirect`, но будет
+  медленнее; GPU passthrough — сложно.
+
+LXC не рекомендую: Android Emulator в контейнере требует проброса
+`/dev/kvm` и привилегий, часто ломается. Надёжнее — Linux VM.
+
+Как тестировать APK:
+
+- собрать APK в Windows VM (MAUI);
+- скопировать APK в Linux VM (scp/общая папка) и `adb install`;
+- либо настроить `adb connect`/проброс adb-порта;
+- UI смотреть через RDP/SPICE к Linux VM или `scrcpy`;
+- headless-эмулятор + `adb`/uiautomator — для CI и smoke-тестов.
+
+Ограничения:
+
+- VPN/AmneziaWG/`VpnService` в эмуляторе работают, но NAT/сеть и
+  поведение фона отличаются от реального телефона;
+- always-on, per-app routing, battery, перезагрузка — проверять на
+  физическом устройстве;
+- если nested virt нет, эмулятор будет непригоден; остаётся физический
+  Android или ARM-образ (очень медленно).
+
+Поэтому: Linux VM + Android Emulator — хороший способ не зависеть от
+WHPX в Windows Server, но финальную проверку VPN всё равно делать на
+телефоне.
