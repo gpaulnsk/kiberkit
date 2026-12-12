@@ -13,7 +13,9 @@ public partial class App : Application
         var index = Array.IndexOf(e.Args, "--screenshot");
         if (index >= 0 && index + 1 < e.Args.Length)
         {
-            RenderScreenshot(e.Args[index + 1]);
+            var pageIndex = Array.IndexOf(e.Args, "--page");
+            var page = pageIndex >= 0 && pageIndex + 1 < e.Args.Length ? e.Args[pageIndex + 1] : "overview";
+            RenderScreenshot(e.Args[index + 1], page);
             Shutdown();
             return;
         }
@@ -21,7 +23,7 @@ public partial class App : Application
         base.OnStartup(e);
     }
 
-    private static void RenderScreenshot(string path)
+    private static void RenderScreenshot(string path, string page)
     {
         Environment.SetEnvironmentVariable("KK_ADMIN_NO_REFRESH", "1");
 
@@ -36,7 +38,12 @@ public partial class App : Application
         };
 
         window.Show();
-        window.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
+        window.ShowPage(page);
+        for (var pass = 0; pass < 3; pass++)
+        {
+            window.UpdateLayout();
+            window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+        }
 
         var width = Math.Max(1, (int)window.ActualWidth);
         var height = Math.Max(1, (int)window.ActualHeight);
@@ -50,6 +57,7 @@ public partial class App : Application
         var directory = Path.GetDirectoryName(full);
         if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
         using (var stream = File.Create(full)) encoder.Save(stream);
+        File.WriteAllText(Path.ChangeExtension(full, ".txt"), window.DescribeGrid());
 
         window.Close();
     }

@@ -1,17 +1,26 @@
 ﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Kiberkit.Core.Admin;
+using Kiberkit.Core.Diagnostics;
 
 namespace Kiberkit.Admin.Wpf;
+
+public sealed record ReportRow(string Time, string Client, string Kind, string Version, string Url, string Result);
+public sealed record CheckRow(string Url, string Mode, int Code, double Time, string Error);
 
 public partial class MainWindow : Window
 {
     private readonly ObservableCollection<AdminRequestItem> _requests = [];
     private readonly ObservableCollection<AdminClientItem> _clients = [];
+    private readonly ObservableCollection<ReportRow> _reports = [];
+    private readonly ObservableCollection<CheckRow> _checks = [];
     private readonly string _settingsPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Kiberkit", "Admin", "settings.json");
 
@@ -23,12 +32,15 @@ public partial class MainWindow : Window
         InitializeComponent();
         RequestsGrid.ItemsSource = _requests;
         ClientsGrid.ItemsSource = _clients;
+        ReportsGrid.ItemsSource = _reports;
+        CheckGrid.ItemsSource = _checks;
         Loaded += OnLoaded;
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         ShowPanel("overview");
+        UpdateActions();
         if (Environment.GetEnvironmentVariable("KK_ADMIN_NO_REFRESH") == "1")
         {
             StatusLine.Text = "screenshot mode";
@@ -43,7 +55,7 @@ public partial class MainWindow : Window
         {
             _settings = new AdminSettingsStore(_settingsPath).Load();
             _client = new KkctlClient(new ProcessCommandRunner(), _settings);
-            RailStatus.Text = $"{_settings.SshUser}@{_settings.VpsHost}";
+            UpdateActions();
             await RefreshAsync();
         }
         catch (Exception ex)
@@ -89,6 +101,8 @@ public partial class MainWindow : Window
             foreach (var request in requestsTask.Result ?? Enumerable.Empty<AdminRequestItem>()) _requests.Add(request);
             _clients.Clear();
             foreach (var client in clientsTask.Result ?? Enumerable.Empty<AdminClientItem>()) _clients.Add(client);
+            _reports.Clear();
+            foreach (var report in reportsTask.Result ?? Enumerable.Empty<AdminReportItem>()) _reports.Add(MapReport(report));
 
             var pending = _requests.Where(r => r.Status == "pending").ToList();
             PendingValue.Text = pending.Count.ToString();
@@ -99,7 +113,7 @@ public partial class MainWindow : Window
             ClientsValue.Text = _clients.Count.ToString();
             ClientsDetail.Text = "control API";
 
-            ReportsValue.Text = (reportsTask.Result?.Count ?? 0).ToString();
+            ReportsValue.Text = _reports.Count.ToString();
             ReportsDetail.Text = "control API";
 
             RequestsStatus.Text = requestsTask.Result is null ? "control API: error" : $"control API: {_requests.Count} заявок";
@@ -112,6 +126,7 @@ public partial class MainWindow : Window
         finally
         {
             RefreshButton.IsEnabled = true;
+            UpdateActions();
         }
     }
 
@@ -138,6 +153,53 @@ public partial class MainWindow : Window
         SrvPeers.Text = string.IsNullOrWhiteSpace(status.Peers) ? "-" : status.Peers;
         SrvAwg.Text = string.IsNullOrWhiteSpace(status.Awg) ? "-" : status.Awg;
         SrvGo.Text = string.IsNullOrWhiteSpace(status.Go) ? "-" : status.Go;
+    }
+
+    private static ReportRow MapReport(AdminReportItem item)
+    {
+        var kind = "v2";
+        var version = string.Empty;
+        var url = string.Empty;
+        var result = string.Empty;
+
+        if (item.Payload is { ValueKind: JsonValueKind.Object } payload)
+        {
+            kind = ReadString(payload, "kind") ?? kind;
+            version = ReadString(payload, "client_version") ?? ReadString(payload, "version") ?? string.Empty;
+            url = ReadString(payload, "url") ?? string.Empty;
+            if (payload.TryGetProperty("summary", out var summary) && summary.ValueKind == JsonValueKind.Object)
+                result = ReadString(summary, "result") ?? string.Empty;
+            if (result.Length == 0) result = ReadString(payload, "degraded") ?? string.Empty;
+        }
+
+        return new ReportRow(item.Created ?? string.Empty, item.ClientId ?? item.RequestId ?? string.Empty, kind, version, url, result);
+    }
+
+    private static string? ReadString(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    public void ShowPage(string key)
+    {
+        ShowPanel(key);
+        var nav = key switch
+        {
+            "requests" => NavRequests,
+            "clients" => NavClients,
+            "server" => NavServer,
+            "reports" => NavReports,
+            "check" => NavCheck,
+            _ => NavOverview,
+        };
+        nav.IsChecked = true;
+    }
+
+    public string DescribeGrid()
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine($"grid={RequestsGrid.ActualWidth:0}x{RequestsGrid.ActualHeight:0} header={RequestsGrid.ColumnHeaderHeight}");
+        foreach (var column in RequestsGrid.Columns)
+            sb.AppendLine($"{column.Header}: width={column.Width} actual={column.ActualWidth:0} min={column.MinWidth:0}");
+        return sb.ToString();
     }
 
     private void Nav_Checked(object sender, RoutedEventArgs e)
@@ -168,6 +230,139 @@ public partial class MainWindow : Window
         PageSubtitle.Text = selected.Subtitle ?? string.Empty;
     }
 
+    private void Write_Changed(object sender, RoutedEventArgs e) => UpdateActions();
+
+    private void RequestsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateActions();
+
+    private void ClientsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateActions();
+
+    private void UpdateActions()
+    {
+        var write = ChkWrite.IsChecked == true;
+        var request = RequestsGrid.SelectedItem as AdminRequestItem;
+        var client = ClientsGrid.SelectedItem as AdminClientItem;
+
+        ApproveButton.IsEnabled = write && request?.Status == "pending";
+        RejectButton.IsEnabled = write && request?.Status == "pending";
+        ReprofileButton.IsEnabled = write && request?.Status == "approved";
+        RevokeButton.IsEnabled = write && client?.Status == "active";
+        SlotBox.IsReadOnly = !(write && request?.Status == "pending");
+
+        RailStatus.Text = $"{_settings.SshUser}@{_settings.VpsHost}\nизменения: {(write ? "on" : "off")}";
+    }
+
+    private bool EnsureWrite()
+    {
+        if (ChkWrite.IsChecked == true) return true;
+        StatusLine.Text = "включите «Разрешить изменения»";
+        return false;
+    }
+
+    private bool Confirm(string message) =>
+        MessageBox.Show(this, message, "KIBERKIT ADMIN", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+
+    private async void Approve_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureWrite()) return;
+        if (RequestsGrid.SelectedItem is not AdminRequestItem request) { StatusLine.Text = "выберите заявку"; return; }
+        if (request.Status != "pending") { StatusLine.Text = "заявка не в статусе pending"; return; }
+
+        int? slot = null;
+        var slotText = SlotBox.Text.Trim();
+        if (slotText.Length > 0)
+        {
+            if (!int.TryParse(slotText, out var parsed) || parsed < 1)
+            {
+                StatusLine.Text = "слот должен быть положительным числом";
+                return;
+            }
+            slot = parsed;
+        }
+
+        if (!Confirm($"Одобрить {request.Name}?\nслот: {(slot?.ToString() ?? "авто")}")) return;
+        await RunActionAsync(() => _client!.ApproveAsync(request.Id, slot), $"одобрено: {request.Name}");
+    }
+
+    private async void Reject_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureWrite()) return;
+        if (RequestsGrid.SelectedItem is not AdminRequestItem request) { StatusLine.Text = "выберите заявку"; return; }
+        if (request.Status != "pending") { StatusLine.Text = "заявка не в статусе pending"; return; }
+        if (!Confirm($"Отклонить заявку {request.Name}?")) return;
+        await RunActionAsync(() => _client!.RejectAsync(request.Id), $"отклонено: {request.Name}");
+    }
+
+    private async void Reprofile_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureWrite()) return;
+        if (RequestsGrid.SelectedItem is not AdminRequestItem request) { StatusLine.Text = "выберите заявку"; return; }
+        if (request.Status != "approved") { StatusLine.Text = "заявка не одобрена"; return; }
+        if (!Confirm($"Перевыпустить профиль для {request.Name}?\n{request.Ip}")) return;
+        await RunActionAsync(() => _client!.ReprofileAsync(request.Id), $"профиль перевыпущен: {request.Name}");
+    }
+
+    private async void Revoke_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureWrite()) return;
+        if (ClientsGrid.SelectedItem is not AdminClientItem client) { StatusLine.Text = "выберите клиента"; return; }
+        if (client.Status != "active") { StatusLine.Text = "клиент не активен"; return; }
+        if (!Confirm($"Отозвать клиента {client.Name}?\n{client.Ip}")) return;
+        await RunActionAsync(() => _client!.RevokeClientAsync(client.Id), $"отозван: {client.Name}");
+    }
+
+    private async Task RunActionAsync(Func<Task<ControlActionResult>> action, string successText)
+    {
+        if (_client is null) return;
+        try
+        {
+            var result = await action();
+            StatusLine.Text = result.Slot is null ? successText : $"{successText}  slot={result.Slot}";
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusLine.Text = "error: " + ex.Message;
+        }
+    }
+
+    private async void CheckProxy_Click(object sender, RoutedEventArgs e) => await RunCheckAsync(proxyMode: true);
+
+    private async void CheckDirect_Click(object sender, RoutedEventArgs e) => await RunCheckAsync(proxyMode: false);
+
+    private async Task RunCheckAsync(bool proxyMode)
+    {
+        var text = CheckUrl.Text.Trim();
+        if (!Uri.TryCreate(text, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            CheckStatus.Text = "нужен http(s) URL";
+            return;
+        }
+
+        CheckStatus.Text = "проверка...";
+        try
+        {
+            using var handler = proxyMode
+                ? new HttpClientHandler { Proxy = new WebProxy($"http://127.0.0.1:{_settings.ProxyPort}"), UseProxy = true }
+                : new HttpClientHandler { UseProxy = false };
+            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
+
+            var probe = await HttpProbe.ProbeAsync(client, uri);
+            _checks.Insert(0, new CheckRow(uri.ToString(), proxyMode ? "proxy" : "direct", probe.Http, probe.Time, probe.Error ?? string.Empty));
+            CheckStatus.Text = $"{(proxyMode ? "proxy" : "direct")}: HTTP {probe.Http}  {probe.Time:0.000}s  {DateTime.Now:HH:mm:ss}";
+        }
+        catch (Exception ex)
+        {
+            CheckStatus.Text = "error: " + ex.Message;
+        }
+    }
+
+    private void ReportsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        ReportDetail.Text = ReportsGrid.SelectedItem is ReportRow row
+            ? $"{row.Time}  {row.Client}  [{row.Kind}]  {row.Version}  {row.Url}  {row.Result}"
+            : string.Empty;
+    }
+
     private Brush ResolveBrush(string key) => (Brush)FindResource(key);
 }
-

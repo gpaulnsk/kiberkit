@@ -34,8 +34,11 @@
                                  Tag="check" Checked="Nav_Checked" />
                 </StackPanel>
 
-                <TextBlock x:Name="RailStatus" DockPanel.Dock="Bottom"
-                           Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                <StackPanel DockPanel.Dock="Bottom">
+                    <CheckBox x:Name="ChkWrite" Content="РАЗРЕШИТЬ ИЗМЕНЕНИЯ"
+                              Margin="0,0,0,10" Checked="Write_Changed" Unchecked="Write_Changed" />
+                    <TextBlock x:Name="RailStatus" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                </StackPanel>
             </DockPanel>
         </Border>
 
@@ -94,7 +97,22 @@
                 <DockPanel x:Name="RequestsPanel" Visibility="Collapsed">
                     <TextBlock x:Name="RequestsStatus" DockPanel.Dock="Top" Style="{StaticResource Caption}"
                                Text="control API" Margin="0,0,0,10" />
-                    <DataGrid x:Name="RequestsGrid">
+                    <Border DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="СЛОТ" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox x:Name="SlotBox" Width="70" Margin="0,0,14,0"
+                                     Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}"
+                                     BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1"
+                                     FontFamily="{StaticResource UiFont}" Padding="6,4" />
+                            <Button x:Name="ApproveButton" Content="ОДОБРИТЬ" Style="{StaticResource PrimaryButton}"
+                                    Margin="0,0,8,0" Click="Approve_Click" />
+                            <Button x:Name="RejectButton" Content="ОТКЛОНИТЬ" Style="{StaticResource DangerButton}"
+                                    Margin="0,0,8,0" Click="Reject_Click" />
+                            <Button x:Name="ReprofileButton" Content="ПЕРЕВЫПУСТИТЬ ПРОФИЛЬ" Style="{StaticResource SecondaryButton}"
+                                    Click="Reprofile_Click" />
+                        </StackPanel>
+                    </Border>
+                    <DataGrid x:Name="RequestsGrid" SelectionChanged="RequestsGrid_SelectionChanged">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="150" />
                             <DataGridTextColumn Header="ИМЯ" Binding="{Binding Name}" Width="120" />
@@ -109,13 +127,19 @@
                 <DockPanel x:Name="ClientsPanel" Visibility="Collapsed">
                     <TextBlock x:Name="ClientsStatus" DockPanel.Dock="Top" Style="{StaticResource Caption}"
                                Text="control API" Margin="0,0,0,10" />
-                    <DataGrid x:Name="ClientsGrid">
+                    <Border DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="RevokeButton" Content="ОТОЗВАТЬ КЛИЕНТА" Style="{StaticResource DangerButton}"
+                                    Click="Revoke_Click" />
+                        </StackPanel>
+                    </Border>
+                    <DataGrid x:Name="ClientsGrid" SelectionChanged="ClientsGrid_SelectionChanged">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="СЛОТ" Binding="{Binding Slot}" Width="70" />
                             <DataGridTextColumn Header="ИМЯ" Binding="{Binding Name}" Width="130" />
                             <DataGridTextColumn Header="СТАТУС" Binding="{Binding Status}" Width="100" />
                             <DataGridTextColumn Header="IP" Binding="{Binding Ip}" Width="120" />
-                            <DataGridTextColumn Header="ПОСЛЕДНИЙ СЕАНС" Binding="{Binding LastSeen}" Width="180" />
+                            <DataGridTextColumn Header="ПОСЛЕДНИЙ СЕАНС" Binding="{Binding LastSeen}" Width="190" />
                             <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
@@ -154,10 +178,47 @@
                     </StackPanel>
                 </Border>
 
-                <TextBlock x:Name="ReportsPanel" Visibility="Collapsed" TextWrapping="Wrap"
-                           Text="Отчёты диагностики: перенос в работе (Фаза 2, следующий срез)." />
-                <TextBlock x:Name="CheckPanel" Visibility="Collapsed" TextWrapping="Wrap"
-                           Text="Проверка ресурсов: перенос в работе (Фаза 2, следующий срез)." />
+                <DockPanel x:Name="ReportsPanel" Visibility="Collapsed">
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Caption}" Margin="0,0,0,10"
+                               Text="Диагностика клиентов из control API" />
+                    <TextBlock x:Name="ReportDetail" DockPanel.Dock="Bottom" Style="{StaticResource Caption}"
+                               TextWrapping="Wrap" Height="70" Margin="0,10,0,0" />
+                    <DataGrid x:Name="ReportsGrid" SelectionChanged="ReportsGrid_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="ВРЕМЯ" Binding="{Binding Time}" Width="150" />
+                            <DataGridTextColumn Header="КЛИЕНТ" Binding="{Binding Client}" Width="150" />
+                            <DataGridTextColumn Header="ТИП" Binding="{Binding Kind}" Width="70" />
+                            <DataGridTextColumn Header="ВЕРСИЯ" Binding="{Binding Version}" Width="80" />
+                            <DataGridTextColumn Header="URL" Binding="{Binding Url}" Width="*" />
+                            <DataGridTextColumn Header="ИТОГ" Binding="{Binding Result}" Width="120" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+
+                <DockPanel x:Name="CheckPanel" Visibility="Collapsed">
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBox x:Name="CheckUrl" Text="https://www.gstatic.com/generate_204"
+                                 Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}"
+                                 BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1"
+                                 FontFamily="{StaticResource UiFont}" Padding="8,6" />
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,10">
+                            <Button x:Name="CheckProxyButton" Content="ЧЕРЕЗ ПРОКСИ" Style="{StaticResource PrimaryButton}"
+                                    Margin="0,0,8,0" Click="CheckProxy_Click" />
+                            <Button x:Name="CheckDirectButton" Content="НАПРЯМУЮ" Style="{StaticResource SecondaryButton}"
+                                    Click="CheckDirect_Click" />
+                        </StackPanel>
+                        <TextBlock x:Name="CheckStatus" Style="{StaticResource Caption}" Text="введите URL" Margin="0,0,0,10" />
+                    </StackPanel>
+                    <DataGrid x:Name="CheckGrid">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="URL" Binding="{Binding Url}" Width="*" />
+                            <DataGridTextColumn Header="РЕЖИМ" Binding="{Binding Mode}" Width="80" />
+                            <DataGridTextColumn Header="КОД" Binding="{Binding Code}" Width="70" />
+                            <DataGridTextColumn Header="ВРЕМЯ" Binding="{Binding Time}" Width="80" />
+                            <DataGridTextColumn Header="ОШИБКА" Binding="{Binding Error}" Width="150" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
             </Grid>
 
             <Border Grid.Row="2" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,1,0,0"
