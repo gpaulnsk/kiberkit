@@ -62,6 +62,7 @@ public sealed class ProbeResult
 {
     [JsonPropertyName("http")] public int Http { get; set; }
     [JsonPropertyName("time")] public double Time { get; set; }
+    [JsonPropertyName("error")] public string? Error { get; set; }
 }
 
 /// <summary>Body of POST /api/v2/report (device token auth).</summary>
