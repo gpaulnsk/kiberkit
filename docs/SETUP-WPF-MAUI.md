@@ -197,3 +197,54 @@ dotnet publish .\Kiberkit.Android.Maui\Kiberkit.Android.Maui.csproj `
 - Если MAUI Android окажется нестабильным (фон, VPN, уведомления) —
   переходим на Kotlin/Compose; сервер/API/профиль при этом не меняются.
 - Windows-подпись — SignPath позже; Android — keystore/Play App Signing.
+
+## 11. Proxmox VE
+
+Proxmox-хост — Debian; **Visual Studio, WPF и MAUI на нём не
+устанавливаются**. Нужна Windows 11 VM внутри Proxmox.
+
+### VM
+
+- Windows 11, q35, UEFI (OVMF), vTPM, Secure Boot;
+- 8 vCPU, 16 ГБ RAM, 100+ ГБ SSD;
+- VirtIO disk/network, VirtIO drivers, QEMU guest agent;
+- доступ по RDP или SPICE.
+
+### Android-эмулятор
+
+Главное ограничение — **nested virtualization**:
+
+- на хосте проверить:
+  ```bash
+  cat /sys/module/kvm_intel/parameters/nested   # Intel
+  cat /sys/module/kvm_amd/parameters/nested     # AMD
+  ```
+- если `N`, включить nested virt и выставить CPU type `host`;
+- в Windows VM включить Hyper-V/Windows Hypervisor Platform;
+- если nested virt недоступен — эмулятор будет очень медленным или не
+  запустится. Тогда собирать APK в VM, а тестировать на **физическом
+  Android-телефоне** через USB-passthrough или `adb connect` по Wi-Fi.
+
+### GPU
+
+- GPU passthrough (VFIO) не обязателен для WPF/VS, но сильно помогает
+  эмулятору и графике;
+- без GPU Visual Studio работает через RDP/SPICE, Android-эмулятор —
+  медленно;
+- проброс GPU — отдельная сложная настройка, не начинать с неё.
+
+### Ресурсы
+
+- если VM 16 ГБ, на хосте желательно 32+ ГБ;
+- Android-сборки и эмулятор требовательны к CPU/RAM/SSD;
+- LXC-контейнер для Windows/VS не подходит.
+
+### Практичный вариант
+
+1. Windows 11 VM на Proxmox.
+2. VS 2026 + workload .NET desktop/MAUI.
+3. APK собирать в VM.
+4. Тестировать на физическом телефоне; эмулятор — только если есть
+   nested virt/GPU.
+5. Proxmox-хост использовать для сервера/CI, а не как рабочую станцию
+   с Visual Studio.
