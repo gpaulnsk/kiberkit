@@ -305,3 +305,30 @@ LXC не рекомендую: Android Emulator в контейнере треб
 Поэтому: Linux VM + Android Emulator — хороший способ не зависеть от
 WHPX в Windows Server, но финальную проверку VPN всё равно делать на
 телефоне.
+
+## 14. Фактически установлено на server2025 (12.12.2026)
+
+- **Visual Studio 2026 Community** `18.13.12503.80`,
+  `C:\Program Files\Microsoft Visual Studio\18\Community`;
+- **.NET SDK 11.0.101**; MAUI workloads:
+  `android 37.2.31/11.0.100`, `maui-windows`, `ios`, `maccatalyst`;
+- **Android SDK** `C:\Program Files (x86)\Android\android-sdk`:
+  platforms `android-36`, `android-37.0`; build-tools `36.1.0`,
+  `37.0.0`; NDK `29.0.14206865`; emulator `37.3.10`;
+  system image `android-36;google_apis;x86_64`; AVD `kk-api36`;
+- **JDK** `21.0.13.1`,
+  `C:\Program Files\Android\openjdk\jdk-21.0.13.1`;
+- **Go 1.27.5** + `gomobile`; `GOPATH=C:\Users\OpenCode-Admin\go`;
+- machine env: `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `JAVA_HOME`,
+  `ANDROID_NDK_HOME`, `GOPATH`, PATH;
+- **WPF build**: PASS (`net11.0-windows`);
+- **MAUI Android build**: PASS (`net11.0-android`);
+- WHPX: `emulator -accel-check` — WHPX installed and usable;
+- C: свободно ~150 ГБ.
+
+Тестовые проекты: `C:\Temp\kk-build-test` (`Kk.Wpf`, `Kk.Maui`).
+Android Studio не ставилась; .NET 10 SDK отдельно не ставился — VS
+установил .NET 11. Если нужен именно LTS .NET 10, его можно добавить
+позже; текущая схема собирается на .NET 11.
+
+Разработка ещё не начата — установка toolchain завершена.
