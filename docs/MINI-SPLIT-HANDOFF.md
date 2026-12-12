@@ -150,6 +150,8 @@ State/report endpoints проверены; `/api/v2/admin` снаружи 404.
    `docs/GITHUB-PUBLISHING.md`. Сначала P0 (секреты, лицензия, чистый
    scope, README), затем CI/тесты и релиз; SignPath — после стабильных
    релизов.
+10. **EXE-варианты:** исследование `docs/EXE-OPTIONS.md`; рекомендован
+    C# WinForms .NET 10 поэтапно, начиная с админки. Пока не начинаем.
 
 ## 8. Важные грабли
 

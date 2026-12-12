@@ -17,6 +17,8 @@
 - Миграция остальных клиентов отложена по решению владельца.
 - Публикация на GitHub: чек-лист `docs/GITHUB-PUBLISHING.md`
   (P0 — секреты/лицензии/scope/README, затем CI и релиз).
+- Варианты EXE: `docs/EXE-OPTIONS.md` (рекомендован C# WinForms .NET 10;
+  пока не начинаем).
 - Подробности и следующие шаги: `docs/MINI-SPLIT-HANDOFF.md`,
   `docs/MINI-PILOT-CLIENT4.md`.
 
