@@ -25,8 +25,13 @@
   `docs/MULTIPLATFORM-PROJECT.md` (monorepo native; рекомендация).
 - Установка под попытку WPF + MAUI: `docs/SETUP-WPF-MAUI.md`.
 - VM server2025 (12.12.2026): VS 2026, .NET 11, MAUI, Android SDK 36,
-  JDK 21, Go/gomobile установлены; WPF и MAUI Android собираются.
-  Разработка ещё не начата.
+  JDK 21, Go/gomobile установлены.
+- Фаза 0 WPF+MAUI (12.12.2026): solution `Kiberkit.sln` — Core,
+  Core.Windows, Core.Android, Windows.Wpf, Admin.Wpf, Android.Maui,
+  Tests; **все 7 проектов собираются на VM** (net11.0 / net11.0-windows /
+  net11.0-android). Синхронизация host↔VM — `tools/sync-vm.ps1`
+  (zip через WinRM), сборка на VM — `tools/vm-build.ps1`.
+  Разработка Core ещё не начата.
 - План разработки и handoff: `docs/DEV-PLAN-WPF-MAUI.md`.
 - Подробности и следующие шаги: `docs/MINI-SPLIT-HANDOFF.md`,
   `docs/MINI-PILOT-CLIENT4.md`.

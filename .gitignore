@@ -106,3 +106,14 @@ server/__pycache__/
 server/*.pyc
 mini/bootstrap/warp.yaml
 mini/bootstrap/warp.secret.yaml
+
+# .NET solution (src/, tests/)
+src/**/bin/
+src/**/obj/
+tests/**/bin/
+tests/**/obj/
+out/
+.vs/
+*.user
+*.suo
+*.keystore
