@@ -63,6 +63,11 @@ public static partial class RuntimeConfig
             }
 
             output.Add(current);
+            if (top && RulesKeyRegex().IsMatch(current))
+            {
+                // Rule-providers live on the kit site; never depend on WARP to fetch them.
+                output.Add("  - DOMAIN-SUFFIX,kiberkit.duckdns.org,DIRECT");
+            }
         }
 
         var header = new[]
@@ -94,4 +99,7 @@ public static partial class RuntimeConfig
 
     [GeneratedRegex(@"^\s+listen\s*:")]
     private static partial Regex DnsListenRegex();
+
+    [GeneratedRegex(@"^rules\s*:", RegexOptions.IgnoreCase)]
+    private static partial Regex RulesKeyRegex();
 }

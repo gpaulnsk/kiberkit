@@ -73,13 +73,19 @@ internal static class SelfTest
             var direct = await ProbeAsync(uri, settings.ProxyPort, viaProxy: false);
             lines.Add($"direct_probe={direct.Code} time={direct.Time:0.000}");
 
+            var deepl = await ProbeAsync(new Uri("https://www.deepl.com/"), settings.ProxyPort, viaProxy: true);
+            lines.Add($"proxy_deepl={deepl.Code} time={deepl.Time:0.000}" + (deepl.Error is null ? string.Empty : " error=" + deepl.Error));
+
+            var exit = await ProbeTextAsync(new Uri("https://api.ipify.org"), settings.ProxyPort);
+            lines.Add($"exit_ip={(exit.Body ?? "n/a")}" + (exit.Error is null ? string.Empty : " error=" + exit.Error));
+
             lines.Add("proxy_reset=" + (proxy.Reset(settings.ProxyPort) ? "1" : "0"));
             proxy = null;
             lines.Add("stopped=" + (core.Stop(coreDir) ? "1" : "0"));
             core.Dispose();
             core = null;
 
-            var pass = proxied.Code is >= 200 and <= 204;
+            var pass = deepl.Code == 200;
             lines.Add("result=" + (pass ? "PASS" : "FAIL"));
             Write(outputPath, lines);
             return pass ? 0 : 1;
@@ -119,6 +125,22 @@ internal static class SelfTest
         {
             stopwatch.Stop();
             return (0, stopwatch.Elapsed.TotalSeconds, ex.GetType().Name + ": " + ex.Message);
+        }
+    }
+
+    private static async Task<(int Code, string? Body, string? Error)> ProbeTextAsync(Uri uri, int port)
+    {
+        using var handler = new HttpClientHandler { Proxy = new WebProxy($"http://127.0.0.1:{port}"), UseProxy = true };
+        using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(20) };
+        try
+        {
+            using var response = await client.GetAsync(uri);
+            var body = await response.Content.ReadAsStringAsync();
+            return ((int)response.StatusCode, body.Trim(), null);
+        }
+        catch (Exception ex)
+        {
+            return (0, null, ex.GetType().Name + ": " + ex.Message);
         }
     }
 

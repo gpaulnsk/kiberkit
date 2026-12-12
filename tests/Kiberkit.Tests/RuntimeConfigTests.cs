@@ -52,6 +52,18 @@ public sealed class RuntimeConfigTests : IDisposable
     }
 
     [Fact]
+    public void Build_injects_provider_direct_rule_after_rules_key()
+    {
+        var result = RuntimeConfig.Build(Profile, 7890, 1053, 9090, "s", "K");
+
+        var rulesIndex = result.Yaml.IndexOf("rules:", StringComparison.Ordinal);
+        var safetyIndex = result.Yaml.IndexOf("kiberkit.duckdns.org,DIRECT", StringComparison.Ordinal);
+
+        Assert.True(rulesIndex >= 0);
+        Assert.True(safetyIndex > rulesIndex, "safety rule must follow the rules: key");
+    }
+
+    [Fact]
     public void Build_removes_tun_block_but_keeps_next_section()
     {
         var result = RuntimeConfig.Build(Profile, 7890, 1053, 9090, "s", "K");
