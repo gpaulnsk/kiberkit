@@ -64,6 +64,7 @@ public sealed class WireGuardUapiTests
         Assert.Contains("persistent_keepalive_interval=25", uapi);
         Assert.Contains("jc=6", uapi);
         Assert.Contains("replace_peers=true", uapi);
+        Assert.DoesNotContain("s4=", uapi);
         Assert.Equal(64, WireGuardUapi.ToHex(privateKey).Length);
     }
 

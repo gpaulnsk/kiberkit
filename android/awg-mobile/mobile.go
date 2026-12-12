@@ -4,9 +4,9 @@ package mobile
 import (
 	"errors"
 
-	"github.com/amnezia-vpn/amneziawg-go/v3/conn"
-	"github.com/amnezia-vpn/amneziawg-go/v3/device"
-	"github.com/amnezia-vpn/amneziawg-go/v3/tun"
+	"github.com/amnezia-vpn/amneziawg-go/conn"
+	"github.com/amnezia-vpn/amneziawg-go/device"
+	"github.com/amnezia-vpn/amneziawg-go/tun"
 )
 
 // Tunnel owns one userspace AmneziaWG device bound to a VpnService TUN fd.
@@ -29,7 +29,7 @@ func NewTunnel(fd int, uapiConfig string) (*Tunnel, error) {
 		return nil, err
 	}
 
-	logger := device.NewLogger(device.LogLevelError, "awg: ")
+	logger := device.NewLogger(device.LogLevelVerbose, "awg: ")
 	dev := device.NewDevice(tunDevice, conn.NewDefaultBind(), logger)
 	if err := dev.IpcSet(uapiConfig); err != nil {
 		dev.Close()
@@ -52,5 +52,5 @@ func (t *Tunnel) Close() {
 
 // Version reports the embedded AmneziaWG build.
 func Version() string {
-	return "awg-mobile/1"
+	return "awg-mobile/4"
 }

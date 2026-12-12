@@ -47,4 +47,8 @@
 		<ProjectReference Include="..\Kiberkit.Core.Android\Kiberkit.Core.Android.csproj" />
 	</ItemGroup>
 
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+		<AndroidLibrary Include="..\..\android\libs\awg.aar" />
+	</ItemGroup>
+
 </Project>

@@ -95,6 +95,11 @@ public static partial class WireGuardUapi
         return new WireGuardPeerConfig(server.Trim(), port, publicKey.Trim(), Unquote(address), mtu, amnezia);
     }
 
+    private static readonly HashSet<string> SupportedOptions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "jc", "jmin", "jmax", "s1", "s2",
+    };
+
     public static string Build(WireGuardPeerConfig peer, string privateKeyBase64, int keepaliveSeconds = 25)
     {
         ArgumentNullException.ThrowIfNull(peer);
@@ -102,7 +107,10 @@ public static partial class WireGuardUapi
         if (!Crypto.WireGuardKeys.IsValid(peer.PublicKey)) throw new ArgumentException("invalid peer public key", nameof(peer.PublicKey));
 
         var builder = new StringBuilder();
-        foreach (var option in peer.AmneziaOptions) builder.AppendLine($"{option.Key}={option.Value}");
+        foreach (var option in peer.AmneziaOptions)
+        {
+            if (SupportedOptions.Contains(option.Key)) builder.AppendLine($"{option.Key}={option.Value}");
+        }
         builder.AppendLine($"private_key={ToHex(privateKeyBase64)}");
         builder.AppendLine("replace_peers=true");
         builder.AppendLine($"public_key={ToHex(peer.PublicKey)}");
