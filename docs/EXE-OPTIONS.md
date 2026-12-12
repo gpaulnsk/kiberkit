@@ -224,13 +224,125 @@ dotnet publish src/Kiberkit.Mini -c Release -r win-x64 `
 **Вывод:** хороший промежуточный шаг, если нужен EXE быстро, но не
 конечная цель.
 
-## 6. Вариант D — WPF вместо WinForms
+## 6. Вариант D — WPF
 
-- Плюсы: гибкая стилизация, анимации, современный UI, MVVM.
-- Минусы: больше XAML, трей через `Hardcodet.NotifyIcon.Wpf`, больше
-  работы; для утилиты с треем WinForms проще.
-- Когда выбрать: если нужен действительно кастомный интерфейс и
-  планируется развивать UI.
+### Что установить
+
+- **Visual Studio 2026 Community**;
+- workload **«.NET desktop development»**;
+- **.NET 10 SDK** и Windows 10/11 SDK;
+- NuGet:
+  - `CommunityToolkit.Mvvm` — MVVM;
+  - `Hardcodet.NotifyIcon.Wpf` — трей (в WPF нет встроенного `NotifyIcon`);
+  - `Wpf.Ui` или `MahApps.Metro` — опционально, если нужен готовый набор стилей;
+  - `YamlDotNet` — профили;
+  - `SSH.NET` — SSH в админке;
+  - `xUnit`/`FluentAssertions` — тесты.
+
+### Как реализовать
+
+- Проект: `net10.0-windows`, `<UseWPF>true</UseWPF>`.
+- `App.xaml` + `MainWindow.xaml`; стили и токены из `DESIGN.md`.
+- `Kiberkit.Core` общий с WinForms-вариантом: настройки, профили, процесс
+  mihomo, прокси, обновление, enrollment, диагностика.
+- Трей: `TaskbarIcon` из `Hardcodet.NotifyIcon.Wpf`, меню и окно по
+  двойному клику.
+- Один экземпляр: `Mutex`; автозапуск: HKCU `Run`; служба не нужна.
+- Админка: `DataGrid` встроен, привязки MVVM, SSH.NET.
+- Публикация: self-contained single-file, как у WinForms:
+  `dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true`.
+  `PublishTrimmed` не использовать; `PublishReadyToRun` — по желанию.
+
+### Плюсы
+
+- настоящий EXE, portable, без MSIX;
+- гибкая стилизация, анимации, MVVM, нормальные таблицы;
+- трей и автозапуск проще, чем в WinUI 3;
+- можно сделать красивый интерфейс ближе к OpenCode-теме.
+
+### Минусы
+
+- больше XAML и кода, чем в WinForms;
+- трей — сторонний пакет, а не first-party;
+- UI-дизайнер и hot reload есть, но XAML требует времени;
+- для 3–5 клиентов может быть избыточно.
+
+**Вывод:** хороший компромисс, если хочется richer UI, но нужен
+portable EXE и трей без MSIX.
+
+## 6a. Вариант D2 — WinUI 3 (Windows App SDK)
+
+### Что установить
+
+- **Visual Studio 2026 Community**;
+- workload **«Windows application development»** или компонент
+  **Windows App SDK** (в зависимости от раскладки VS 2026);
+- **.NET 10 SDK**, Windows 10/11 SDK;
+- **Windows App SDK Runtime** (для framework-dependent; self-contained
+  можно включить в пакет);
+- NuGet:
+  - `Microsoft.WindowsAppSDK`;
+  - `CommunityToolkit.WinUI.Controls.DataGrid` (или актуальный пакет
+    CommunityToolkit DataGrid для WinUI 3) — в WinUI 3 нет
+    first-party `DataGridView`;
+  - `H.NotifyIcon.WinUI` — трей, либо Win32 `Shell_NotifyIcon`;
+  - `CommunityToolkit.Mvvm`;
+  - `YamlDotNet`, `SSH.NET`, `xUnit`.
+
+### Как реализовать
+
+- WinUI 3 desktop-приложение: XAML, `NavigationView`, Mica/acrylic,
+  Fluent-контролы.
+- Админка: CommunityToolkit DataGrid; проверить сортировку, выделение,
+  auto-size — по возможностям пакета.
+- Трей: first-party решения нет; `H.NotifyIcon.WinUI` или P/Invoke
+  `Shell_NotifyIcon`.
+- Один экземпляр: `Mutex`/AppInstance.
+- Автозапуск:
+  - packaged/MSIX — `StartupTask` (пользователь может отключить в
+    Task Manager);
+  - unpackaged — HKCU `Run`.
+- Деплой:
+  - **MSIX** — обычный путь; пакет нужно подписывать (Store, SignPath
+    или self-signed сертификат, которому пользователь должен доверять);
+  - **unpackaged self-contained** — `WindowsPackageType=None`,
+    `WindowsAppSDKSelfContained=true`; папка/редкий single-file,
+    часть WinRT-функций может требовать package identity.
+- Single-file для WinUI 3 — не основной сценарий; чаще MSIX или папка.
+
+### Плюсы
+
+- современный Fluent/Mica-интерфейс, нативный вид Windows 11;
+- хорошие анимации и доступность;
+- MSIX даёт управляемое обновление и identity;
+- подходит, если проект будет в Microsoft Store.
+
+### Минусы
+
+- MSIX требует подписи; для бесплатной GitHub-раздачи это лишний барьер
+  (self-signed сертификат, trust store, установка);
+- нет first-party трея и DataGrid — сторонние пакеты;
+- Windows App SDK runtime/упаковка сложнее;
+- single-file/portable-сценарий хуже, чем у WPF/WinForms;
+- больше времени на UI и упаковку.
+
+**Вывод:** выбирать, только если проект будет Windows 11-only и/или
+распространяться через Store/MSIX. Для текущего portable VPN-трея и
+бесплатного GitHub это не лучший первый вариант.
+
+### Сравнение WPF и WinUI 3
+
+| Критерий | WPF | WinUI 3 |
+|---|---|---|
+| Установка | .NET desktop workload | + Windows App SDK |
+| Формат поставки | portable EXE | MSIX или unpackaged |
+| Трей | `Hardcodet.NotifyIcon.Wpf` | `H.NotifyIcon.WinUI`/Win32 |
+| Таблицы | встроенный `DataGrid` | CommunityToolkit DataGrid |
+| Стиль | свой XAML, MVVM | Fluent/Mica |
+| Подпись | EXE, как WinForms | MSIX-пакет обязателен |
+| GitHub-раздача | простая | сложнее из-за MSIX |
+| Трудозатраты | средние | высокие |
+| Когда выбирать | красивый portable EXE | Windows 11/Store/MSIX |
 
 ## 7. Вариант E — Go GUI
 
@@ -242,16 +354,15 @@ dotnet publish src/Kiberkit.Mini -c Release -r win-x64 `
 - Минусы: админка с таблицами и формами на Go GUI — дорого; UI-полировка
   и доступность хуже; для 3–5 клиентов не оправдано.
 
-## 8. Вариант F — Rust/Tauri, Electron, WinUI 3, MAUI
+## 8. Вариант F — Rust/Tauri, Electron, MAUI
 
 - **Tauri**: маленький exe + WebView2, но нужен Rust + Node/frontend;
   для одного Windows-приложения избыточно.
 - **Electron**: большой размер и память; не для VPN-трея.
-- **WinUI 3**: современный, но MSIX/Windows App SDK и трей через Win32;
-  сложнее WinForms.
 - **MAUI**: мобильно-ориентированный, не для настольного трея.
 - **Avalonia**: кросс-платформенный C#, но проект Windows-only; лишний
   слой.
+- **WinUI 3** рассмотрен отдельно в разделе 6a.
 
 ## 9. Что установить — итог
 
@@ -311,12 +422,16 @@ dotnet publish src/Kiberkit.Mini -c Release -r win-x64 `
 
 1. **Целевой вариант — C# WinForms .NET 10**, поэтапно, начиная с
    админки.
-2. **Быстрый промежуточный вариант — C#-лаунчер/трей** поверх текущей
+2. **WPF** — если нужен более кастомный UI, но всё ещё portable EXE и
+   трей; это разумный второй вариант.
+3. **WinUI 3** — только если проект будет Windows 11-only или
+   распространяться через Store/MSIX.
+4. **Быстрый промежуточный вариант — C#-лаунчер/трей** поверх текущей
    PowerShell-логики.
-3. **Go GUI** — только если принципиально не хочется .NET и готовы
+5. **Go GUI** — только если принципиально не хочется .NET и готовы
    мириться с более слабым UI админки.
-4. **PS2EXE, Electron, MAUI, Tauri** — не рекомендую для этого проекта.
-5. Сервер оставить на Python; C# только для Windows-клиента и админки.
+6. **PS2EXE, Electron, MAUI, Tauri** — не рекомендую для этого проекта.
+7. Сервер оставить на Python; C# только для Windows-клиента и админки.
 
 ## 12. Что проверить перед стартом
 
@@ -336,5 +451,9 @@ dotnet publish src/Kiberkit.Mini -c Release -r win-x64 `
 - **C# WinForms .NET 10** — лучший баланс для Мини и Админа; требует
   VS 2026 + .NET desktop workload, но даёт настоящий EXE, трей,
   DataGridView, автозапуск и нормальную подпись.
+- **WPF** — богаче UI, но больше XAML; остаётся portable EXE, трей через
+  пакет.
+- **WinUI 3** — современный Fluent, но MSIX/подпись/трей/DataGrid сложнее;
+  только для Windows 11/Store.
 - **Go/Rust GUI** — альтернативы, но UI и админка дороже.
 - Серверная часть остаётся Python; её переписывание в C# не требуется.
