@@ -117,3 +117,4 @@ out/
 *.user
 *.suo
 *.keystore
+*.aar

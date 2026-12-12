@@ -64,6 +64,10 @@
   Self-update: helper из `%TEMP%`, ждёт PID, применяет и перезапускает.
   UI: «Проверить» / «Обновить» в настройках. Манифест
   `https://kiberkit.duckdns.org/mini/wpf/latest.json` ещё не опубликован.
+- Фаза 4 Android (13.12.2026): собран AmneziaWG AAR
+  (`android/awg-mobile`: amneziawg-go v3 + gomobile, arm64 + x86_64,
+  5.7 МБ) — ядро для VpnService. Сборка — `build-aar.ps1` на VM
+  (NDK через junction `C:\AndroidSdk` без пробелов).
 - Android-конвейер (13.12.2026): Release APK (29.7 МБ) собран на server2025
   (`tools/vm-publish-apk.ps1`), установлен на `kk-atd` (VM 101), MainActivity
   запустилась за 1 с, процесс жив, `FATAL`/`AndroidRuntime` в logcat нет.
