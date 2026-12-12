@@ -43,6 +43,13 @@
   Опасные действия — за гейтом «Разрешить изменения» + подтверждение.
   Проверено снимком окна на VM; боевая проверка на VPS — после настройки
   SSH-ключа и `%APPDATA%\Kiberkit\Admin\settings.json`.
+- Фаза 3 WPF-Мини (13.12.2026): Core — `RuntimeConfig` (порты, секрет,
+  вырезание TUN и листенеров, подстановка ключа), `SecretStore`;
+  Core.Windows — `WinInetProxy` (бэкап/восстановление системного прокси),
+  `Autostart`, `MihomoProcess` (pid, ротация логов, ожидание API и портов),
+  ACL ключа через icacls. WPF-Мини: профиль, connect/disconnect, состояние,
+  автозапуск, логи, диагностика, настройки; тема DESIGN, снимок окна
+  проверен. Боевой connect с `mihomo.exe` и реальным профилем — следующий шаг.
 - Android-конвейер (13.12.2026): Release APK (29.7 МБ) собран на server2025
   (`tools/vm-publish-apk.ps1`), установлен на `kk-atd` (VM 101), MainActivity
   запустилась за 1 с, процесс жив, `FATAL`/`AndroidRuntime` в logcat нет.
