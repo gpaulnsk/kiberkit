@@ -208,7 +208,7 @@ Kotlin/Compose.
 | VM server2025 | WPF build, VPN, proxy, autostart, admin |
 | AVD kk-api36 | MAUI APK, VpnService, UI, logcat |
 | Физический Android | always-on, per-app, battery, reboot |
-| Linux VM (опц.) | Android Emulator с KVM |
+| Linux VM kk-android (.110) | основной эмулятор: ATD API 35, boot 30 с, APK, VpnService, logcat |
 | Сервер | regression старых клиентов, тестовые peer |
 
 ## 9. Стоп-условия

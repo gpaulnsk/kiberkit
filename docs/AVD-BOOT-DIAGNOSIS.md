@@ -71,9 +71,16 @@
   (гостевая нагрузка ~8 при 4 vCPU, хост отдаёт ~0.8 ядра qemu).
   Ни API 36 (google_apis), ни ATD API 35 не укладываются в приемлемое время.
 
-Вердикт: эмулятор внутри `server2025` непригоден для итеративной разработки.
-Рабочие варианты: физический Android-телефон (основной, нужен и для пилота)
-или отдельная Linux VM с KVM на Proxmox (инфраструктурный запрос).
-Оба AVD остановлены, lock-файлы удалены; образы остаются установленными.
+Решение (12.12.2026): поднята отдельная Linux VM на Proxmox.
+
+- VM 101 `kk-android`: Ubuntu 24.04, 4 vCPU, 8 ГБ, `192.168.1.110`, `/dev/kvm` доступен.
+- `emulator -accel-check`: **KVM (version 12) installed and usable**.
+- AVD `kk-atd`: `aosp_atd` API 35, 4 cores, 3 ГБ, запуск `-no-window -no-audio`.
+- **Холодная загрузка: 30 секунд.** Загрузка из snapshot: **4 секунды**.
+  adb видит `emulator-5554`, 168 пакетов, model `Android ATD built for x86_64`.
+- Linux VM — основной Android-эмулятор. AVD в Windows VM остановлены,
+  образы оставлены. Сборка APK остаётся на `server2025`, APK копируется
+  в Linux VM (`scp`) и ставится через `adb install`.
+
 
 
