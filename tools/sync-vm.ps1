@@ -21,7 +21,7 @@ param(
     [string]$CredentialFile = 'C:\OpenCode\ProxMox\secrets\winrm-cred.xml',
     [string]$RemoteRoot = 'C:\Kiberkit',
     [string[]]$Paths = @('src', 'tests', 'docs'),
-    [string[]]$RootFiles = @('Kiberkit.sln', 'Kiberkit.slnx', 'Directory.Build.props', '.gitignore', 'tools/vm-build.ps1', 'tools/vm-wait-boot.ps1'),
+    [string[]]$RootFiles = @('Kiberkit.sln', 'Kiberkit.slnx', 'Directory.Build.props', '.gitignore', 'tools/vm-build.ps1', 'tools/vm-wait-boot.ps1', 'tools/vm-install-atd.ps1'),
     [switch]$Clean
 )
 
