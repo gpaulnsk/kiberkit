@@ -344,6 +344,52 @@ portable EXE и трей без MSIX.
 | Трудозатраты | средние | высокие |
 | Когда выбирать | красивый portable EXE | Windows 11/Store/MSIX |
 
+## 6b. Сторонние пакеты, Windows 10/11 и GitHub
+
+«Сторонний пакет» — это NuGet-библиотека, которую вы подключаете через
+`PackageReference`. На build она скачивается с nuget.org, компилируется
+в приложение или кладётся рядом DLL; отдельно устанавливать её
+пользователю не нужно.
+
+- WPF: `CommunityToolkit.Mvvm`, `Hardcodet.NotifyIcon.Wpf` (или
+  `H.NotifyIcon.Wpf`), `Wpf.Ui` (опционально), `YamlDotNet`, `SSH.NET`.
+- WinUI 3: `Microsoft.WindowsAppSDK`, CommunityToolkit DataGrid,
+  `H.NotifyIcon.WinUI`, `CommunityToolkit.Mvvm`, `YamlDotNet`, `SSH.NET`.
+- Пакеты — обычные managed-библиотеки; на Windows 10/11 они работают
+  в процессе приложения, если совместимы с целевым .NET 10. Отдельного
+  «пакета в системе» нет.
+- WinUI 3 дополнительно требует Windows App SDK Runtime (или
+  self-contained); Mica/Fluent на Windows 10 может деградировать до
+  fallback, но приложение работает. Минимальную версию Windows 10
+  проверить по выбранной версии Windows App SDK.
+- WPF работает на Windows 10/11 через .NET 10 Windows Desktop; трей —
+  Win32 `Shell_NotifyIcon` под капотом пакета.
+
+GitHub:
+
+- NuGet-пакеты сами по себе **не мешают** публикации; это стандарт для
+  .NET-проектов.
+- Добавить `packages.lock.json` и `NuGet.config` с package source mapping;
+  в CI `dotnet restore --locked-mode`.
+- Не коммитить `bin/`, `obj/`, `packages/`, скачанные DLL.
+- Проверять лицензии: обычно MIT/Apache-2.0; добавить `NOTICE`/
+  third-party notices. GPL-совместимость проверить, если проект GPL-3.0.
+- Dependabot + `dotnet list package --vulnerable --include-transitive`;
+  по желанию SBOM (CycloneDX).
+- SignPath: managed NuGet-пакеты — нормально; главный вопрос — opaque
+  бинарники вроде `mihomo.exe`, а не WPF-библиотеки.
+
+Минимальные зависимости:
+
+- WPF + `System.Windows.Forms.NotifyIcon` (включить
+  `<UseWindowsForms>true</UseWindowsForms>` вместе с WPF) — без
+  стороннего трея;
+- встроенный `DataGrid` — без DataGrid-пакета;
+- профиль можно собирать шаблоном/строкой, без `YamlDotNet`;
+- вместо `SSH.NET` — вызов `ssh.exe`.
+- Тогда сторонних managed-пакетов почти не остаётся; WinUI 3 так не
+  упростить — там трей и DataGrid всё равно требуют пакетов или Win32.
+
 ## 7. Вариант E — Go GUI
 
 - **Fyne**: один exe, без .NET; но вид не нативный, таблицы/трей слабее.
