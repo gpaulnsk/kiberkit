@@ -31,7 +31,11 @@
   Tests; **все 7 проектов собираются на VM** (net11.0 / net11.0-windows /
   net11.0-android). Синхронизация host↔VM — `tools/sync-vm.ps1`
   (zip через WinRM), сборка на VM — `tools/vm-build.ps1`.
-  Разработка Core ещё не начата.
+- Фаза 1 Core (12.12.2026): settings.json, API v2 enrollment
+  (request/status/state/report), профиль v2 и `__KK_LOCAL_KEY__`,
+  установка профиля с бэкапом и features.json, HTTP/DNS-диагностика,
+  `EnrollmentService`. **33 xUnit-теста, 0 падений** на VM.
+  Генерация WG-ключей отложена до Core.Windows/Core.Android.
 - Android-эмулятор (12.12.2026): в Windows VM непригоден (nested WHPX,
   загрузка 7–15+ минут). Поднята Linux VM 101 `kk-android` (192.168.1.110)
   с KVM: ATD API 35 грузится **30 с**, из snapshot — **4 с**. Основной
