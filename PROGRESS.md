@@ -32,6 +32,10 @@
   net11.0-android). Синхронизация host↔VM — `tools/sync-vm.ps1`
   (zip через WinRM), сборка на VM — `tools/vm-build.ps1`.
   Разработка Core ещё не начата.
+- AVD `kk-api36` (12.12.2026): эмулятор стартует, adb видит устройство,
+  но полная загрузка (`sys.boot_completed`) не завершается: zygote висит
+  на CPU, guest uptime растёт. Wipe-data не помог. Разбор — в Фазе 4
+  (`-show-kernel`, kernel log) или физический телефон.
 - План разработки и handoff: `docs/DEV-PLAN-WPF-MAUI.md`.
 - Подробности и следующие шаги: `docs/MINI-SPLIT-HANDOFF.md`,
   `docs/MINI-PILOT-CLIENT4.md`.
