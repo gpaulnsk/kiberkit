@@ -1,12 +1,169 @@
 ﻿<Window x:Class="Kiberkit.Admin.Wpf.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:Kiberkit.Admin.Wpf"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="KIBERKIT ADMIN // X"
+        Width="1040" Height="720" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource CanvasBrush}">
 
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="190" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Background="{StaticResource RailBrush}"
+                BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="14">
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Text="KIBERKIT" FontSize="18" FontWeight="Bold" />
+                    <TextBlock Text="ADMIN // X" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,14" />
+
+                    <RadioButton x:Name="NavOverview" Content="[+] ОБЗОР" Style="{StaticResource NavItem}"
+                                 Tag="overview" IsChecked="True" Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavRequests" Content="[+] ЗАЯВКИ" Style="{StaticResource NavItem}"
+                                 Tag="requests" Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavClients" Content="[+] КЛИЕНТЫ" Style="{StaticResource NavItem}"
+                                 Tag="clients" Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavServer" Content="[+] СЕРВЕР" Style="{StaticResource NavItem}"
+                                 Tag="server" Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavReports" Content="[+] ОТЧЁТЫ" Style="{StaticResource NavItem}"
+                                 Tag="reports" Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavCheck" Content="[+] ПРОВЕРКА" Style="{StaticResource NavItem}"
+                                 Tag="check" Checked="Nav_Checked" />
+                </StackPanel>
+
+                <TextBlock x:Name="RailStatus" DockPanel.Dock="Bottom"
+                           Style="{StaticResource Caption}" TextWrapping="Wrap" />
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="24,20,24,12">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="PageTitle" Style="{StaticResource PageTitle}" Text="ОБЗОР" />
+                    <TextBlock x:Name="PageSubtitle" Style="{StaticResource Caption}" Margin="12,7,0,0"
+                               Text="control plane // vps" />
+                </StackPanel>
+                <Button x:Name="RefreshButton" Content="ОБНОВИТЬ" Style="{StaticResource PrimaryButton}"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Click="Refresh_Click" />
+            </Grid>
+
+            <Grid Grid.Row="1" Margin="24,0,24,16">
+
+                <Grid x:Name="OverviewPanel">
+                    <UniformGrid Columns="2" Rows="2" Margin="-8">
+                        <Border Style="{StaticResource Card}" Margin="8">
+                            <StackPanel>
+                                <TextBlock Text="[+] СЕРВЕР" Style="{StaticResource CardTitle}" />
+                                <TextBlock x:Name="ServerValue" Style="{StaticResource Metric}" Text="..." Margin="0,10,0,4" />
+                                <TextBlock x:Name="ServerDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="8">
+                            <StackPanel>
+                                <TextBlock Text="[+] ЗАЯВКИ" Style="{StaticResource CardTitle}" />
+                                <TextBlock x:Name="PendingValue" Style="{StaticResource Metric}" Text="0" Margin="0,10,0,4" />
+                                <TextBlock x:Name="PendingDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="8">
+                            <StackPanel>
+                                <TextBlock Text="[+] КЛИЕНТЫ" Style="{StaticResource CardTitle}" />
+                                <TextBlock x:Name="ClientsValue" Style="{StaticResource Metric}" Text="0" Margin="0,10,0,4" />
+                                <TextBlock x:Name="ClientsDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="8">
+                            <StackPanel>
+                                <TextBlock Text="[+] ОТЧЁТЫ" Style="{StaticResource CardTitle}" />
+                                <TextBlock x:Name="ReportsValue" Style="{StaticResource Metric}" Text="0" Margin="0,10,0,4" />
+                                <TextBlock x:Name="ReportsDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+                </Grid>
+
+                <DockPanel x:Name="RequestsPanel" Visibility="Collapsed">
+                    <TextBlock x:Name="RequestsStatus" DockPanel.Dock="Top" Style="{StaticResource Caption}"
+                               Text="control API" Margin="0,0,0,10" />
+                    <DataGrid x:Name="RequestsGrid">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="150" />
+                            <DataGridTextColumn Header="ИМЯ" Binding="{Binding Name}" Width="120" />
+                            <DataGridTextColumn Header="СТАТУС" Binding="{Binding Status}" Width="100" />
+                            <DataGridTextColumn Header="СЛОТ" Binding="{Binding Slot}" Width="70" />
+                            <DataGridTextColumn Header="IP" Binding="{Binding Ip}" Width="120" />
+                            <DataGridTextColumn Header="СОЗДАНА" Binding="{Binding Created}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+
+                <DockPanel x:Name="ClientsPanel" Visibility="Collapsed">
+                    <TextBlock x:Name="ClientsStatus" DockPanel.Dock="Top" Style="{StaticResource Caption}"
+                               Text="control API" Margin="0,0,0,10" />
+                    <DataGrid x:Name="ClientsGrid">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="СЛОТ" Binding="{Binding Slot}" Width="70" />
+                            <DataGridTextColumn Header="ИМЯ" Binding="{Binding Name}" Width="130" />
+                            <DataGridTextColumn Header="СТАТУС" Binding="{Binding Status}" Width="100" />
+                            <DataGridTextColumn Header="IP" Binding="{Binding Ip}" Width="120" />
+                            <DataGridTextColumn Header="ПОСЛЕДНИЙ СЕАНС" Binding="{Binding LastSeen}" Width="180" />
+                            <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+
+                <Border x:Name="ServerPanel" Style="{StaticResource Card}" Visibility="Collapsed"
+                        VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="[+] VPS // AMNEZIAWG" Style="{StaticResource CardTitle}" />
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="160" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="30" />
+                                <RowDefinition Height="30" />
+                                <RowDefinition Height="30" />
+                                <RowDefinition Height="30" />
+                                <RowDefinition Height="30" />
+                                <RowDefinition Height="30" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="HOST" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" x:Name="SrvHost" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="1" Text="HOSTNAME" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" x:Name="SrvHostname" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="2" Text="CONTAINER" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" x:Name="SrvContainer" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="3" Text="PEERS" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" x:Name="SrvPeers" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="4" Text="AWG" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" x:Name="SrvAwg" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="5" Text="GO" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="5" Grid.Column="1" x:Name="SrvGo" VerticalAlignment="Center" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock x:Name="ReportsPanel" Visibility="Collapsed" TextWrapping="Wrap"
+                           Text="Отчёты диагностики: перенос в работе (Фаза 2, следующий срез)." />
+                <TextBlock x:Name="CheckPanel" Visibility="Collapsed" TextWrapping="Wrap"
+                           Text="Проверка ресурсов: перенос в работе (Фаза 2, следующий срез)." />
+            </Grid>
+
+            <Border Grid.Row="2" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,1,0,0"
+                    Padding="24,8">
+                <TextBlock x:Name="StatusLine" Style="{StaticResource Caption}" Text="готово" />
+            </Border>
+        </Grid>
     </Grid>
 </Window>
