@@ -15,6 +15,8 @@
   Telegram, 19 rule-provider'ов на `kiberkit.duckdns.org/mini/rules/`).
 - Основной канал Mini пока 0.1.4; пилотный 0.2.0 — отдельно.
 - Миграция остальных клиентов отложена по решению владельца.
+- Публикация на GitHub: чек-лист `docs/GITHUB-PUBLISHING.md`
+  (P0 — секреты/лицензии/scope/README, затем CI и релиз).
 - Подробности и следующие шаги: `docs/MINI-SPLIT-HANDOFF.md`,
   `docs/MINI-PILOT-CLIENT4.md`.
 
