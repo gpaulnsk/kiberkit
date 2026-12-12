@@ -390,15 +390,107 @@ GitHub:
 - Тогда сторонних managed-пакетов почти не остаётся; WinUI 3 так не
   упростить — там трей и DataGrid всё равно требуют пакетов или Win32.
 
-## 7. Вариант E — Go GUI
+## 7. Вариант E — Go GUI: Fyne и Wails
 
-- **Fyne**: один exe, без .NET; но вид не нативный, таблицы/трей слабее.
-- **Wails**: web-UI + Go, WebView2; красивый UI, но нужен WebView2 и
-  frontend-стек.
-- **systray**: только трей, без полноценного окна.
-- Плюсы: Go уже в проекте, keygen и mihomo на Go; один бинарник.
-- Минусы: админка с таблицами и формами на Go GUI — дорого; UI-полировка
-  и доступность хуже; для 3–5 клиентов не оправдано.
+### 7.1. Fyne
+
+**Что установить:**
+
+- Go (уже есть; Fyne требует Go 1.22+, для Wails v3 — Go 1.26+);
+- **CGO** и компилятор C: на Windows — **MinGW-w64** (например, через MSYS2
+  или TDM-GCC);
+- Fyne CLI: `go install fyne.io/tools/cmd/fyne@latest`;
+- по желанию Inno Setup/NSIS для установщика.
+
+**Как реализовать:**
+
+- UI на Go: `fyne.io/fyne/v2`, `widget.Table` для таблиц, `widget.List`,
+  `dialog`, `theme`;
+- трей встроен: `desktop.App.SetSystemTrayMenu` (с Fyne 2.2+);
+- `fyne package -os windows` собирает exe без консоли и с иконкой;
+- системный прокси — через `golang.org/x/sys/windows/registry` и WinINet
+  syscall; автозапуск — HKCU `Run`;
+- HTTP/JSON — stdlib; YAML — `gopkg.in/yaml.v3`; SSH —
+  `golang.org/x/crypto/ssh`;
+- keygen можно встроить в приложение на Go, отдельный exe не нужен;
+  `mihomo.exe` остаётся внешним.
+
+**Windows 10/11:**
+
+- Fyne 2.6+ поддерживает Windows 10/11; Windows 7/8 больше не
+  поддерживаются;
+- используется OpenGL; на обычных ПК работает, в RDP/VM может
+  потребоваться software rendering;
+- CGO означает, что сборка Windows-бинарника требует MinGW.
+
+**Поставка:**
+
+- один exe ~20–40 МБ, без .NET runtime;
+- установщик — Inno Setup/NSIS;
+- подпись — обычный exe, SignPath подходит.
+
+**Плюсы:** один язык Go, маленький exe, встроенный трей, без .NET/VS,
+keygen рядом.  
+**Минусы:** UI неродной, таблицы/формы слабее WPF, доступность ниже,
+CGO/MinGW, меньше готовых админ-компонентов.
+
+### 7.2. Wails v3
+
+**Что установить:**
+
+- Go 1.26+ (у вас 1.27.5);
+- **Node.js LTS** + npm/pnpm (frontend);
+- **WebView2 Runtime** — обычно уже есть в Windows 10/11 (через Edge);
+- Wails CLI v3 (`go install github.com/wailsapp/wails/v3/cmd/wails3@latest`
+  или актуальная команда);
+- по желанию Inno Setup.
+
+**Как реализовать:**
+
+- Go-бэкенд + HTML/CSS/JS frontend (React/Vue/Svelte/vanilla);
+- таблицы — Tabulator/AG Grid или обычная HTML-таблица; админка
+  выглядит современно;
+- трей в Wails v3 встроен: `app.SystemTray.New()`;
+- системный прокси/автозапуск/процессы — на Go; frontend общается с Go
+  через bindings;
+- `wails3 build` собирает exe; WebView2 используется как runtime;
+- keygen можно встроить в Go; `mihomo.exe` остаётся внешним.
+
+**Windows 10/11:**
+
+- Wails v2/v3: минимум Windows 10 1909+, полноценно — 19041+;
+- нужен WebView2; на Windows 11 он есть, на Windows 10 — обычно есть,
+  иначе установщик должен его поставить;
+- UI — это WebView2, не нативные контролы; поведение зависит от версии
+  WebView2.
+
+**Поставка:**
+
+- exe ~10–30 МБ + WebView2 (системный) или больше при bundling;
+- один exe/папка, без MSIX;
+- подпись — обычный exe, SignPath подходит.
+
+**Плюсы:** современный UI, удобные web-таблицы для админки, Go-бэкенд,
+встроенный трей v3, без .NET.  
+**Минусы:** два стека (Go + JS), Node/npm, WebView2, больше зависимостей
+и attack surface, UI не нативный, сложнее CI и воспроизводимость.
+
+### 7.3. Сравнение WPF / Fyne / Wails
+
+| Критерий | WPF | Fyne | Wails v3 |
+|---|---|---|---|
+| Установка | VS 2026 + .NET 10 | Go + MinGW/CGO | Go + Node + WebView2 |
+| Язык UI | C#/XAML | Go | HTML/CSS/JS + Go |
+| Windows 10/11 | .NET 10 | Fyne 2.6+ | Win10 1909+/19041+ |
+| Трей | WinForms NotifyIcon/пакет | встроен | встроен (v3) |
+| Админ-таблицы | встроенный DataGrid | widget.Table, слабее | web-таблица, сильно |
+| Вид | нативный/кастомный | кастомный, неродной | web, современный |
+| Размер | 70–150 МБ self-contained | 20–40 МБ | 10–30 МБ + WebView2 |
+| Runtime | .NET (self-contained опционально) | нет | WebView2 |
+| GitHub | NuGet, стандарт | Go modules | Go modules + npm |
+| SignPath | exe | exe | exe |
+| Трудозатраты | средние | средние/высокие | средние |
+| Основной риск | переписывание C# | слабый UI админки | WebView2/JS-стек |
 
 ## 8. Вариант F — Rust/Tauri, Electron, MAUI
 
@@ -472,12 +564,14 @@ GitHub:
    трей; это разумный второй вариант.
 3. **WinUI 3** — только если проект будет Windows 11-only или
    распространяться через Store/MSIX.
-4. **Быстрый промежуточный вариант — C#-лаунчер/трей** поверх текущей
+4. **Wails v3** — если хочется современный web-UI и админку без .NET,
+   но готовы к Go + Node + WebView2.
+5. **Fyne** — если нужен один Go-бинарник и встроенный трей, а простого
+   UI админки достаточно.
+6. **Быстрый промежуточный вариант — C#-лаунчер/трей** поверх текущей
    PowerShell-логики.
-5. **Go GUI** — только если принципиально не хочется .NET и готовы
-   мириться с более слабым UI админки.
-6. **PS2EXE, Electron, MAUI, Tauri** — не рекомендую для этого проекта.
-7. Сервер оставить на Python; C# только для Windows-клиента и админки.
+7. **PS2EXE, Electron, MAUI, Tauri** — не рекомендую для этого проекта.
+8. Сервер оставить на Python; C# только для Windows-клиента и админки.
 
 ## 12. Что проверить перед стартом
 
@@ -501,5 +595,8 @@ GitHub:
   пакет.
 - **WinUI 3** — современный Fluent, но MSIX/подпись/трей/DataGrid сложнее;
   только для Windows 11/Store.
+- **Fyne** — лёгкий Go-EXE с треем, но админ-таблицы и нативный вид слабее.
+- **Wails v3** — современный web-UI и хорошие таблицы, но Go + Node +
+  WebView2 и больше зависимостей.
 - **Go/Rust GUI** — альтернативы, но UI и админка дороже.
 - Серверная часть остаётся Python; её переписывание в C# не требуется.
