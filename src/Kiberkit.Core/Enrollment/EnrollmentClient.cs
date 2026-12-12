@@ -61,6 +61,35 @@ public sealed class EnrollmentClient
             ?? throw new EnrollmentException("empty enrollment status", response.StatusCode);
     }
 
+    /// <summary>Reports client state with the device token (POST /api/v2/state).</summary>
+    public Task SendStateAsync(string deviceToken, ClientState state, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return PostAuthorizedAsync("api/v2/state", deviceToken, state, "state report failed", ct);
+    }
+
+    /// <summary>Sends a diagnostics payload with the device token (POST /api/v2/report).</summary>
+    public Task SendReportAsync(string deviceToken, DiagnosticReport report, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        return PostAuthorizedAsync("api/v2/report", deviceToken, report, "diagnostic report failed", ct);
+    }
+
+    private async Task PostAuthorizedAsync<T>(string path, string deviceToken, T payload, string errorMessage, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(deviceToken)) throw new ArgumentException("device token is required", nameof(deviceToken));
+
+        using var message = new HttpRequestMessage(HttpMethod.Post, new Uri(_baseUri, path))
+        {
+            Content = JsonBody(payload),
+        };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", deviceToken);
+
+        using var response = await _http.SendAsync(message, ct).ConfigureAwait(false);
+        var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode) throw Error(response, body, errorMessage);
+    }
+
     private static StringContent JsonBody<T>(T value) =>
         new(JsonSerializer.Serialize(value, KkJson.Options), Encoding.UTF8, "application/json");
 

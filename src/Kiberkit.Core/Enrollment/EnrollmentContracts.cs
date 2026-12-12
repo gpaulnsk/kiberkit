@@ -49,6 +49,34 @@ public sealed class EnrollmentState
     public string? Created { get; set; }
 }
 
+/// <summary>Body of POST /api/v2/state (device token auth).</summary>
+public sealed class ClientState
+{
+    [JsonPropertyName("machine_id")] public string MachineId { get; set; } = string.Empty;
+    [JsonPropertyName("client_version")] public string? ClientVersion { get; set; }
+    [JsonPropertyName("profile_id")] public string? ProfileId { get; set; }
+}
+
+/// <summary>One HTTP probe result inside a diagnostic report.</summary>
+public sealed class ProbeResult
+{
+    [JsonPropertyName("http")] public int Http { get; set; }
+    [JsonPropertyName("time")] public double Time { get; set; }
+}
+
+/// <summary>Body of POST /api/v2/report (device token auth).</summary>
+public sealed class DiagnosticReport
+{
+    [JsonPropertyName("request_id")] public string? RequestId { get; set; }
+    [JsonPropertyName("url")] public string? Url { get; set; }
+    [JsonPropertyName("proxy")] public ProbeResult? Proxy { get; set; }
+    [JsonPropertyName("direct")] public ProbeResult? Direct { get; set; }
+    [JsonPropertyName("dns_ms")] public int? DnsMs { get; set; }
+    [JsonPropertyName("route")] public string? Route { get; set; }
+    [JsonPropertyName("exit_ip")] public string? ExitIp { get; set; }
+    [JsonPropertyName("client_version")] public string? ClientVersion { get; set; }
+}
+
 public sealed class EnrollmentException : Exception
 {
     public HttpStatusCode? StatusCode { get; }

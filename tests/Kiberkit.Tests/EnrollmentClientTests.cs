@@ -87,6 +87,62 @@ public sealed class EnrollmentClientTests
         await Assert.ThrowsAsync<ArgumentException>(() => client.GetStatusAsync(new EnrollmentState { RequestId = "req_abc" }));
     }
 
+    [Fact]
+    public async Task SendStateAsync_posts_machine_state_with_bearer()
+    {
+        var handler = new StubHandler(_ => Json(HttpStatusCode.OK, """{"ok":true}"""));
+        using var http = new HttpClient(handler);
+        var client = new EnrollmentClient(http, new Uri("https://example.test"));
+
+        await client.SendStateAsync("dtok", new ClientState
+        {
+            MachineId = "machine-1",
+            ClientVersion = "0.2.0",
+            ProfileId = "profile-req_abc",
+        });
+
+        var request = Assert.IsType<HttpRequestMessage>(handler.Request);
+        Assert.Equal("/api/v2/state", request.RequestUri!.AbsolutePath);
+        Assert.Equal("dtok", request.Headers.Authorization!.Parameter);
+        Assert.Contains("\"machine_id\":\"machine-1\"", handler.Body);
+        Assert.Contains("\"profile_id\":\"profile-req_abc\"", handler.Body);
+    }
+
+    [Fact]
+    public async Task SendReportAsync_posts_probe_results()
+    {
+        var handler = new StubHandler(_ => Json(HttpStatusCode.OK, """{"ok":true}"""));
+        using var http = new HttpClient(handler);
+        var client = new EnrollmentClient(http, new Uri("https://example.test"));
+
+        await client.SendReportAsync("dtok", new DiagnosticReport
+        {
+            Url = "https://example.com/",
+            Proxy = new ProbeResult { Http = 200, Time = 0.42 },
+            Direct = new ProbeResult { Http = 200, Time = 0.31 },
+            DnsMs = 120,
+            Route = "VPS",
+            ExitIp = "192.0.2.10",
+            ClientVersion = "0.2.0",
+        });
+
+        var request = Assert.IsType<HttpRequestMessage>(handler.Request);
+        Assert.Equal("/api/v2/report", request.RequestUri!.AbsolutePath);
+        Assert.Contains("\"http\":200", handler.Body);
+        Assert.Contains("\"time\":0.42", handler.Body);
+        Assert.Contains("\"dns_ms\":120", handler.Body);
+    }
+
+    [Fact]
+    public async Task SendStateAsync_rejects_empty_token()
+    {
+        using var http = new HttpClient(new StubHandler(_ => Json(HttpStatusCode.OK, "{}")));
+        var client = new EnrollmentClient(http, new Uri("https://example.test"));
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            client.SendStateAsync(" ", new ClientState { MachineId = "m" }));
+    }
+
     private static HttpResponseMessage Json(HttpStatusCode code, string body) =>
         new(code) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
