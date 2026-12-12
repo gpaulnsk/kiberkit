@@ -88,5 +88,11 @@
 поэтому ATD — только функциональные проверки (install, pid, logcat,
 VpnService); для визуального UI нужен google_apis AVD или телефон.
 
+Визуальная проверка (13.12.2026): на VM 101 создан AVD `kk-ui`
+(`system-images;android-35;google_apis;x86_64`, 4 cores / 3 ГБ,
+`-gpu swiftshader_indirect`). MAUI APK установлен и отрисовался:
+«Hello, World!» / «Click me», скриншот снят через `adb exec-out screencap`.
+Роли: `kk-atd` — быстрые функциональные прогоны, `kk-ui` — визуальные.
+
 
 
