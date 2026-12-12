@@ -23,6 +23,7 @@ Run 'wpf' 'dotnet build src\Kiberkit.Windows.Wpf\Kiberkit.Windows.Wpf.csproj --n
 Run 'admin' 'dotnet build src\Kiberkit.Admin.Wpf\Kiberkit.Admin.Wpf.csproj --nologo -v q'
 Run 'maui' 'dotnet build src\Kiberkit.Android.Maui\Kiberkit.Android.Maui.csproj --nologo -v q'
 Run 'tests' 'dotnet build tests\Kiberkit.Tests\Kiberkit.Tests.csproj --nologo -v q'
+Run 'unittest' 'dotnet test tests\Kiberkit.Tests\Kiberkit.Tests.csproj --nologo -v q --no-build'
 
 $summary | Set-Content -Path (Join-Path $out 'build-summary.txt') -Encoding UTF8
 'DONE' | Add-Content -Path (Join-Path $out 'build-summary.txt') -Encoding UTF8
