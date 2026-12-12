@@ -27,6 +27,7 @@
 - VM server2025 (12.12.2026): VS 2026, .NET 11, MAUI, Android SDK 36,
   JDK 21, Go/gomobile установлены; WPF и MAUI Android собираются.
   Разработка ещё не начата.
+- План разработки и handoff: `docs/DEV-PLAN-WPF-MAUI.md`.
 - Подробности и следующие шаги: `docs/MINI-SPLIT-HANDOFF.md`,
   `docs/MINI-PILOT-CLIENT4.md`.
 
