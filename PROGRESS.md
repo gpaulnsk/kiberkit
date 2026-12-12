@@ -58,6 +58,12 @@
   WireGuard-ключи генерируются в C# (BouncyCastle X25519, тест-вектор
   RFC 7748); в Мини есть вкладка «Регистрация»: заявка, опрос статуса,
   установка профиля с бэкапом.
+- Апдейтер Мини (13.12.2026): `UpdateService` (манифест, сравнение версий,
+  скачивание с SHA256, только https/loopback), `UpdateApplier` (бэкап,
+  замена, откат, защита configs/data/logs/backups/settings/core).
+  Self-update: helper из `%TEMP%`, ждёт PID, применяет и перезапускает.
+  UI: «Проверить» / «Обновить» в настройках. Манифест
+  `https://kiberkit.duckdns.org/mini/wpf/latest.json` ещё не опубликован.
 - Android-конвейер (13.12.2026): Release APK (29.7 МБ) собран на server2025
   (`tools/vm-publish-apk.ps1`), установлен на `kk-atd` (VM 101), MainActivity
   запустилась за 1 с, процесс жив, `FATAL`/`AndroidRuntime` в logcat нет.
