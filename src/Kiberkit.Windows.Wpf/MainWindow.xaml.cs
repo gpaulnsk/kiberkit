@@ -8,6 +8,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Drawing = System.Drawing;
+using WinForms = System.Windows.Forms;
 using Kiberkit.Core.Diagnostics;
 using Kiberkit.Core.Mini;
 using Kiberkit.Core.Settings;
@@ -36,6 +38,8 @@ public partial class MainWindow : Window
     private string? _profilePath;
     private bool _initializing;
     private bool _busy;
+    private WinForms.NotifyIcon? _tray;
+    private bool _exiting;
 
     public MainWindow()
     {
@@ -82,8 +86,49 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _timer.Stop();
+            _tray?.Dispose();
             _core.Dispose();
         };
+
+        InitializeTray();
+        Closing += (_, args) =>
+        {
+            if (_exiting) return;
+            args.Cancel = true;
+            Hide();
+        };
+    }
+
+    private void InitializeTray()
+    {
+        _tray = new WinForms.NotifyIcon
+        {
+            Icon = Drawing.SystemIcons.Application,
+            Text = "Kiberkit Mini",
+            Visible = true,
+        };
+
+        var menu = new WinForms.ContextMenuStrip();
+        menu.Items.Add("Открыть", null, (_, _) => RestoreWindow());
+        menu.Items.Add("Подключить", null, async (_, _) => await ConnectAsync());
+        menu.Items.Add("Отключить", null, (_, _) => Disconnect());
+        menu.Items.Add(new WinForms.ToolStripSeparator());
+        menu.Items.Add("Выход", null, (_, _) =>
+        {
+            _exiting = true;
+            _tray.Visible = false;
+            Close();
+        });
+
+        _tray.ContextMenuStrip = menu;
+        _tray.DoubleClick += (_, _) => RestoreWindow();
+    }
+
+    private void RestoreWindow()
+    {
+        Show();
+        WindowState = WindowState.Normal;
+        Activate();
     }
 
     private void ResolveProfile()
@@ -109,7 +154,9 @@ public partial class MainWindow : Window
         ProfileName.Text = Path.GetFileNameWithoutExtension(_profilePath);
     }
 
-    private async void Connect_Click(object sender, RoutedEventArgs e)
+    private async void Connect_Click(object sender, RoutedEventArgs e) => await ConnectAsync();
+
+    private async Task ConnectAsync()
     {
         if (_busy) return;
 
@@ -162,7 +209,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private void Disconnect_Click(object sender, RoutedEventArgs e)
+    private void Disconnect_Click(object sender, RoutedEventArgs e) => Disconnect();
+
+    private void Disconnect()
     {
         try
         {
@@ -218,7 +267,7 @@ public partial class MainWindow : Window
         UpdateStatus();
     }
 
-    private bool TryReadPort(TextBox box, string name, out int port)
+    private bool TryReadPort(System.Windows.Controls.TextBox box, string name, out int port)
     {
         if (int.TryParse(box.Text.Trim(), out port) && port is >= 1 and <= 65535) return true;
         StatusLine.Text = $"порт {name} должен быть числом 1..65535";
@@ -280,6 +329,8 @@ public partial class MainWindow : Window
         PortsText.Text = $"proxy {_settings.ProxyPort}  dns {_settings.DnsPort}  api {_settings.ApiPort}\nsystem proxy: {(proxySet ? "on" : "off")}";
         ConnectButton.IsEnabled = !_busy && !status.Running;
         DisconnectButton.IsEnabled = !_busy && status.Running;
+
+        if (_tray is not null) _tray.Text = $"Kiberkit Mini — {(status.Running ? "connected" : "stopped")}";
     }
 
     private void RefreshLogs()
@@ -354,5 +405,5 @@ public partial class MainWindow : Window
         }
     }
 
-    private Brush ResolveBrush(string key) => (Brush)FindResource(key);
+    private System.Windows.Media.Brush ResolveBrush(string key) => (System.Windows.Media.Brush)FindResource(key);
 }
