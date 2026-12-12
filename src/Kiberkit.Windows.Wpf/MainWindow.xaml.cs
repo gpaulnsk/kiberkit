@@ -16,6 +16,7 @@ using Kiberkit.Core.Enrollment;
 using Kiberkit.Core.Mini;
 using Kiberkit.Core.Profiles;
 using Kiberkit.Core.Settings;
+using Kiberkit.Core.Update;
 using Kiberkit.Core.Windows.Core;
 using Kiberkit.Core.Windows.Net;
 using Kiberkit.Core.Windows.Security;
@@ -48,6 +49,8 @@ public partial class MainWindow : Window
     private int _ticks;
     private WinForms.NotifyIcon? _tray;
     private bool _exiting;
+    private UpdateManifest? _pendingUpdate;
+    private UpdateService? _updateService;
 
     public MainWindow()
     {
@@ -70,6 +73,7 @@ public partial class MainWindow : Window
         _installer = new ProfileInstaller(_root);
 
         EnrollNameBox.Text = Environment.MachineName.ToLowerInvariant();
+        VersionText.Text = "версия " + CurrentVersion;
         CheckGrid.ItemsSource = _checks;
 
         _initializing = true;
@@ -139,7 +143,7 @@ public partial class MainWindow : Window
         menu.Items.Add("Выход", null, (_, _) =>
         {
             _exiting = true;
-            _tray.Visible = false;
+            if (_tray is not null) _tray.Visible = false;
             Close();
         });
 
@@ -464,12 +468,93 @@ public partial class MainWindow : Window
         };
     }
 
+    private static string CurrentVersion =>
+        (typeof(MainWindow).Assembly.GetName().Version ?? new Version(0, 0, 0)).ToString(3);
+
+    private async void CheckUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            SetBusy(true, "проверка обновлений...");
+            var server = Environment.GetEnvironmentVariable("KK_UPDATE_SERVER");
+            if (string.IsNullOrWhiteSpace(server)) server = "https://kiberkit.duckdns.org/mini/wpf";
+            _updateService = UpdateService.FromServer(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, server);
+
+            var manifest = await _updateService.FetchManifestAsync();
+            if (UpdateService.CompareVersions(CurrentVersion, manifest.Version) > 0)
+            {
+                _pendingUpdate = manifest;
+                UpdateStateText.Text = "доступно " + manifest.Version;
+            }
+            else
+            {
+                _pendingUpdate = null;
+                UpdateStateText.Text = "обновлений нет";
+            }
+        }
+        catch (Exception ex)
+        {
+            _pendingUpdate = null;
+            UpdateStateText.Text = "error: " + ex.Message;
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    private async void ApplyUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pendingUpdate is null || _updateService is null) return;
+        if (System.Windows.MessageBox.Show(this, $"Обновить до {_pendingUpdate.Version}?\nПриложение перезапустится.",
+                "KIBERKIT MINI", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+        try
+        {
+            SetBusy(true, "скачивание обновления...");
+            var zip = Path.Combine(Path.GetTempPath(), "kk-update", $"wpf-{_pendingUpdate.Version}.zip");
+            await _updateService.DownloadAsync(_pendingUpdate, zip);
+            Disconnect();
+
+            var exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Kiberkit.Windows.Wpf.exe");
+            var helperDir = Path.Combine(Path.GetTempPath(), "kk-update", "helper");
+            if (Directory.Exists(helperDir)) Directory.Delete(helperDir, recursive: true);
+            Directory.CreateDirectory(helperDir);
+            foreach (var file in Directory.GetFiles(AppContext.BaseDirectory))
+                File.Copy(file, Path.Combine(helperDir, Path.GetFileName(file)), overwrite: true);
+
+            var startInfo = new ProcessStartInfo(Path.Combine(helperDir, Path.GetFileName(exe))) { UseShellExecute = false };
+            startInfo.ArgumentList.Add("--apply-update");
+            startInfo.ArgumentList.Add(zip);
+            startInfo.ArgumentList.Add("--target");
+            startInfo.ArgumentList.Add(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
+            startInfo.ArgumentList.Add("--wait-pid");
+            startInfo.ArgumentList.Add(Environment.ProcessId.ToString());
+            startInfo.ArgumentList.Add("--restart");
+            Process.Start(startInfo);
+
+            _exiting = true;
+            if (_tray is not null) _tray.Visible = false;
+            Close();
+        }
+        catch (Exception ex)
+        {
+            UpdateStateText.Text = "error: " + ex.Message;
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
     private void SetBusy(bool busy, string? message = null)
     {
         _busy = busy;
         ReloadButton.IsEnabled = !busy;
         SaveButton.IsEnabled = !busy;
         EnrollButton.IsEnabled = !busy;
+        CheckUpdateButton.IsEnabled = !busy;
+        ApplyUpdateButton.IsEnabled = !busy && _pendingUpdate is not null;
         if (message is not null) StatusLine.Text = message;
         UpdateStatus();
     }

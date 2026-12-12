@@ -134,6 +134,21 @@
                                 HorizontalAlignment="Left" Margin="0,16,0,0" Click="Save_Click" />
                         <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" TextWrapping="Wrap"
                                    Text="Данные: %APPDATA%\Kiberkit\Mini (settings.json, configs, data, logs, core)." />
+
+                        <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                            <StackPanel>
+                                <TextBlock Text="[+] ОБНОВЛЕНИЕ" Style="{StaticResource CardTitle}" />
+                                <TextBlock x:Name="VersionText" Style="{StaticResource Caption}" Margin="0,8,0,8" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="CheckUpdateButton" Content="ПРОВЕРИТЬ" Style="{StaticResource SecondaryButton}"
+                                            Click="CheckUpdate_Click" />
+                                    <Button x:Name="ApplyUpdateButton" Content="ОБНОВИТЬ" Style="{StaticResource PrimaryButton}"
+                                            Margin="8,0,0,0" IsEnabled="False" Click="ApplyUpdate_Click" />
+                                </StackPanel>
+                                <TextBlock x:Name="UpdateStateText" Style="{StaticResource Caption}" Margin="0,10,0,0"
+                                           TextWrapping="Wrap" Text="не проверялось" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </TabItem>
             </TabControl>
