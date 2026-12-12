@@ -97,6 +97,17 @@
                     </DockPanel>
                 </TabItem>
 
+                <TabItem Header="РЕГИСТРАЦИЯ">
+                    <StackPanel Margin="0,12,0,0">
+                        <TextBlock Text="ИМЯ КЛИЕНТА" Style="{StaticResource CardTitle}" />
+                        <TextBox x:Name="EnrollNameBox" Width="240" HorizontalAlignment="Left" Margin="0,8,0,10" />
+                        <Button x:Name="EnrollButton" Content="ОТПРАВИТЬ ЗАЯВКУ" Style="{StaticResource PrimaryButton}"
+                                HorizontalAlignment="Left" Click="Enroll_Click" />
+                        <TextBlock x:Name="EnrollStatus" Style="{StaticResource Caption}" Margin="0,12,0,0"
+                                   TextWrapping="Wrap" Text="заявка не отправлена" />
+                    </StackPanel>
+                </TabItem>
+
                 <TabItem Header="НАСТРОЙКИ">
                     <StackPanel Margin="0,12,0,0">
                         <Grid>

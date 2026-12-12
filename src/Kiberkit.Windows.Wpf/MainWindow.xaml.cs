@@ -10,8 +10,11 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Drawing = System.Drawing;
 using WinForms = System.Windows.Forms;
+using Kiberkit.Core.Crypto;
 using Kiberkit.Core.Diagnostics;
+using Kiberkit.Core.Enrollment;
 using Kiberkit.Core.Mini;
+using Kiberkit.Core.Profiles;
 using Kiberkit.Core.Settings;
 using Kiberkit.Core.Windows.Core;
 using Kiberkit.Core.Windows.Net;
@@ -34,10 +37,15 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<MiniCheckRow> _checks = [];
     private readonly DispatcherTimer _timer;
     private readonly MiniSettings _settings;
+    private readonly EnrollmentClient _enrollment;
+    private readonly EnrollmentStateStore _enrollmentState;
+    private readonly ProfileInstaller _installer;
 
     private string? _profilePath;
     private bool _initializing;
     private bool _busy;
+    private bool _polling;
+    private int _ticks;
     private WinForms.NotifyIcon? _tray;
     private bool _exiting;
 
@@ -53,6 +61,15 @@ public partial class MainWindow : Window
         _core = new MihomoProcess(_root);
         _proxy = new WinInetProxy(Path.Combine(_root, "data", "proxy-backup.json"));
         _settings = _settingsStore.Load();
+
+        var enrollmentBase = Environment.GetEnvironmentVariable("KK_ENROLL_SERVER");
+        _enrollment = new EnrollmentClient(
+            new HttpClient { Timeout = TimeSpan.FromSeconds(30) },
+            string.IsNullOrWhiteSpace(enrollmentBase) ? null : new Uri(enrollmentBase));
+        _enrollmentState = new EnrollmentStateStore(Path.Combine(_root, "data", "enrollment.json"));
+        _installer = new ProfileInstaller(_root);
+
+        EnrollNameBox.Text = Environment.MachineName.ToLowerInvariant();
         CheckGrid.ItemsSource = _checks;
 
         _initializing = true;
@@ -77,10 +94,16 @@ public partial class MainWindow : Window
             ResolveProfile();
             UpdateStatus();
             RefreshLogs();
+            RefreshEnrollmentStatus();
         };
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-        _timer.Tick += (_, _) => { UpdateStatus(); RefreshLogs(); };
+        _timer.Tick += async (_, _) =>
+        {
+            UpdateStatus();
+            RefreshLogs();
+            if (++_ticks % 4 == 0) await PollEnrollmentAsync();
+        };
         _timer.Start();
 
         Closed += (_, _) =>
@@ -353,11 +376,100 @@ public partial class MainWindow : Window
         LogBox.ScrollToEnd();
     }
 
+    private async void Enroll_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+
+        var name = EnrollNameBox.Text.Trim();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(name, "^[A-Za-z0-9_-]{1,40}$"))
+        {
+            EnrollStatus.Text = "имя: латиница, цифры, - и _, до 40 символов";
+            return;
+        }
+
+        try
+        {
+            SetBusy(true, "отправка заявки...");
+            var (privateKey, publicKey) = WireGuardKeys.Generate();
+            var keyPath = Path.Combine(_root, "data", "wg-private.key");
+            Directory.CreateDirectory(Path.GetDirectoryName(keyPath)!);
+            File.WriteAllText(keyPath, privateKey, Encoding.ASCII);
+            LocalKeyProtector.Protect(keyPath);
+
+            var service = new EnrollmentService(_enrollment, _enrollmentState, _installer);
+            await service.StartAsync(name, Environment.MachineName, publicKey, Environment.OSVersion.VersionString, "0.3.0");
+            EnrollStatus.Text = "заявка отправлена, ждём одобрения";
+        }
+        catch (Exception ex)
+        {
+            EnrollStatus.Text = "error: " + ex.Message;
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    private async Task PollEnrollmentAsync()
+    {
+        if (_polling) return;
+
+        var state = _enrollmentState.Load();
+        if (state is null || state.Status == "approved") return;
+
+        _polling = true;
+        try
+        {
+            var service = new EnrollmentService(_enrollment, _enrollmentState, _installer);
+            var result = await service.PollAsync();
+            if (result.Installed && result.Install is not null)
+            {
+                _settings.Profile = result.Install.Name;
+                _settings.SystemProxy = true;
+                EnrollStatus.Text = "профиль установлен: " + result.Install.Name;
+                ResolveProfile();
+                UpdateStatus();
+                StatusLine.Text = "профиль: " + result.Install.Name;
+            }
+            else
+            {
+                EnrollStatus.Text = "ожидает одобрения";
+            }
+        }
+        catch (Exception ex)
+        {
+            EnrollStatus.Text = "ошибка опроса: " + ex.Message;
+        }
+        finally
+        {
+            _polling = false;
+        }
+    }
+
+    private void RefreshEnrollmentStatus()
+    {
+        var state = _enrollmentState.Load();
+        if (state is null)
+        {
+            EnrollStatus.Text = "заявка не отправлена";
+            return;
+        }
+
+        EnrollNameBox.Text = state.Name;
+        EnrollStatus.Text = state.Status switch
+        {
+            "approved" => "одобрено: " + state.Name,
+            "rejected" => "заявка отклонена",
+            _ => "ожидает одобрения: " + state.Name,
+        };
+    }
+
     private void SetBusy(bool busy, string? message = null)
     {
         _busy = busy;
         ReloadButton.IsEnabled = !busy;
         SaveButton.IsEnabled = !busy;
+        EnrollButton.IsEnabled = !busy;
         if (message is not null) StatusLine.Text = message;
         UpdateStatus();
     }
