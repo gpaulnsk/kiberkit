@@ -43,6 +43,12 @@
   Опасные действия — за гейтом «Разрешить изменения» + подтверждение.
   Проверено снимком окна на VM; боевая проверка на VPS — после настройки
   SSH-ключа и `%APPDATA%\Kiberkit\Admin\settings.json`.
+- Android-конвейер (13.12.2026): Release APK (29.7 МБ) собран на server2025
+  (`tools/vm-publish-apk.ps1`), установлен на `kk-atd` (VM 101), MainActivity
+  запустилась за 1 с, процесс жив, `FATAL`/`AndroidRuntime` в logcat нет.
+  ATD не отдаёт картинку (`screencap` чёрный даже на home) — визуальные
+  проверки делать на google_apis AVD или физическом телефоне.
+  Канонический SDK на VM 101 — `/opt/android-sdk`; дубль в `~` удалён.
 - Android-эмулятор (12.12.2026): в Windows VM непригоден (nested WHPX,
   загрузка 7–15+ минут). Поднята Linux VM 101 `kk-android` (192.168.1.110)
   с KVM: ATD API 35 грузится **30 с**, из snapshot — **4 с**. Основной
