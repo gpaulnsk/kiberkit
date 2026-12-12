@@ -52,6 +52,32 @@ Windows-админка и сервер остаются; Android-клиент �
 - если нет — брать AmneziaWG Android как ядро, а правила реализовывать
   отдельно.
 
+## 2a. Проверка mihomo/CMFA для полного профиля (12.12.2026)
+
+Проверены исходники **ClashMetaForAndroid (CMFA) v2.11.37**:
+
+- релиз 11.11.2026, APK arm64 ~47.7 МБ, universal ~122.9 МБ;
+- `targetSdk = 35`, `minSdk = 21`; для Google Play с 31.08.2026 нужен
+  **targetSdk 36**, значит форк CMFA придётся обновлять;
+- ядро — mihomo, подключаемое как Go-исходники; в `go.mod` есть
+  `github.com/metacubex/amneziawg-go` (версия 2026-09-08), gvisor,
+  sing-wireguard и сам mihomo (module + replace на vendored source);
+- значит **AmneziaWG-опции, WireGuard, rule-providers и MASQUE** на
+  уровне ядра присутствуют; полный профиль должен парситься;
+- CMFA — GPL-3.0; форк/распространение обязывает соблюдать GPL.
+
+Но это **не доказывает E2E на устройстве**. Обязательно проверить:
+
+- [ ] импорт санитизированного полного профиля в CMFA;
+- [ ] в логах нет ошибок `amnezia-wg-option`;
+- [ ] MASQUE-прокси поднимаются;
+- [ ] rule-providers скачиваются и правила применяются;
+- [ ] VpnService работает при блокировке экрана/перезагрузке.
+
+Если CMFA не тянет полный профиль, остаётся простой
+`android-amneziawg-simple`: AmneziaWG Android/wgtunnel понимает
+WireGuard/AmneziaWG, но не mihomo-правила/MASQUE.
+
 ## 3. Варианты Android-клиента
 
 ### A. Нативный Kotlin + Jetpack Compose (рекомендуемый)

@@ -162,11 +162,62 @@ kiberkit/
 - Минусы: Android VPN/foreground service, трей, админ-таблицы; Fyne
   Android экспериментальный; не рекомендую.
 
+### E. WPF + MAUI (C#-вариант)
+
+Один solution, один язык C#, но **две UI-реализации**:
+
+- `Kiberkit.Core` — `net10.0`: модели, JSON, HTTP/enrollment, профиль,
+  диагностика (без Windows/Android API);
+- `Kiberkit.Core.Windows` — `net10.0-windows`: WinINet, реестр, процессы,
+  mihomo.exe;
+- `Kiberkit.Core.Android` — `net10.0-android`: VpnService, foreground
+  service, Android Keystore, JNI/gomobile к mihomo/AmneziaWG;
+- `Kiberkit.Windows.Wpf` — WPF UI и админка;
+- `Kiberkit.Android.Maui` — MAUI UI для Android.
+
+Установить:
+
+- VS 2026 Community + workload **«.NET desktop development»** и
+  **«.NET MAUI»**;
+- .NET 10 SDK, Android SDK 36, JDK, Android NDK/CMake;
+- Go + gomobile для Android-ядра; keystore.
+
+Как реализовать:
+
+- WPF — как в разделе WPF;
+- MAUI Android: страницы XAML, `VpnService` через Android-биндинги
+  (C#/Kotlin), TUN fd, foreground notification, JNI к Go-ядру;
+- общий Core — только платформенно-нейтральные модели/HTTP/JSON;
+- APK/AAB: `dotnet publish -f net10.0-android -c Release`, keystore,
+  targetSdk 36;
+- один GitHub repo, две CI-джобы: `dotnet build` Windows и Android.
+
+Плюсы:
+
+- один язык C# и один solution;
+- общий Core/API/модели;
+- WPF-админка остаётся;
+- Android UI на C#/XAML, без Kotlin/Dart.
+
+Минусы:
+
+- WPF XAML и MAUI XAML **не разделяются** — две UI-кодовые базы;
+- Android `VpnService`, foreground service и JNI всё равно нативные;
+- MAUI Android менее предсказуем для VPN/фона, чем нативный Kotlin;
+- MAUI Windows (WinUI 3) не используется, если Windows на WPF;
+- APK больше, targetSdk 36, Play-политика;
+- Core приходится делить на Windows/Android-части.
+
+**Вывод:** WPF + MAUI — жизнеспособный C#-only путь, если команда хочет
+один язык и готова к двум UI и нативному Android VPN. Для качества
+Android-клиента WPF + Kotlin/Compose или KMP/Compose всё равно сильнее.
+
 ### Сравнение
 
 | Вариант | Языки | UI Windows | UI Android | VPN | Трудозатраты |
 |---|---|---|---|---|---|
 | **Monorepo native** | C# + Kotlin + Python | WPF | Compose | нативный | высокие |
+| **WPF + MAUI** | C# + Python | WPF | MAUI | нативный/JNI | высокие |
 | KMP/Compose | Kotlin + Python | Compose Desktop | Compose | нативный | высокие |
 | Flutter | Dart + Kotlin/C++ + Python | Flutter | Flutter | плагины | средне/высокие |
 | MAUI/Avalonia | C# + Python | MAUI/Avalonia | MAUI/Avalonia | нативный/JNI | высокие |
@@ -189,6 +240,11 @@ kiberkit/
 Multiplatform.** Это ближе всего к «одной кодовой базе» для Windows и
 Android. Flutter — второй вариант, если важнее скорость UI, а не
 нативность.
+
+**WPF + MAUI** — разумный C#-only компромисс, если команда не хочет
+Kotlin: общий Core, WPF-админка, Android на MAUI. Но UI всё равно два,
+а Android VPN/JNI нативный; для качества Android нативный Kotlin
+лучше.
 
 **Не рекомендую** .NET MAUI/Avalonia и Go Fyne/Wails как первый путь:
 VPN/трей/админка всё равно потребуют платформенного кода, а риск
@@ -220,6 +276,10 @@ VPN/трей/админка всё равно потребуют платфор�
 6. Inno Setup (Windows), keystore (Android);
 7. GitHub CLI/аккаунт для релизов.
 
+Для **WPF + MAUI** вместо Android Studio можно остаться в VS 2026:
+добавить workload **.NET MAUI**, Android SDK 36 и JDK; NDK/CMake/Go —
+для ядра. Но Android-UI и VPN всё равно потребуют Android-отладки.
+
 Для KMP/Compose вместо VS 2026: Android Studio/IntelliJ + Kotlin
 Multiplatform plugin + Compose Desktop; .NET не нужен.
 
@@ -243,5 +303,11 @@ Multiplatform plugin + Compose Desktop; .NET не нужен.
   Android + shared contracts**.
 - Если нужна одна кодовая база: **Kotlin Multiplatform + Compose
   Multiplatform**.
+- **WPF + MAUI** — C#-only компромисс: общий Core и один solution, но
+  две UI-реализации и нативный Android VPN/JNI; для качества Android
+  Kotlin/Compose лучше.
 - Профили должны учитывать платформу: Windows — full mihomo; Android —
-  mihomo, если поддерживает AmneziaWG, иначе простой AmneziaWG-профиль.
+  mihomo/CMFA, если тянет AmneziaWG + MASQUE + rule-providers, иначе
+  простой AmneziaWG-профиль.
+- CMFA v2.11.37 содержит amneziawg-go и mihomo, но требует E2E-теста
+  полного профиля на устройстве и обновления targetSdk до 36 для Play.
