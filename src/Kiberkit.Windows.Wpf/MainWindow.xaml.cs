@@ -6,7 +6,7 @@ using System.Net.Http;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
+using System.Windows.Input;
 using System.Windows.Threading;
 using Drawing = System.Drawing;
 using WinForms = System.Windows.Forms;
@@ -146,22 +146,48 @@ public partial class MainWindow : Window
         if (sender is FrameworkElement { Tag: string page }) ShowPage(page);
     }
 
+    private void Header_Click(object sender, MouseButtonEventArgs e) => ShowPage("connect");
+
+    private void CardHeader_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button { Tag: string key }) return;
+        var map = new Dictionary<string, (FrameworkElement Body, string Title)>
+        {
+            ["connect"] = (BodyConnect, "ПОДКЛЮЧЕНИЕ"),
+            ["state"] = (BodyState, "СОСТОЯНИЕ"),
+            ["autostart"] = (BodyAutostart, "АВТОЗАПУСК"),
+            ["settings"] = (BodySettings, "НАСТРОЙКИ"),
+            ["profile"] = (BodyProfile, "ПРОФИЛЬ"),
+            ["enroll"] = (BodyEnroll, "РЕГИСТРАЦИЯ"),
+        };
+        if (!map.TryGetValue(key, out var item)) return;
+
+        var open = item.Body.Visibility != Visibility.Visible;
+        item.Body.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        ((System.Windows.Controls.Button)sender).Content = (open ? "[-] " : "[+] ") + item.Title;
+    }
+
     private void ShowPage(string page)
     {
-        var pages = new (string Key, FrameworkElement Page, System.Windows.Controls.Button Button)[]
+        var pages = new (string Key, FrameworkElement Page, System.Windows.Controls.Button? Button)[]
         {
-            ("connect", PageConnect, NavConnect),
+            ("connect", PageConnect, null),
             ("enroll", PageEnroll, NavEnroll),
-            ("logs", PageLogs, NavLogs),
             ("diag", PageDiag, NavDiag),
-            ("settings", PageSettings, NavSettings),
         };
 
         foreach (var item in pages)
         {
             var active = item.Key == page;
             item.Page.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
-            item.Button.Style = (Style)FindResource(active ? "PrimaryButton" : "SecondaryButton");
+            if (item.Button is not null)
+                item.Button.Style = (Style)FindResource(active ? "PrimaryButton" : "SecondaryButton");
+        }
+
+        if (page == "connect")
+        {
+            NavEnroll.Style = (Style)FindResource("SecondaryButton");
+            NavDiag.Style = (Style)FindResource("SecondaryButton");
         }
     }
 

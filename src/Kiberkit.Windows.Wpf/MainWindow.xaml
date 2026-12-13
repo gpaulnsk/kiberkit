@@ -14,7 +14,8 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" Margin="12,10,12,8">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Cursor="Hand"
+                        MouseLeftButtonDown="Header_Click">
                 <TextBlock Text="KIBERKIT MINI" FontSize="15" FontWeight="Bold" />
                 <TextBlock x:Name="HeaderVersion" Text="v—" Style="{StaticResource Caption}" Margin="6,3,0,0" />
             </StackPanel>
@@ -29,19 +30,10 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                <Button x:Name="NavConnect" Content="ПОДКЛЮЧЕНИЕ" Tag="connect" Click="Nav_Click"
-                        Style="{StaticResource PrimaryButton}" HorizontalContentAlignment="Left"
-                        Padding="9,7" Margin="0,0,0,4" />
                 <Button x:Name="NavEnroll" Content="РЕГИСТРАЦИЯ" Tag="enroll" Click="Nav_Click"
                         Style="{StaticResource SecondaryButton}" HorizontalContentAlignment="Left"
                         Padding="9,7" Margin="0,0,0,4" />
-                <Button x:Name="NavLogs" Content="ЛОГИ" Tag="logs" Click="Nav_Click"
-                        Style="{StaticResource SecondaryButton}" HorizontalContentAlignment="Left"
-                        Padding="9,7" Margin="0,0,0,4" />
                 <Button x:Name="NavDiag" Content="ДИАГНОСТИКА" Tag="diag" Click="Nav_Click"
-                        Style="{StaticResource SecondaryButton}" HorizontalContentAlignment="Left"
-                        Padding="9,7" Margin="0,0,0,4" />
-                <Button x:Name="NavSettings" Content="НАСТРОЙКИ" Tag="settings" Click="Nav_Click"
                         Style="{StaticResource SecondaryButton}" HorizontalContentAlignment="Left"
                         Padding="9,7" Margin="0,0,0,4" />
             </StackPanel>
@@ -51,54 +43,130 @@
                     <StackPanel>
                         <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
                             <StackPanel>
-                                <TextBlock Text="[+] ПРОФИЛЬ" Style="{StaticResource CardTitle}" />
-                                <TextBlock x:Name="ProfileName" Margin="0,10,0,10" TextWrapping="Wrap" Text="не найден" />
-                                <Button x:Name="ReloadButton" Content="ОБНОВИТЬ ПРОФИЛЬ" Style="{StaticResource SecondaryButton}"
-                                        Click="Reload_Click" />
-                                <Button x:Name="ConnectButton" Content="ПОДКЛЮЧИТЬ" Style="{StaticResource PrimaryButton}"
-                                        Margin="0,8,0,0" Click="Connect_Click" />
-                                <Button x:Name="DisconnectButton" Content="ОТКЛЮЧИТЬ" Style="{StaticResource DangerButton}"
-                                        Margin="0,8,0,0" Click="Disconnect_Click" />
+                                <Button x:Name="HdrConnect" Content="[-] ПОДКЛЮЧЕНИЕ" Tag="connect" Click="CardHeader_Click"
+                                        Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Left"
+                                        Foreground="{StaticResource MuteBrush}" FontFamily="{StaticResource UiFont}"
+                                        FontSize="11" FontWeight="Bold" Padding="0" />
+                                <StackPanel x:Name="BodyConnect" Margin="0,8,0,0">
+                                    <Button x:Name="ConnectButton" Content="ПОДКЛЮЧИТЬ" Style="{StaticResource PrimaryButton}"
+                                            Click="Connect_Click" />
+                                    <Button x:Name="DisconnectButton" Content="ОТКЛЮЧИТЬ" Style="{StaticResource DangerButton}"
+                                            Margin="0,8,0,0" Click="Disconnect_Click" />
+                                </StackPanel>
                             </StackPanel>
                         </Border>
 
                         <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
                             <StackPanel>
-                                <TextBlock Text="[+] СОСТОЯНИЕ" Style="{StaticResource CardTitle}" />
-                                <TextBlock x:Name="CoreState" Text="STOPPED" FontSize="18" FontWeight="Bold" Margin="0,8,0,4" />
-                                <TextBlock x:Name="CoreDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                                <TextBlock x:Name="PortsText" Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                <Button x:Name="HdrState" Content="[-] СОСТОЯНИЕ" Tag="state" Click="CardHeader_Click"
+                                        Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Left"
+                                        Foreground="{StaticResource MuteBrush}" FontFamily="{StaticResource UiFont}"
+                                        FontSize="11" FontWeight="Bold" Padding="0" />
+                                <StackPanel x:Name="BodyState" Margin="0,8,0,0">
+                                    <TextBlock x:Name="CoreState" Text="STOPPED" FontSize="18" FontWeight="Bold" Margin="0,0,0,4" />
+                                    <TextBlock x:Name="CoreDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="PortsText" Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource Card}" Padding="12">
+                        <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
                             <StackPanel>
-                                <TextBlock Text="[+] АВТОЗАПУСК" Style="{StaticResource CardTitle}" />
-                                <CheckBox x:Name="ChkAutostart" Content="запускать при входе" Margin="0,10,0,0"
-                                          Checked="Autostart_Changed" Unchecked="Autostart_Changed" />
+                                <Button x:Name="HdrAutostart" Content="[+] АВТОЗАПУСК" Tag="autostart" Click="CardHeader_Click"
+                                        Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Left"
+                                        Foreground="{StaticResource MuteBrush}" FontFamily="{StaticResource UiFont}"
+                                        FontSize="11" FontWeight="Bold" Padding="0" />
+                                <StackPanel x:Name="BodyAutostart" Margin="0,8,0,0" Visibility="Collapsed">
+                                    <CheckBox x:Name="ChkAutostart" Content="запускать при входе"
+                                              Checked="Autostart_Changed" Unchecked="Autostart_Changed" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
+                            <StackPanel>
+                                <Button x:Name="HdrSettings" Content="[+] НАСТРОЙКИ" Tag="settings" Click="CardHeader_Click"
+                                        Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Left"
+                                        Foreground="{StaticResource MuteBrush}" FontFamily="{StaticResource UiFont}"
+                                        FontSize="11" FontWeight="Bold" Padding="0" />
+                                <StackPanel x:Name="BodySettings" Margin="0,8,0,0" Visibility="Collapsed">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="100" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="34" />
+                                            <RowDefinition Height="34" />
+                                            <RowDefinition Height="34" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Grid.Row="0" Text="PROXY PORT" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                        <TextBox Grid.Row="0" Grid.Column="1" x:Name="ProxyPortBox" />
+                                        <TextBlock Grid.Row="1" Text="DNS PORT" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                        <TextBox Grid.Row="1" Grid.Column="1" x:Name="DnsPortBox" />
+                                        <TextBlock Grid.Row="2" Text="API PORT" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                        <TextBox Grid.Row="2" Grid.Column="1" x:Name="ApiPortBox" />
+                                    </Grid>
+                                    <CheckBox x:Name="ChkSystemProxy" Content="системный прокси при подключении" Margin="0,8,0,0" />
+                                    <Button x:Name="SaveButton" Content="СОХРАНИТЬ" Style="{StaticResource PrimaryButton}"
+                                            HorizontalAlignment="Left" Margin="0,12,0,0" Click="Save_Click" />
+                                    <TextBlock Style="{StaticResource Caption}" Margin="0,10,0,0" TextWrapping="Wrap"
+                                               Text="Данные: %APPDATA%\Kiberkit\Mini." />
+
+                                    <Border Style="{StaticResource Card}" Padding="10" Margin="0,12,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="[+] ОБНОВЛЕНИЕ" Style="{StaticResource CardTitle}" />
+                                            <TextBlock x:Name="VersionText" Style="{StaticResource Caption}" Margin="0,6,0,6" />
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button x:Name="CheckUpdateButton" Content="ПРОВЕРИТЬ" Style="{StaticResource SecondaryButton}"
+                                                        Click="CheckUpdate_Click" />
+                                                <Button x:Name="ApplyUpdateButton" Content="ОБНОВИТЬ" Style="{StaticResource PrimaryButton}"
+                                                        Margin="8,0,0,0" IsEnabled="False" Click="ApplyUpdate_Click" />
+                                            </StackPanel>
+                                            <TextBlock x:Name="UpdateStateText" Style="{StaticResource Caption}" Margin="0,8,0,0"
+                                                       TextWrapping="Wrap" Text="не проверялось" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
 
                 <ScrollViewer x:Name="PageEnroll" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="0,12,0,0">
-                        <TextBlock Text="ИМЯ КЛИЕНТА" Style="{StaticResource CardTitle}" />
-                        <TextBox x:Name="EnrollNameBox" Width="200" HorizontalAlignment="Left" Margin="0,8,0,10" />
-                        <Button x:Name="EnrollButton" Content="ОТПРАВИТЬ ЗАЯВКУ" Style="{StaticResource PrimaryButton}"
-                                HorizontalAlignment="Left" Click="Enroll_Click" />
-                        <TextBlock x:Name="EnrollStatus" Style="{StaticResource Caption}" Margin="0,12,0,0"
-                                   TextWrapping="Wrap" Text="заявка не отправлена" />
+                    <StackPanel>
+                        <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
+                            <StackPanel>
+                                <Button x:Name="HdrProfile" Content="[-] ПРОФИЛЬ" Tag="profile" Click="CardHeader_Click"
+                                        Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Left"
+                                        Foreground="{StaticResource MuteBrush}" FontFamily="{StaticResource UiFont}"
+                                        FontSize="11" FontWeight="Bold" Padding="0" />
+                                <StackPanel x:Name="BodyProfile" Margin="0,8,0,0">
+                                    <TextBlock x:Name="ProfileName" TextWrapping="Wrap" Text="не найден" Margin="0,0,0,8" />
+                                    <Button x:Name="ReloadButton" Content="ОБНОВИТЬ ПРОФИЛЬ" Style="{StaticResource SecondaryButton}"
+                                            Click="Reload_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Padding="12">
+                            <StackPanel>
+                                <Button x:Name="HdrEnroll" Content="[-] РЕГИСТРАЦИЯ" Tag="enroll" Click="CardHeader_Click"
+                                        Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Left"
+                                        Foreground="{StaticResource MuteBrush}" FontFamily="{StaticResource UiFont}"
+                                        FontSize="11" FontWeight="Bold" Padding="0" />
+                                <StackPanel x:Name="BodyEnroll" Margin="0,8,0,0">
+                                    <TextBlock Text="ИМЯ КЛИЕНТА" Style="{StaticResource CardTitle}" />
+                                    <TextBox x:Name="EnrollNameBox" Width="200" HorizontalAlignment="Left" Margin="0,8,0,10" />
+                                    <Button x:Name="EnrollButton" Content="ОТПРАВИТЬ ЗАЯВКУ" Style="{StaticResource PrimaryButton}"
+                                            HorizontalAlignment="Left" Click="Enroll_Click" />
+                                    <TextBlock x:Name="EnrollStatus" Style="{StaticResource Caption}" Margin="0,10,0,0"
+                                               TextWrapping="Wrap" Text="заявка не отправлена" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
-
-                <Grid x:Name="PageLogs" Visibility="Collapsed">
-                    <TextBox x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
-                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                             Background="{StaticResource CanvasBrush}" Foreground="{StaticResource InkBrush}"
-                             BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1"
-                             FontFamily="{StaticResource UiFont}" FontSize="11" Padding="8" />
-                </Grid>
 
                 <DockPanel x:Name="PageDiag" Visibility="Collapsed">
                     <StackPanel DockPanel.Dock="Top" Margin="0,8,0,0">
@@ -111,64 +179,22 @@
                                     Margin="0,0,8,0" Click="CheckProxy_Click" />
                             <Button x:Name="CheckDirectButton" Content="НАПРЯМУЮ" Style="{StaticResource SecondaryButton}"
                                     Click="CheckDirect_Click" />
-                            <TextBlock x:Name="CheckStatus" Style="{StaticResource Caption}"
-                                       VerticalAlignment="Center" Margin="10,0,0,0" />
                         </StackPanel>
+                        <TextBlock x:Name="CheckStatus" Style="{StaticResource Caption}" Margin="0,0,0,8" />
                     </StackPanel>
                     <DataGrid x:Name="CheckGrid">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="URL" Binding="{Binding Url}" Width="*" />
-                            <DataGridTextColumn Header="РЕЖИМ" Binding="{Binding Mode}" Width="80" />
-                            <DataGridTextColumn Header="КОД" Binding="{Binding Code}" Width="70" />
-                            <DataGridTextColumn Header="ВРЕМЯ" Binding="{Binding Time}" Width="80" />
-                            <DataGridTextColumn Header="ОШИБКА" Binding="{Binding Error}" Width="140" />
+                            <DataGridTextColumn Header="РЕЖИМ" Binding="{Binding Mode}" Width="70" />
+                            <DataGridTextColumn Header="КОД" Binding="{Binding Code}" Width="50" />
+                            <DataGridTextColumn Header="ВРЕМЯ" Binding="{Binding Time}" Width="60" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
 
-                <ScrollViewer x:Name="PageSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="0,12,0,0">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="110" />
-                                <ColumnDefinition Width="100" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="38" />
-                                <RowDefinition Height="38" />
-                                <RowDefinition Height="38" />
-                            </Grid.RowDefinitions>
-
-                            <TextBlock Grid.Row="0" Text="PROXY PORT" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="ProxyPortBox" />
-                            <TextBlock Grid.Row="1" Text="DNS PORT" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="DnsPortBox" />
-                            <TextBlock Grid.Row="2" Text="API PORT" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                            <TextBox Grid.Row="2" Grid.Column="1" x:Name="ApiPortBox" />
-                        </Grid>
-
-                        <CheckBox x:Name="ChkSystemProxy" Content="включать системный прокси при подключении" Margin="0,10,0,0" />
-                        <Button x:Name="SaveButton" Content="СОХРАНИТЬ" Style="{StaticResource PrimaryButton}"
-                                HorizontalAlignment="Left" Margin="0,16,0,0" Click="Save_Click" />
-                        <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" TextWrapping="Wrap"
-                                   Text="Данные: %APPDATA%\Kiberkit\Mini (settings.json, configs, data, logs, core)." />
-
-                        <Border Style="{StaticResource Card}" Margin="0,16,0,0">
-                            <StackPanel>
-                                <TextBlock Text="[+] ОБНОВЛЕНИЕ" Style="{StaticResource CardTitle}" />
-                                <TextBlock x:Name="VersionText" Style="{StaticResource Caption}" Margin="0,8,0,8" />
-                                <StackPanel Orientation="Horizontal">
-                                    <Button x:Name="CheckUpdateButton" Content="ПРОВЕРИТЬ" Style="{StaticResource SecondaryButton}"
-                                            Click="CheckUpdate_Click" />
-                                    <Button x:Name="ApplyUpdateButton" Content="ОБНОВИТЬ" Style="{StaticResource PrimaryButton}"
-                                            Margin="8,0,0,0" IsEnabled="False" Click="ApplyUpdate_Click" />
-                                </StackPanel>
-                                <TextBlock x:Name="UpdateStateText" Style="{StaticResource Caption}" Margin="0,10,0,0"
-                                           TextWrapping="Wrap" Text="не проверялось" />
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
+                <Grid x:Name="LogHost" Visibility="Collapsed">
+                    <TextBox x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" />
+                </Grid>
             </Grid>
         </Grid>
 
