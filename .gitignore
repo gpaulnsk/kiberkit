@@ -118,3 +118,7 @@ out/
 *.suo
 *.keystore
 *.aar
+
+# support token - never publish
+kiberkit/bin/support-token.txt
+**/support-token.txt
