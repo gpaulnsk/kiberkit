@@ -5,7 +5,12 @@
     Shell.TabBarBackgroundColor="#1A1717"
     Shell.TabBarForegroundColor="#007AFF"
     Shell.TabBarTitleColor="#007AFF"
-    Shell.TabBarUnselectedColor="#9A9898">
+    Shell.TabBarUnselectedColor="#9A9898"
+    Shell.BackgroundColor="#201D1D"
+    Shell.ForegroundColor="#FDFCFC"
+    Shell.TitleColor="#FDFCFC"
+    Shell.DisabledColor="#9A9898"
+    Shell.UnselectedColor="#9A9898">
 
     <TabBar>
         <ShellContent
