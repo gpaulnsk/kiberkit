@@ -67,7 +67,7 @@ begin
   if FileExists(ExpandConstant('{app}\Kiberkit.Windows.Wpf.exe')) then
   begin
     Exec(ExpandConstant('{app}\Kiberkit.Windows.Wpf.exe'), '--exit', '', SW_HIDE,
-      ewWaitUntilTerminated, ResultCode);
+      ewNoWait, ResultCode);
     Sleep(1500);
   end;
   Result := '';

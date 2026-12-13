@@ -134,6 +134,14 @@ Release `mihomo-win-v1`: `mihomo.exe` (60 354 560 Б, sha256
   Windows run `49116971549` — success; `VERSION` в zip = 0.1.1.
   Пилот: Redmi Note 8 Pro, always-on после перезагрузки, статус UI —
   PASS (`docs/ANDROID-PILOT.md`).
+- Release `v0.1.3` (pre-release, Windows, 13.12.2026):
+  `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.1.3` —
+  setup 73 311 420 Б (`2a5b51fa…ebf6fa`), Mini zip 104 796 935 Б
+  (`89243b64…92598e`), Admin zip 70 804 006 Б (`f1669586…4f51e4`),
+  SHA256SUMS. Китовая иконка exe/трея, `--exit` для установки поверх
+  работающего клиента. Android остаётся 0.1.1.
+  Run `49133488236` — success; установка 0.1.1→0.1.3 на ПК владельца,
+  профиль сохранён, VPN 7890, gstatic 204.
 - Установщик `v0.1.1` проверен на VM 100: `install_exit=0`,
   `VERSION=0.1.1`, ядро в `core\`, self-test → **PASS**
   (deepl 200 через VPS, exit IP VPS), `uninstall_exit=0`, каталог
