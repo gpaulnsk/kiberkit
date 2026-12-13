@@ -512,7 +512,7 @@ public partial class MainWindow : Window
     {
         var status = _core.GetStatus(_settings.ProxyPort);
         StatusDot.Fill = ResolveBrush(status.Running ? "SuccessBrush" : _busy ? "WarningBrush" : "DangerBrush");
-        ConnectionStatusText.Text = status.Running ? "VPN подключён" : _busy ? "Выполняется..." : "VPN отключён";
+        ConnectionStatusText.Text = status.Running ? "Подключено" : _busy ? "Выполняется..." : "Отключено";
         CoreState.Text = status.Running ? "работает" : "остановлено";
         CoreState.Foreground = ResolveBrush(status.Running ? "SuccessBrush" : "MuteBrush");
         ConnectButton.IsEnabled = !_busy && !status.Running;
