@@ -20,7 +20,7 @@ param(
     [string]$ComputerName = '192.168.1.105',
     [string]$CredentialFile = 'C:\OpenCode\ProxMox\secrets\winrm-cred.xml',
     [string]$RemoteRoot = 'C:\Kiberkit',
-    [string[]]$Paths = @('src', 'tests', 'docs', 'android'),
+    [string[]]$Paths = @('src', 'tests', 'docs', 'android', 'installer'),
     [string[]]$RootFiles = @('Kiberkit.sln', 'Kiberkit.slnx', 'Directory.Build.props', '.gitignore', 'tools/vm-build.ps1', 'tools/vm-wait-boot.ps1', 'tools/vm-install-atd.ps1', 'tools/vm-publish-apk.ps1', 'tools/vm-publish-release.ps1', 'tools/build-mihomo-win.ps1'),
     [switch]$Clean
 )
