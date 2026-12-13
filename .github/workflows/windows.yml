@@ -26,7 +26,7 @@ jobs:
         run: dotnet test tests/Kiberkit.Tests/Kiberkit.Tests.csproj -c Release --nologo
 
       - name: Publish WPF Mini
-        run: dotnet publish src/Kiberkit.Windows.Wpf/Kiberkit.Windows.Wpf.csproj -c Release -o out/mini --nologo
+        run: dotnet publish src/Kiberkit.Windows.Wpf/Kiberkit.Windows.Wpf.csproj -c Release -r win-x64 --self-contained true -o out/mini --nologo
 
       - name: Publish WPF Admin
         run: dotnet publish src/Kiberkit.Admin.Wpf/Kiberkit.Admin.Wpf.csproj -c Release -o out/admin --nologo
@@ -48,18 +48,36 @@ jobs:
       - name: Pack artifacts
         shell: pwsh
         run: |
+          $version = ([regex]::Match((Get-Content Directory.Build.props -Raw), '<Version>([^<]+)</Version>')).Groups[1].Value
+          if (-not $version) { throw "version not found" }
+          $version | Set-Content out/mini/VERSION -Encoding ASCII
           Compress-Archive -Path out/mini/* -DestinationPath out/kiberkit-mini-win.zip -Force
           Compress-Archive -Path out/admin/* -DestinationPath out/kiberkit-admin-win.zip -Force
           $h1 = (Get-FileHash out/kiberkit-mini-win.zip -Algorithm SHA256).Hash.ToLower()
           $h2 = (Get-FileHash out/kiberkit-admin-win.zip -Algorithm SHA256).Hash.ToLower()
           "$h1  kiberkit-mini-win.zip" | Set-Content out/SHA256SUMS -Encoding ASCII
           "$h2  kiberkit-admin-win.zip" | Add-Content out/SHA256SUMS -Encoding ASCII
+          "version=$version" | Add-Content out/SHA256SUMS
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $version = ([regex]::Match((Get-Content Directory.Build.props -Raw), '<Version>([^<]+)</Version>')).Groups[1].Value
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          & $iscc "installer\kiberkit-mini.iss" "/DAppVersion=$version" "/DSourceDir=$PWD\out\mini"
+          if ($LASTEXITCODE -ne 0) { throw "iscc failed: $LASTEXITCODE" }
+          $setup = "out\kiberkit-mini-setup.exe"
+          if (-not (Test-Path $setup)) { throw "setup not built" }
+          $h3 = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+          "$h3  kiberkit-mini-setup.exe" | Add-Content out/SHA256SUMS -Encoding ASCII
 
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           path: |
             out/kiberkit-mini-win.zip
+            out/kiberkit-mini-setup.exe
             out/kiberkit-admin-win.zip
             out/SHA256SUMS
 
