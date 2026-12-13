@@ -19,10 +19,8 @@ public class MainActivity : MauiAppCompatActivity
         base.OnCreate(savedInstanceState);
         if (Window is not null)
         {
-            Window.SetStatusBarColor(Android.Graphics.Color.ParseColor("#201D1D"));
-            Window.SetNavigationBarColor(Android.Graphics.Color.ParseColor("#201D1D"));
-            if (Build.VERSION.SdkInt >= BuildVersionCodes.Q)
-                Window.SetNavigationBarContrastEnforced(false);
+            Window.SetStatusBarColor(global::Android.Graphics.Color.ParseColor("#201D1D"));
+            Window.SetNavigationBarColor(global::Android.Graphics.Color.ParseColor("#201D1D"));
         }
         AutoStart = Intent?.GetBooleanExtra("autostart", false) ?? false;
         AutoEnroll = Intent?.GetStringExtra("enroll");
