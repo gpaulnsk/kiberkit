@@ -142,6 +142,16 @@ Release `mihomo-win-v1`: `mihomo.exe` (60 354 560 Б, sha256
   работающего клиента. Android остаётся 0.1.1.
   Run `49133488236` — success; установка 0.1.1→0.1.3 на ПК владельца,
   профиль сохранён, VPN 7890, gstatic 204.
+- Release `v0.1.7` (pre-release, 14.12.2026):
+  `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.1.7` —
+  APK 124 744 347 Б (`f8645a4d…cc1029`, versionCode 107),
+  AAB 121 841 040 Б (`61e6e733…31d5ae`), setup 73 297 711 Б
+  (`6455ba43…4fef21`), Mini zip 104 798 726 Б (`eec627cf…d67280`),
+  Admin zip 70 804 036 Б (`8e62d522…1b116`), SHA256SUMS.
+  Версии Windows/Android синхронизированы; апдейтеры обеих платформ;
+  компактное окно 440×560; Android IPv6 в туннеле. GitHub-домены
+  DIRECT (иначе TLS через WARP рвался). На ПК владельца 0.1.7
+  установлен, апдейтер видит манифест («обновлений нет»).
 - Установщик `v0.1.1` проверен на VM 100: `install_exit=0`,
   `VERSION=0.1.1`, ядро в `core\`, self-test → **PASS**
   (deepl 200 через VPS, exit IP VPS), `uninstall_exit=0`, каталог
