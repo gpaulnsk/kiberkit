@@ -105,13 +105,14 @@ Release `mihomo-win-v1`: `mihomo.exe` (60 354 560 Б, sha256
   рядом `mihomo.aar.sha256`.
 - Секреты: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASS`,
   `ANDROID_KEY_ALIAS` (значения не выводятся).
-- `windows.yml`: run `49101056507` — success (3m04s), включая
+- `windows.yml`: run `49101615301` — success (3m15s), включая
   `Bundle mihomo core` и `Build installer`; артефакты `windows`:
-  Mini zip 104 665 321 Б (self-contained, `core\mihomo.exe`),
-  setup 73 253 283 Б, Admin zip, SHA256SUMS. Предыдущие run
-  `49100291209` и `49095964954` — success.
-- Установщик проверен на VM: тихая установка
-  (`/VERYSILENT`) → 269 файлов, 178 412 705 Б,
+  Mini zip 104 665 326 Б (self-contained, `core\mihomo.exe`),
+  setup 73 259 751 Б, Admin zip 2 811 146 Б, SHA256SUMS (все три
+  строки проверены на хосте). Предыдущие run `49101056507`,
+  `49100291209`, `49095964954` — success.
+- Установщик проверен на VM (сборка `49101056507`, состав тот же):
+  тихая установка (`/VERYSILENT`) → 269 файлов, 178 412 705 Б,
   `{localappdata}\Programs\KiberkitMini`; self-test из установленного
   каталога → PASS (ядро `...\KiberkitMini\core\mihomo.exe`,
   deepl 200, exit IP VPS); `unins000.exe /VERYSILENT` → каталог удалён,

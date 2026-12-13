@@ -98,7 +98,7 @@
   `windows.yml` скачивает его и кладёт в `core\` zip; run 49100291209 —
   success. Windows теперь self-contained (win-x64) и с per-user
   установщиком Inno Setup (`installer\kiberkit-mini.iss`): run
-  49101056507 — success; установка/self-test/удаление на VM — PASS
+  49101615301 — success; установка/self-test/удаление на VM — PASS
   (269 файлов, 178 МБ, deepl 200, данные в `%APPDATA%` сохраняются).
   Распакованный релизный zip проверен self-test'ом на VM —
   PASS. Обёртка `android/awg-mobile` (amneziawg-go) не используется.
