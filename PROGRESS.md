@@ -84,12 +84,14 @@
   publish, zip + SHA256) и `android.yml` (AAR из GitHub Release
   `android-core-v1`, signed APK/AAB, секреты). Скрипт публикации ядра —
   `tools/publish-core-release.ps1`; YAML и PS-синтаксис проверены.
-  Workflows не запускались: нет GitHub-remote.
-- Публикация на GitHub (13.12.2026): репозиторий
+  Первый прогон: windows run 49093474445 — success; android
+  run 49093473940 — success (15m54s). Репозиторий
   `gpaulnsk/kiberkit` (private, `main` + `feat/wpf-maui`), core release
-  `android-core-v1` (mihomo.aar + sha256), секреты подписи.
-  Windows CI — success (run 49089478660); Android CI запущен
-  (run 49089627482). Детали — `docs/CI.md`.
+  `android-core-v1`, секреты подписи. Release `v0.1.0` (pre-release) с
+  Android APK/AAB и Windows zip:
+  https://github.com/gpaulnsk/kiberkit/releases/tag/v0.1.0
+  После релиза исправлен формат SHA256SUMS и добавлена проверка
+  подписи APK в CI. Детали — `docs/CI.md`.
   Обёртка `android/awg-mobile` (amneziawg-go) не используется.
 - Android-конвейер (13.12.2026): Release APK (29.7 МБ) собран на server2025
   (`tools/vm-publish-apk.ps1`), установлен на `kk-atd` (VM 101), MainActivity

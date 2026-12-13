@@ -81,11 +81,19 @@ jobs:
           }
           Copy-Item $apk.FullName out/kiberkit-android.apk -Force
           Copy-Item $aab.FullName out/kiberkit-android.aab -Force
-          $lines = @(
-            (Get-FileHash out/kiberkit-android.apk -Algorithm SHA256).Hash.ToLower() + "  kiberkit-android.apk",
-            (Get-FileHash out/kiberkit-android.aab -Algorithm SHA256).Hash.ToLower() + "  kiberkit-android.aab"
-          )
-          $lines | Set-Content out/SHA256SUMS -Encoding ASCII
+          $h1 = (Get-FileHash out/kiberkit-android.apk -Algorithm SHA256).Hash.ToLower()
+          $h2 = (Get-FileHash out/kiberkit-android.aab -Algorithm SHA256).Hash.ToLower()
+          "$h1  kiberkit-android.apk" | Set-Content out/SHA256SUMS -Encoding ASCII
+          "$h2  kiberkit-android.aab" | Add-Content out/SHA256SUMS -Encoding ASCII
+
+      - name: Verify APK signature
+        shell: pwsh
+        run: |
+          $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { $env:ANDROID_SDK_ROOT }
+          $apksigner = Get-ChildItem (Join-Path $sdk "build-tools") -Recurse -Filter "apksigner.bat" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $apksigner) { throw "apksigner not found" }
+          & $apksigner.FullName verify --print-certs out/kiberkit-android.apk
+          if ($LASTEXITCODE -ne 0) { throw "APK signature verification failed" }
 
       - uses: actions/upload-artifact@v4
         with:

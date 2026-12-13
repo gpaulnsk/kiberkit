@@ -33,11 +33,10 @@ jobs:
         run: |
           Compress-Archive -Path out/mini/* -DestinationPath out/kiberkit-mini-win.zip -Force
           Compress-Archive -Path out/admin/* -DestinationPath out/kiberkit-admin-win.zip -Force
-          $lines = @(
-            (Get-FileHash out/kiberkit-mini-win.zip -Algorithm SHA256).Hash.ToLower() + "  kiberkit-mini-win.zip",
-            (Get-FileHash out/kiberkit-admin-win.zip -Algorithm SHA256).Hash.ToLower() + "  kiberkit-admin-win.zip"
-          )
-          $lines | Set-Content out/SHA256SUMS -Encoding ASCII
+          $h1 = (Get-FileHash out/kiberkit-mini-win.zip -Algorithm SHA256).Hash.ToLower()
+          $h2 = (Get-FileHash out/kiberkit-admin-win.zip -Algorithm SHA256).Hash.ToLower()
+          "$h1  kiberkit-mini-win.zip" | Set-Content out/SHA256SUMS -Encoding ASCII
+          "$h2  kiberkit-admin-win.zip" | Add-Content out/SHA256SUMS -Encoding ASCII
 
       - uses: actions/upload-artifact@v4
         with:
