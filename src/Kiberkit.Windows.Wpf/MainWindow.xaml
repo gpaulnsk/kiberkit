@@ -137,18 +137,43 @@
                 </ScrollViewer>
 
                 <DockPanel x:Name="PageDiag" Visibility="Collapsed">
-                    <StackPanel DockPanel.Dock="Top" Margin="0,8,0,0">
-                        <TextBox x:Name="UrlBox" Text="https://www.gstatic.com/generate_204" Visibility="Collapsed" />
-                        <TextBlock x:Name="CheckStatus" Style="{StaticResource Caption}" Visibility="Collapsed" />
-                    </StackPanel>
-                    <DataGrid x:Name="CheckGrid">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="URL" Binding="{Binding Url}" Width="*" />
-                            <DataGridTextColumn Header="РЕЖИМ" Binding="{Binding Mode}" Width="70" />
-                            <DataGridTextColumn Header="КОД" Binding="{Binding Code}" Width="50" />
-                            <DataGridTextColumn Header="ВРЕМЯ" Binding="{Binding Time}" Width="60" />
-                        </DataGrid.Columns>
-                    </DataGrid>
+                    <Border Style="{StaticResource Card}" Padding="12" VerticalAlignment="Top">
+                        <StackPanel>
+                            <Button x:Name="HdrReport" Content="[+] ОТПРАВКА ССЫЛОК" Tag="report" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
+                            <StackPanel x:Name="BodyReport" Margin="0,8,0,0" Visibility="Collapsed">
+                                <Border BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1">
+                                    <StackPanel>
+                                        <Border Background="{StaticResource ElevatedBrush}" Padding="8,6">
+                                            <TextBlock Text="URL" Style="{StaticResource Caption}" />
+                                        </Border>
+                                        <Grid>
+                                            <TextBox x:Name="ReportUrlBox" BorderThickness="0" Background="{StaticResource CanvasBrush}"
+                                                     Padding="8" TextChanged="ReportUrl_Changed" />
+                                            <TextBlock x:Name="ReportUrlHint" Text="Вставьте сюда неработающую ссылку"
+                                                       Foreground="{StaticResource MuteBrush}" FontSize="11"
+                                                       Margin="10,9,0,0" IsHitTestVisible="False" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                                <Button x:Name="ReportButton" Content="ОТПРАВИТЬ" Style="{StaticResource PrimaryButton}"
+                                        HorizontalAlignment="Left" Margin="0,10,0,0" Click="Report_Click" />
+                                <TextBlock x:Name="ReportStatus" Style="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Visibility="Collapsed">
+                        <TextBox x:Name="UrlBox" Text="https://www.gstatic.com/generate_204" />
+                        <TextBlock x:Name="CheckStatus" Style="{StaticResource Caption}" />
+                        <DataGrid x:Name="CheckGrid">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="URL" Binding="{Binding Url}" Width="*" />
+                                <DataGridTextColumn Header="РЕЖИМ" Binding="{Binding Mode}" Width="70" />
+                                <DataGridTextColumn Header="КОД" Binding="{Binding Code}" Width="50" />
+                                <DataGridTextColumn Header="ВРЕМЯ" Binding="{Binding Time}" Width="60" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
                 </DockPanel>
 
                 <Grid x:Name="LogHost" Visibility="Collapsed">

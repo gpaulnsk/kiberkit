@@ -163,6 +163,7 @@ public partial class MainWindow : Window
             ["settings"] = (BodySettings, "СОСТОЯНИЕ"),
             ["update"] = (BodyUpdate, "ОБНОВЛЕНИЕ"),
             ["enroll"] = (BodyEnroll, "РЕГИСТРАЦИЯ"),
+            ["report"] = (BodyReport, "ОТПРАВКА ССЫЛОК"),
         };
         if (!map.TryGetValue(key, out var item)) return;
 
@@ -188,13 +189,63 @@ public partial class MainWindow : Window
                 item.Button.Style = (Style)FindResource(active ? "PrimaryButton" : "SecondaryButton");
         }
 
-        if (page == "diag") RunDiagnostics();
     }
 
     private async void RunDiagnostics()
     {
         if (_busy) return;
         await RunCheckAsync(proxyMode: true);
+    }
+
+    private void ReportUrl_Changed(object sender, TextChangedEventArgs e)
+    {
+        ReportUrlHint.Visibility = string.IsNullOrWhiteSpace(ReportUrlBox.Text)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private async void Report_Click(object sender, RoutedEventArgs e)
+    {
+        var url = ReportUrlBox.Text.Trim();
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            ReportStatus.Text = "введите ссылку http(s)";
+            return;
+        }
+
+        var profile = _profilePath is not null
+            ? Path.GetFileNameWithoutExtension(_profilePath)
+            : _settings.Profile;
+        var tokenPath = Path.Combine(_root, "configs", profile, "device-token.txt");
+        if (!File.Exists(tokenPath))
+        {
+            ReportStatus.Text = "нет токена устройства (сначала регистрация)";
+            return;
+        }
+
+        ReportButton.IsEnabled = false;
+        try
+        {
+            var token = (await File.ReadAllTextAsync(tokenPath)).Trim();
+            await _enrollment.SendReportAsync(token, new DiagnosticReport
+            {
+                Url = url,
+                Route = "client-link",
+                ClientVersion = CurrentVersion,
+            });
+            ReportStatus.Text = "ссылка отправлена";
+            ReportUrlBox.Text = "";
+            ReportUrlHint.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            ReportStatus.Text = "error: " + ex.Message;
+        }
+        finally
+        {
+            ReportButton.IsEnabled = true;
+        }
     }
 
     private void InitializeTray()
