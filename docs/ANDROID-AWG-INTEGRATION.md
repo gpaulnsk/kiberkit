@@ -33,6 +33,12 @@ AmneziaWG к VPS и WARP.
 - Своё приложение исключено из VPN (`AddDisallowedApplication`), чтобы
   сокеты mihomo не уходили в собственный tun. Поэтому app-probe ходит
   напрямую и не является проверкой туннеля.
+- Параметры последнего подключения (профиль, ключ, адрес, MTU) лежат в
+  приватных `files/vpn`; при старте без extras (always-on, перезагрузка)
+  сервис поднимается из них.
+- Статус: сервис пишет `files/vpn/state.txt` (`starting` / `connected
+  mihomo …` / `stopped`), UI его опрашивает. RESTful API на
+  Android-сборке mihomo не поднимается, поэтому контроллер не используется.
 - `MihomoAndroidConfig` в Core добавляет к профилю:
   `tun: enable, stack gvisor, file-descriptor, auto-route false,
   dns-hijack any:53`.

@@ -50,14 +50,25 @@ public class KkVpnService : VpnService
         var key = intent?.GetStringExtra(ExtraKey);
         var address = intent?.GetStringExtra(ExtraAddress);
         var mtu = intent?.GetIntExtra(ExtraMtu, 1280) ?? 1280;
+
         if (string.IsNullOrEmpty(profile) || string.IsNullOrEmpty(key) || string.IsNullOrEmpty(address))
         {
-            global::Android.Util.Log.Error("KiberkitVpn", "missing profile/key/address extras");
-            StopSelf();
-            return StartCommandResult.NotSticky;
+            var saved = LoadParams();
+            if (saved is not { } stored)
+            {
+                global::Android.Util.Log.Error("KiberkitVpn", "no extras and no saved vpn params");
+                StopSelf();
+                return StartCommandResult.NotSticky;
+            }
+
+            profile = stored.Profile;
+            key = stored.Key;
+            address = stored.Address;
+            mtu = stored.Mtu;
         }
 
         StartForeground(NotificationId, BuildNotification("Подключение..."));
+        WriteState("starting");
         _ = Task.Run(() => StartTunnel(profile, key, address, mtu));
         return StartCommandResult.Sticky;
     }
@@ -66,6 +77,8 @@ public class KkVpnService : VpnService
     {
         try
         {
+            SaveParams(profile, key, address, mtu);
+
             var (ip, prefix) = SplitAddress(address);
             var builder = new Builder(this)
                 .SetSession("Kiberkit")
@@ -81,7 +94,7 @@ public class KkVpnService : VpnService
             _descriptor = builder.Establish() ?? throw new InvalidOperationException("VpnService.Establish returned null");
             var fd = _descriptor.DetachFd();
 
-            var secret = Guid.NewGuid().ToString("N");
+            var secret = EnsureSecret();
             var config = MihomoAndroidConfig.Build(profile, fd, key, secret);
             StartMihomo(fd, config);
             _started = true;
@@ -89,6 +102,7 @@ public class KkVpnService : VpnService
             var manager = (NotificationManager?)GetSystemService(NotificationService);
             manager?.Notify(NotificationId, BuildNotification("Подключено"));
             global::Android.Util.Log.Info("KiberkitVpn", "mihomo started, fd=" + fd);
+            WriteState("connected mihomo " + MihomoVersion());
         }
         catch (Exception ex)
         {
@@ -156,6 +170,7 @@ public class KkVpnService : VpnService
         }
 
         StopForeground(StopForegroundFlags.Remove);
+        WriteState("stopped");
     }
 
     private Notification BuildNotification(string text)
@@ -173,6 +188,79 @@ public class KkVpnService : VpnService
             .SetContentIntent(pending)
             .SetOngoing(true)
             .Build();
+    }
+
+    private static string VpnDir()
+    {
+        var dir = System.IO.Path.Combine(global::Android.App.Application.Context.FilesDir!.AbsolutePath, "vpn");
+        System.IO.Directory.CreateDirectory(dir);
+        return dir;
+    }
+
+    private static void SaveParams(string profile, string key, string address, int mtu)
+    {
+        var dir = VpnDir();
+        System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "profile.yaml"), profile);
+        System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "private.key"), key);
+        System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "meta.txt"), address + "\n" + mtu);
+    }
+
+    private static (string Profile, string Key, string Address, int Mtu)? LoadParams()
+    {
+        try
+        {
+            var dir = VpnDir();
+            var profile = System.IO.Path.Combine(dir, "profile.yaml");
+            var key = System.IO.Path.Combine(dir, "private.key");
+            var meta = System.IO.Path.Combine(dir, "meta.txt");
+            if (!System.IO.File.Exists(profile) || !System.IO.File.Exists(key) || !System.IO.File.Exists(meta)) return null;
+
+            var lines = System.IO.File.ReadAllLines(meta);
+            if (lines.Length < 2 || !int.TryParse(lines[1], out var mtu)) return null;
+            return (System.IO.File.ReadAllText(profile), System.IO.File.ReadAllText(key).Trim(), lines[0].Trim(), mtu);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private static string EnsureSecret()
+    {
+        var path = System.IO.Path.Combine(VpnDir(), "secret.txt");
+        if (System.IO.File.Exists(path))
+        {
+            var existing = System.IO.File.ReadAllText(path).Trim();
+            if (existing.Length > 0) return existing;
+        }
+
+        var secret = Guid.NewGuid().ToString("N");
+        System.IO.File.WriteAllText(path, secret);
+        return secret;
+    }
+
+    private static void WriteState(string text)
+    {
+        try
+        {
+            System.IO.File.WriteAllText(System.IO.Path.Combine(VpnDir(), "state.txt"), text);
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    private static string MihomoVersion()
+    {
+        try
+        {
+            var method = LoadMobileClass().GetMethod("version");
+            return method.Invoke(null)?.ToString() ?? "?";
+        }
+        catch (Exception)
+        {
+            return "?";
+        }
     }
 
     private static (string Ip, int Prefix) SplitAddress(string address)

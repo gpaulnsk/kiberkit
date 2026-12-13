@@ -88,29 +88,41 @@ public partial class MainPage : ContentPage
 
         StatusLabel.Text = "VPN запускается";
         DetailLabel.Text = $"{peer.Server}:{peer.Port}  {peer.AddressCidr}";
-        _ = ProbeAsync();
+        _ = WaitForMihomoAsync();
     }
 
-    private async Task ProbeAsync()
+    private async Task WaitForMihomoAsync()
     {
-        await Task.Delay(6000);
-        try
+        await Task.Delay(2000);
+
+        var dir = Path.Combine(Platform.AppContext.FilesDir!.AbsolutePath, "vpn");
+        for (var attempt = 0; attempt < 30; attempt++)
         {
-            global::Android.Util.Log.Info("KiberkitVpn", "app probe start");
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-            using var response = await http.GetAsync("https://www.gstatic.com/generate_204");
-            var code = (int)response.StatusCode;
-            global::Android.Util.Log.Info("KiberkitVpn", "app probe http " + code);
-            MainThread.BeginInvokeOnMainThread(() =>
+            try
             {
-                StatusLabel.Text = "VPN подключён";
-                DetailLabel.Text = "app probe (direct): HTTP " + code;
-            });
+                var statePath = Path.Combine(dir, "state.txt");
+                if (File.Exists(statePath))
+                {
+                    var state = File.ReadAllText(statePath).Trim();
+                    if (state.StartsWith("connected", StringComparison.OrdinalIgnoreCase))
+                    {
+                        global::Android.Util.Log.Info("KiberkitVpn", "state: " + state);
+                        MainThread.BeginInvokeOnMainThread(() =>
+                        {
+                            StatusLabel.Text = "VPN подключён";
+                            DetailLabel.Text = state;
+                        });
+                        return;
+                    }
+                }
+            }
+            catch (Exception)
+            {
+            }
+
+            await Task.Delay(1000);
         }
-        catch (Exception ex)
-        {
-            global::Android.Util.Log.Error("KiberkitVpn", "app probe error: " + ex.Message);
-            MainThread.BeginInvokeOnMainThread(() => DetailLabel.Text = "app probe error: " + ex.Message);
-        }
+
+        MainThread.BeginInvokeOnMainThread(() => DetailLabel.Text = "нет статуса от VPN-сервиса");
     }
 }
