@@ -1,8 +1,10 @@
 ﻿using System.Text.RegularExpressions;
+using Android.Content;
 using Android.OS;
 using Kiberkit.Core.Crypto;
 using Kiberkit.Core.Enrollment;
 using Kiberkit.Core.Profiles;
+using Kiberkit.Core.Update;
 using Kiberkit.Core.WireGuard;
 
 namespace Kiberkit.Android.Maui;
@@ -19,6 +21,11 @@ public partial class MainPage : ContentPage
     private string? _installedProfile;
     private bool _busy;
     private CancellationTokenSource? _statePoll;
+    private UpdateService? _updateService;
+    private UpdateManifest? _pendingUpdate;
+
+    private const string UpdateManifestUrl =
+        "https://raw.githubusercontent.com/gpaulnsk/kiberkit/main/updates/android/latest.json";
 
     public MainPage()
     {
@@ -335,6 +342,72 @@ public partial class MainPage : ContentPage
         }
 
         MainThread.BeginInvokeOnMainThread(() => DetailLabel.Text = "нет статуса от VPN-сервиса");
+    }
+
+    private async void CheckUpdate_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            UpdateStatusLabel.Text = "проверка...";
+            _updateService = new UpdateService(
+                new HttpClient { Timeout = TimeSpan.FromSeconds(30) },
+                new Uri(UpdateManifestUrl));
+            var manifest = await _updateService.FetchManifestAsync();
+            if (UpdateService.CompareVersions(AppInfo.Current.VersionString, manifest.Version) > 0)
+            {
+                _pendingUpdate = manifest;
+                UpdateStatusLabel.Text = "доступно " + manifest.Version;
+                ApplyUpdateButton.IsEnabled = true;
+            }
+            else
+            {
+                _pendingUpdate = null;
+                UpdateStatusLabel.Text = "обновлений нет";
+                ApplyUpdateButton.IsEnabled = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusLabel.Text = "error: " + ex.Message;
+        }
+    }
+
+    private async void ApplyUpdate_Click(object? sender, EventArgs e)
+    {
+        if (_pendingUpdate is null || _updateService is null) return;
+
+        var context = Platform.AppContext;
+        try
+        {
+            if (Build.VERSION.SdkInt >= BuildVersionCodes.O &&
+                !context.PackageManager!.CanRequestPackageInstalls())
+            {
+                UpdateStatusLabel.Text = "разрешите установку из Kiberkit";
+                var settings = new Intent(Android.Provider.Settings.ActionManageUnknownAppSources);
+                settings.SetData(Android.Net.Uri.Parse("package:" + context.PackageName));
+                settings.AddFlags(ActivityFlags.NewTask);
+                context.StartActivity(settings);
+                return;
+            }
+
+            UpdateStatusLabel.Text = "скачивание...";
+            var apk = Path.Combine(context.CacheDir!.AbsolutePath, "kiberkit-update.apk");
+            await _updateService.DownloadAsync(_pendingUpdate, apk);
+
+            var uri = AndroidX.Core.Content.FileProvider.GetUriForFile(
+                context,
+                context.PackageName + ".fileprovider",
+                new Java.IO.File(apk));
+            var intent = new Intent(Intent.ActionView);
+            intent.SetDataAndType(uri, "application/vnd.android.package-archive");
+            intent.AddFlags(ActivityFlags.GrantReadUriPermission | ActivityFlags.NewTask);
+            context.StartActivity(intent);
+            UpdateStatusLabel.Text = "подтвердите установку";
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusLabel.Text = "error: " + ex.Message;
+        }
     }
 
     private static string DefaultClientName()

@@ -122,6 +122,11 @@ public partial class MainWindow : Window
 
         InitializeTray();
         StartExitListener();
+        Loaded += async (_, _) =>
+        {
+            await Task.Delay(2500);
+            CheckUpdate_Click(this, new RoutedEventArgs());
+        };
         Closing += (_, args) =>
         {
             if (_exiting) return;
@@ -547,7 +552,7 @@ public partial class MainWindow : Window
         {
             SetBusy(true, "проверка обновлений...");
             var server = Environment.GetEnvironmentVariable("KK_UPDATE_SERVER");
-            if (string.IsNullOrWhiteSpace(server)) server = "https://kiberkit.duckdns.org/mini/wpf";
+            if (string.IsNullOrWhiteSpace(server)) server = "https://raw.githubusercontent.com/gpaulnsk/kiberkit/main/updates/windows";
             _updateService = UpdateService.FromServer(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, server);
 
             var manifest = await _updateService.FetchManifestAsync();

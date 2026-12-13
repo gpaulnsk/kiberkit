@@ -23,6 +23,14 @@
                 <Button x:Name="PollButton" Text="ПРОВЕРИТЬ" Clicked="Poll_Clicked" />
             </HorizontalStackLayout>
             <Label x:Name="EnrollStatusLabel" Text="—" FontSize="12" TextColor="Gray" />
+
+            <BoxView HeightRequest="1" Color="LightGray" Margin="0,10" />
+            <Label Text="ОБНОВЛЕНИЕ" FontAttributes="Bold" />
+            <Label x:Name="UpdateStatusLabel" Text="не проверялось" FontSize="12" TextColor="Gray" />
+            <HorizontalStackLayout Spacing="8">
+                <Button x:Name="CheckUpdateButton" Text="ПРОВЕРИТЬ" Clicked="CheckUpdate_Click" />
+                <Button x:Name="ApplyUpdateButton" Text="СКАЧАТЬ И ОБНОВИТЬ" IsEnabled="False" Clicked="ApplyUpdate_Click" />
+            </HorizontalStackLayout>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
