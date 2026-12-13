@@ -78,6 +78,7 @@
   заявка, опрос, установка профиля); тестовый клиент `kk-android-test`
   на слоте 21. Release: targetSdk 36, keystore и подписанные APK/AAB
   (`tools/vm-publish-release.ps1`); release APK проверен на `kk-ui`.
+  Always-on/kill switch проверены перезагрузкой (VPN поднялся сам).
   Детали — `docs/ANDROID-AWG-INTEGRATION.md`, `docs/RELEASE-SIGNING.md`.
   Обёртка `android/awg-mobile` (amneziawg-go) не используется.
 - Android-конвейер (13.12.2026): Release APK (29.7 МБ) собран на server2025

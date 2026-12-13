@@ -43,6 +43,26 @@ AmneziaWG к VPS и WARP.
   `tun: enable, stack gvisor, file-descriptor, auto-route false,
   dns-hijack any:53`.
 
+## Always-on и kill switch
+
+- Манифест: `android.net.VpnService.SUPPORTS_ALWAYS_ON=true` в
+  `<application>`, intent-filter `android.net.VpnService`, FGS
+  `specialUse`; сервис `BIND_VPN_SERVICE`.
+- Параметры последнего подключения сохраняются в `files/vpn`, поэтому
+  при старте без extras сервис поднимается сам.
+- Проверено на `kk-ui`: после `adb reboot` (unlock) VPN поднялся без
+  запуска приложения — `tun0 10.8.2.21`, `VPN CONNECTED`,
+  `always_on_vpn_lockdown=1` (block connections without VPN).
+- UI Settings на эмуляторе показывает тумблеры выключенными/disabled
+  (особенность страницы при legacy secure-настройке); фактическая
+  проверка — состояние VPN после ребута. На реальном устройстве
+  включать через Settings → VPN → KIBERKIT.
+- Per-app routing: MVP исключает только собственное приложение
+  (`AddDisallowedApplication`); выбор приложений — средствами ОС,
+  отдельного UI нет.
+- IPv6 в VPN выключен (`AllowFamily(AF_INET)`), сервер не форвардит
+  IPv6; трафик IPv6 идёт вне туннеля.
+
 ## Патч mihomo
 
 Стандартный mihomo на Android читает `/data/system/packages.xml`
