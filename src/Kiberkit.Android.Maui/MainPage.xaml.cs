@@ -101,7 +101,7 @@ public partial class MainPage : ContentPage
 
         var open = !body.IsVisible;
         body.IsVisible = open;
-        label.Text = (open ? "[-] " : "[+] ") + title;
+        label.Text = (open ? "[-]  " : "[+]  ") + title;
     }
 
     private async Task PollVpnStateAsync(CancellationToken token)
@@ -420,8 +420,16 @@ public partial class MainPage : ContentPage
             }
 
             UpdateStatusLabel.Text = "скачивание...";
+            UpdateProgress.IsVisible = true;
+            UpdateProgress.Progress = 0;
+            var progress = new Progress<double>(value => MainThread.BeginInvokeOnMainThread(() =>
+            {
+                UpdateProgress.Progress = value;
+                UpdateStatusLabel.Text = $"скачивание {value:P0}";
+            }));
             var apk = Path.Combine(context.CacheDir!.AbsolutePath, "kiberkit-update.apk");
-            await _updateService.DownloadAsync(_pendingUpdate, apk);
+            await _updateService.DownloadAsync(_pendingUpdate, apk, progress);
+            UpdateProgress.IsVisible = false;
 
             var uri = AndroidX.Core.Content.FileProvider.GetUriForFile(
                 context,
@@ -431,10 +439,11 @@ public partial class MainPage : ContentPage
             intent.SetDataAndType(uri, "application/vnd.android.package-archive");
             intent.AddFlags(ActivityFlags.GrantReadUriPermission | ActivityFlags.NewTask);
             context.StartActivity(intent);
-            UpdateStatusLabel.Text = "подтвердите установку";
+            UpdateStatusLabel.Text = "";
         }
         catch (Exception ex)
         {
+            UpdateProgress.IsVisible = false;
             UpdateStatusLabel.Text = "error: " + ex.Message;
         }
     }

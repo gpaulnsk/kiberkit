@@ -674,7 +674,15 @@ public partial class MainWindow : Window
         {
             SetBusy(true, "скачивание обновления...");
             var zip = Path.Combine(Path.GetTempPath(), "kk-update", $"wpf-{_pendingUpdate.Version}.zip");
-            await _updateService.DownloadAsync(_pendingUpdate, zip);
+            UpdateProgress.Visibility = Visibility.Visible;
+            UpdateProgress.Value = 0;
+            var progress = new Progress<double>(value =>
+            {
+                UpdateProgress.Value = value;
+                UpdateStateText.Text = $"скачивание {value:P0}";
+            });
+            await _updateService.DownloadAsync(_pendingUpdate, zip, progress);
+            UpdateProgress.Visibility = Visibility.Collapsed;
             Disconnect();
 
             var exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Kiberkit.Windows.Wpf.exe");
@@ -700,6 +708,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            UpdateProgress.Visibility = Visibility.Collapsed;
             UpdateStateText.Text = "error: " + ex.Message;
         }
         finally

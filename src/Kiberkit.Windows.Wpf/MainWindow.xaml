@@ -47,6 +47,7 @@
                             <StackPanel>
                                 <Button x:Name="HdrConnect" Content="[+] ПОДКЛЮЧЕНИЕ" Tag="connect" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
                                 <StackPanel x:Name="BodyConnect" Margin="0,8,0,0" Visibility="Collapsed">
+                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
                                     <Button x:Name="ConnectButton" Content="ПОДКЛЮЧИТЬ" Style="{StaticResource PrimaryButton}"
                                             Click="Connect_Click" />
                                     <Button x:Name="DisconnectButton" Content="ОТКЛЮЧИТЬ" Style="{StaticResource DangerButton}"
@@ -59,6 +60,7 @@
                             <StackPanel>
                                 <Button x:Name="HdrAutostart" Content="[+] АВТОЗАПУСК" Tag="autostart" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
                                 <StackPanel x:Name="BodyAutostart" Margin="0,8,0,0" Visibility="Collapsed">
+                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
                                     <CheckBox x:Name="ChkAutostart" Content="Запускать при старте Windows"
                                               Checked="Autostart_Changed" Unchecked="Autostart_Changed" />
                                 </StackPanel>
@@ -69,6 +71,7 @@
                             <StackPanel>
                                 <Button x:Name="HdrSettings" Content="[+] СОСТОЯНИЕ" Tag="settings" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
                                 <StackPanel x:Name="BodySettings" Margin="0,8,0,0" Visibility="Collapsed">
+                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
                                     <TextBlock x:Name="CoreState" Text="остановлено" FontSize="18" FontWeight="Bold" Margin="0,0,0,8" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -98,6 +101,7 @@
                                 <Button x:Name="HdrUpdate" Content="[+] ОБНОВЛЕНИЕ" Tag="update" Click="CardHeader_Click"
                                         Style="{StaticResource CardHeaderButton}" />
                                 <StackPanel x:Name="BodyUpdate" Margin="0,8,0,0" Visibility="Collapsed">
+                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
                                     <TextBlock x:Name="VersionText" Style="{StaticResource Caption}" Margin="0,0,0,6" />
                                     <StackPanel Orientation="Horizontal">
                                         <Button x:Name="CheckUpdateButton" Content="ПРОВЕРИТЬ" Style="{StaticResource SecondaryButton}"
@@ -107,6 +111,7 @@
                                     </StackPanel>
                                     <TextBlock x:Name="UpdateStateText" Style="{StaticResource Caption}" Margin="0,8,0,0"
                                                TextWrapping="Wrap" Text="не проверялось" />
+                                    <ProgressBar x:Name="UpdateProgress" Height="4" Minimum="0" Maximum="1" Value="0" Visibility="Collapsed" Margin="0,8,0,0" Foreground="{StaticResource AccentBrush}" Background="{StaticResource ElevatedBrush}" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -119,6 +124,7 @@
                             <StackPanel>
                                 <Button x:Name="HdrEnroll" Content="[+] РЕГИСТРАЦИЯ" Tag="enroll" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
                                 <StackPanel x:Name="BodyEnroll" Margin="0,8,0,0" Visibility="Collapsed">
+                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
                                     <TextBlock Text="ПРОФИЛЬ" Style="{StaticResource CardTitle}" />
                                     <TextBlock x:Name="ProfileName" TextWrapping="Wrap" Text="не найден" Margin="0,6,0,8" />
                                     <Button x:Name="ReloadButton" Content="ОБНОВИТЬ ПРОФИЛЬ" Style="{StaticResource SecondaryButton}"
@@ -141,6 +147,7 @@
                         <StackPanel>
                             <Button x:Name="HdrReport" Content="[+] ОТПРАВКА ССЫЛОК" Tag="report" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
                             <StackPanel x:Name="BodyReport" Margin="0,8,0,0" Visibility="Collapsed">
+                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
                                 <Border BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1">
                                     <StackPanel>
                                         <Border Background="{StaticResource ElevatedBrush}" Padding="8,6">

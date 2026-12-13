@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="Kiberkit.Android.Maui.MainPage"
@@ -24,9 +24,10 @@
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer Tapped="Header_Tapped" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrConnectLabel" Text="[+] ПОДКЛЮЧЕНИЕ" Style="{StaticResource KkSectionTitle}" />
+                        <Label x:Name="HdrConnectLabel" Text="[+]  ПОДКЛЮЧЕНИЕ" Style="{StaticResource KkSectionTitle}" />
                     </Grid>
                     <VerticalStackLayout x:Name="BodyConnect" IsVisible="False" Spacing="8">
+                        <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
                         <Label x:Name="DetailLabel" Text="—" Style="{StaticResource KkCaption}" />
                         <Button x:Name="ConnectButton" Text="ПОДКЛЮЧИТЬ" Style="{StaticResource KkPrimary}" Clicked="Connect_Clicked" />
                         <Button x:Name="DisconnectButton" Text="ОТКЛЮЧИТЬ" Style="{StaticResource KkSecondary}" Clicked="Disconnect_Clicked" />
@@ -40,9 +41,10 @@
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer Tapped="Header_Tapped" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrEnrollLabel" Text="[+] РЕГИСТРАЦИЯ" Style="{StaticResource KkSectionTitle}" />
+                        <Label x:Name="HdrEnrollLabel" Text="[+]  РЕГИСТРАЦИЯ" Style="{StaticResource KkSectionTitle}" />
                     </Grid>
                     <VerticalStackLayout x:Name="BodyEnroll" IsVisible="False" Spacing="8">
+                        <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
                         <Entry x:Name="EnrollNameEntry" Placeholder="имя клиента" Style="{StaticResource KkEntry}" />
                         <HorizontalStackLayout Spacing="8">
                             <Button x:Name="EnrollButton" Text="ЗАЯВКА" Style="{StaticResource KkPrimary}" Clicked="Enroll_Clicked" />
@@ -59,10 +61,12 @@
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer Tapped="Header_Tapped" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrUpdateLabel" Text="[+] ОБНОВЛЕНИЕ" Style="{StaticResource KkSectionTitle}" />
+                        <Label x:Name="HdrUpdateLabel" Text="[+]  ОБНОВЛЕНИЕ" Style="{StaticResource KkSectionTitle}" />
                     </Grid>
                     <VerticalStackLayout x:Name="BodyUpdate" IsVisible="False" Spacing="8">
+                        <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
                         <Label x:Name="UpdateStatusLabel" Text="не проверялось" Style="{StaticResource KkCaption}" />
+                        <ProgressBar x:Name="UpdateProgress" IsVisible="False" Progress="0" ProgressColor="{StaticResource KkAccent}" Margin="0,4,0,4" />
                         <HorizontalStackLayout Spacing="8">
                             <Button x:Name="CheckUpdateButton" Text="ПРОВЕРИТЬ" Style="{StaticResource KkSecondary}" Clicked="CheckUpdate_Click" />
                             <Button x:Name="ApplyUpdateButton" Text="ОБНОВИТЬ" Style="{StaticResource KkPrimary}" IsEnabled="False" Clicked="ApplyUpdate_Click" />
@@ -77,9 +81,10 @@
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer Tapped="Header_Tapped" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrAppsLabel" Text="[+] ПРИЛОЖЕНИЯ" Style="{StaticResource KkSectionTitle}" />
+                        <Label x:Name="HdrAppsLabel" Text="[+]  ПРИЛОЖЕНИЯ" Style="{StaticResource KkSectionTitle}" />
                     </Grid>
                     <VerticalStackLayout x:Name="BodyApps" IsVisible="False" Spacing="8">
+                        <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
                         <Label Text="Приложения через ВПН" FontAttributes="Bold" FontSize="15" />
                         <Label Text="Отметьте приложения, которые пойдут через ВПН" Style="{StaticResource KkCaption}" />
                         <VerticalStackLayout x:Name="AppsList" Spacing="0">

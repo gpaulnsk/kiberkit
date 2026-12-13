@@ -76,7 +76,7 @@ public sealed class UpdateService
         return string.Equals(local.Trim(), remote.Trim(), StringComparison.OrdinalIgnoreCase) ? 0 : 1;
     }
 
-    public async Task<string> DownloadAsync(UpdateManifest manifest, string destinationPath, CancellationToken ct = default)
+    public async Task<string> DownloadAsync(UpdateManifest manifest, string destinationPath, IProgress<double>? progress = null, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(manifest.Sha256)) throw new UpdateException("manifest has no sha256");
         if (string.IsNullOrWhiteSpace(manifest.Url)) throw new UpdateException("manifest has no url");
@@ -88,9 +88,19 @@ public sealed class UpdateService
         using (var response = await _http.GetAsync(manifest.Url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false))
         {
             if (!response.IsSuccessStatusCode) throw new UpdateException($"package HTTP {(int)response.StatusCode}");
+            var total = response.Content.Headers.ContentLength;
             await using var source = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
             await using var target = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None);
-            await source.CopyToAsync(target, ct).ConfigureAwait(false);
+            var buffer = new byte[81920];
+            long received = 0;
+            int read;
+            while ((read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), ct).ConfigureAwait(false)) > 0)
+            {
+                await target.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
+                received += read;
+                if (progress is not null && total is > 0)
+                    progress.Report(Math.Clamp((double)received / total.Value, 0, 1));
+            }
         }
 
         string hash;
