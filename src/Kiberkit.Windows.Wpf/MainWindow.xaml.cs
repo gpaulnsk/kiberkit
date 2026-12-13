@@ -75,6 +75,8 @@ public partial class MainWindow : Window
 
         EnrollNameBox.Text = Environment.MachineName.ToLowerInvariant();
         VersionText.Text = "версия " + CurrentVersion;
+        HeaderVersion.Text = "v" + CurrentVersion;
+        ShowPage("connect");
         CheckGrid.ItemsSource = _checks;
 
         _initializing = true;
@@ -126,6 +128,30 @@ public partial class MainWindow : Window
             args.Cancel = true;
             Hide();
         };
+    }
+
+    private void Nav_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string page }) ShowPage(page);
+    }
+
+    private void ShowPage(string page)
+    {
+        var pages = new (string Key, FrameworkElement Page, Button Button)[]
+        {
+            ("connect", PageConnect, NavConnect),
+            ("enroll", PageEnroll, NavEnroll),
+            ("logs", PageLogs, NavLogs),
+            ("diag", PageDiag, NavDiag),
+            ("settings", PageSettings, NavSettings),
+        };
+
+        foreach (var item in pages)
+        {
+            var active = item.Key == page;
+            item.Page.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+            item.Button.Style = (Style)FindResource(active ? "PrimaryButton" : "SecondaryButton");
+        }
     }
 
     private void InitializeTray()
