@@ -2,7 +2,8 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="Kiberkit.Android.Maui.ExclusionsPage"
-             Title="Настройка приложений">
+             Title="Приложения"
+             BackgroundColor="{StaticResource KkCanvas}">
     <Grid Padding="16" RowSpacing="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -12,7 +13,7 @@
 
         <VerticalStackLayout Grid.Row="0">
             <Label Text="Приложения через ВПН" FontAttributes="Bold" FontSize="16" />
-            <Label Text="Отметьте приложения, которые пойдут через ВПН" FontSize="12" TextColor="Gray" />
+            <Label Text="Отметьте приложения, которые пойдут через ВПН" Style="{StaticResource KkCaption}" />
         </VerticalStackLayout>
 
         <CollectionView x:Name="AppsView" Grid.Row="1">
@@ -21,9 +22,10 @@
                     <Grid Padding="0,6" ColumnDefinitions="*,Auto">
                         <VerticalStackLayout>
                             <Label Text="{Binding Label}" FontSize="15" />
-                            <Label Text="{Binding Package}" FontSize="10" TextColor="Gray" />
+                            <Label Text="{Binding Package}" FontSize="10" TextColor="{StaticResource KkMute}" />
                         </VerticalStackLayout>
                         <CheckBox Grid.Column="1" IsChecked="{Binding Included, Mode=TwoWay}"
+                                  Color="{StaticResource KkAccent}"
                                   CheckedChanged="Included_Changed" VerticalOptions="Center" />
                     </Grid>
                 </DataTemplate>
@@ -31,6 +33,6 @@
         </CollectionView>
 
         <Label Grid.Row="2" Text="Изменения применятся после переподключения VPN."
-               FontSize="11" TextColor="Gray" />
+               Style="{StaticResource KkCaption}" />
     </Grid>
 </ContentPage>

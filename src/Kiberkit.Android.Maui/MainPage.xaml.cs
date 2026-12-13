@@ -81,6 +81,23 @@ public partial class MainPage : ContentPage
         base.OnDisappearing();
     }
 
+    private void Header_Clicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { ClassId: string key } header) return;
+        var (body, title) = key switch
+        {
+            "connect" => (BodyConnect, "ПОДКЛЮЧЕНИЕ"),
+            "enroll" => (BodyEnroll, "РЕГИСТРАЦИЯ"),
+            "update" => (BodyUpdate, "ОБНОВЛЕНИЕ"),
+            _ => ((VerticalStackLayout?)null, string.Empty),
+        };
+        if (body is null) return;
+
+        var open = !body.IsVisible;
+        body.IsVisible = open;
+        header.Text = (open ? "[-] " : "[+] ") + title;
+    }
+
     private async Task PollVpnStateAsync(CancellationToken token)
     {
         while (!token.IsCancellationRequested)
@@ -104,20 +121,26 @@ public partial class MainPage : ContentPage
         {
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                StatusLabel.Text = "VPN подключён";
+                StatusLabel.Text = "Подключено";
+                StatusDot.Color = Color.FromArgb("#30D158");
                 DetailLabel.Text = state;
             });
         }
         else if (state.StartsWith("starting", StringComparison.OrdinalIgnoreCase))
         {
-            MainThread.BeginInvokeOnMainThread(() => StatusLabel.Text = "VPN запускается");
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                StatusLabel.Text = "Подключение...";
+                StatusDot.Color = Color.FromArgb("#FF9F0A");
+            });
         }
         else if (state.StartsWith("stopped", StringComparison.OrdinalIgnoreCase))
         {
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                if (StatusLabel.Text is "VPN подключён" or "VPN запускается" or "не подключено")
-                    StatusLabel.Text = "не подключено";
+                if (StatusLabel.Text is "Подключено" or "Подключение..." or "Отключено")
+                    StatusLabel.Text = "Отключено";
+                StatusDot.Color = Color.FromArgb("#FF3B30");
             });
         }
     }

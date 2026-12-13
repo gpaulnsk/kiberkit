@@ -1,7 +1,11 @@
 <Shell
     x:Class="Kiberkit.Android.Maui.AppShell"
     xmlns:local="clr-namespace:Kiberkit.Android.Maui"
-    Title="Kiberkit.Android.Maui">
+    Title="Kiberkit.Android.Maui"
+    Shell.TabBarBackgroundColor="#1A1717"
+    Shell.TabBarForegroundColor="#007AFF"
+    Shell.TabBarTitleColor="#007AFF"
+    Shell.TabBarUnselectedColor="#9A9898">
 
     <TabBar>
         <ShellContent
@@ -10,7 +14,7 @@
             Route="MainPage" />
 
         <ShellContent
-            Title="Настройка приложений"
+            Title="Приложения"
             ContentTemplate="{DataTemplate local:ExclusionsPage}"
             Route="ExclusionsPage" />
     </TabBar>
