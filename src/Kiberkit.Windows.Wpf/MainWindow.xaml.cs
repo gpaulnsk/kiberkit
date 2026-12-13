@@ -124,7 +124,11 @@ public partial class MainWindow : Window
         StartExitListener();
         Loaded += async (_, _) =>
         {
-            await Task.Delay(2500);
+            await Task.Delay(1500);
+            if (_settings.AutoStartCore && FindProfilePath() is not null && !_core.GetStatus(_settings.ProxyPort).Running)
+                await ConnectAsync();
+
+            await Task.Delay(1500);
             if (_settings.SystemProxy && !_core.GetStatus(_settings.ProxyPort).Running)
             {
                 UpdateStateText.Text = "проверка после подключения";
