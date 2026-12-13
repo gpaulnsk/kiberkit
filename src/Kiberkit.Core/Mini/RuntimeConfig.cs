@@ -67,6 +67,9 @@ public static partial class RuntimeConfig
             {
                 // Rule-providers live on the kit site; never depend on WARP to fetch them.
                 output.Add("  - DOMAIN-SUFFIX,kiberkit.duckdns.org,DIRECT");
+                // Update manifests and release assets must not go through WARP/VPS.
+                output.Add("  - DOMAIN-SUFFIX,github.com,DIRECT");
+                output.Add("  - DOMAIN-SUFFIX,githubusercontent.com,DIRECT");
             }
         }
 
