@@ -29,6 +29,7 @@ public sealed record MiniCheckRow(string Url, string Mode, int Code, double Time
 public partial class MainWindow : Window
 {
     private const string AutostartName = "KiberkitMini";
+    private const string ExitEventName = "KiberkitMini.Exit";
 
     private readonly string _root;
     private readonly SettingsStore _settingsStore;
@@ -118,6 +119,7 @@ public partial class MainWindow : Window
         };
 
         InitializeTray();
+        StartExitListener();
         Closing += (_, args) =>
         {
             if (_exiting) return;
@@ -149,6 +151,30 @@ public partial class MainWindow : Window
 
         _tray.ContextMenuStrip = menu;
         _tray.DoubleClick += (_, _) => RestoreWindow();
+    }
+
+    private void StartExitListener()
+    {
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, ExitEventName);
+                signal.WaitOne();
+                Dispatcher.BeginInvoke(() =>
+                {
+                    _exiting = true;
+                    Close();
+                });
+            }
+            catch (Exception)
+            {
+            }
+        })
+        {
+            IsBackground = true,
+        };
+        thread.Start();
     }
 
     private static System.Drawing.Icon LoadTrayIcon()

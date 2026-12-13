@@ -12,6 +12,21 @@ public partial class App : System.Windows.Application
 {
     protected override void OnStartup(StartupEventArgs e)
     {
+        if (e.Args.Contains("--exit"))
+        {
+            try
+            {
+                using var signal = EventWaitHandle.OpenExisting("KiberkitMini.Exit");
+                signal.Set();
+            }
+            catch (Exception)
+            {
+            }
+
+            Shutdown(0);
+            return;
+        }
+
         var applyIndex = Array.IndexOf(e.Args, "--apply-update");
         if (applyIndex >= 0 && applyIndex + 1 < e.Args.Length)
         {

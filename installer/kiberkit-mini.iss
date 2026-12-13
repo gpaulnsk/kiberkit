@@ -58,3 +58,17 @@ Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; F
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\backups"
 Type: files; Name: "{app}\update.log"
+
+[Code]
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+begin
+  if FileExists(ExpandConstant('{app}\Kiberkit.Windows.Wpf.exe')) then
+  begin
+    Exec(ExpandConstant('{app}\Kiberkit.Windows.Wpf.exe'), '--exit', '', SW_HIDE,
+      ewWaitUntilTerminated, ResultCode);
+    Sleep(1500);
+  end;
+  Result := '';
+end;
