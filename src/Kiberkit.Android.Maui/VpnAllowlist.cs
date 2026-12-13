@@ -2,17 +2,31 @@ using System.Text;
 
 namespace Kiberkit.Android.Maui;
 
-/// <summary>Packages that bypass the VPN (split tunneling).</summary>
-public static class VpnExclusions
+/// <summary>
+/// Packages that use the VPN. Apps not listed bypass the tunnel (direct).
+/// An empty list means "all apps" (fallback).
+/// </summary>
+public static class VpnAllowlist
 {
+    public static readonly string[] Defaults =
+    [
+        "com.openai.chatgpt",
+        "com.google.android.apps.bard",
+        "com.google.android.googlequicksearchbox",
+        "com.google.android.youtube",
+        "org.telegram.messenger",
+        "com.android.chrome",
+        "org.mozilla.firefox",
+    ];
+
     private static string FilePath =>
-        Path.Combine(Platform.AppContext.FilesDir!.AbsolutePath, "vpn", "excluded.txt");
+        Path.Combine(Platform.AppContext.FilesDir!.AbsolutePath, "vpn", "included.txt");
 
     public static HashSet<string> Load()
     {
         try
         {
-            if (!File.Exists(FilePath)) return new HashSet<string>(StringComparer.Ordinal);
+            if (!File.Exists(FilePath)) return new HashSet<string>(Defaults, StringComparer.Ordinal);
             return File.ReadAllLines(FilePath, Encoding.UTF8)
                 .Select(line => line.Trim())
                 .Where(line => line.Length > 0)
@@ -20,14 +34,14 @@ public static class VpnExclusions
         }
         catch (Exception)
         {
-            return new HashSet<string>(StringComparer.Ordinal);
+            return new HashSet<string>(Defaults, StringComparer.Ordinal);
         }
     }
 
-    public static void Set(string package, bool excluded)
+    public static void Set(string package, bool included)
     {
         var set = Load();
-        if (excluded) set.Add(package);
+        if (included) set.Add(package);
         else set.Remove(package);
         Save(set);
     }

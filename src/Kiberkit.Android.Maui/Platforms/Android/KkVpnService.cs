@@ -89,17 +89,25 @@ public class KkVpnService : VpnService
             builder.AddRoute("::", 0);
             builder.AddDnsServer("1.1.1.1");
             builder.AddDnsServer("8.8.8.8");
-            // mihomo's own sockets must bypass the VPN to avoid a routing loop.
-            builder.AddDisallowedApplication(PackageName!);
-            foreach (var excluded in VpnExclusions.Load())
+            // Only the allowlisted apps use the tunnel; everything else goes direct.
+            var allowed = VpnAllowlist.Load();
+            if (allowed.Count > 0)
             {
-                try
+                foreach (var package in allowed)
                 {
-                    builder.AddDisallowedApplication(excluded);
+                    try
+                    {
+                        builder.AddAllowedApplication(package);
+                    }
+                    catch (Exception)
+                    {
+                    }
                 }
-                catch (Exception)
-                {
-                }
+            }
+            else
+            {
+                // Fallback: all apps, but never route our own sockets through the tunnel.
+                builder.AddDisallowedApplication(PackageName!);
             }
 
             _descriptor = builder.Establish() ?? throw new InvalidOperationException("VpnService.Establish returned null");

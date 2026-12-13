@@ -17,25 +17,28 @@ public partial class ExclusionsPage : ContentPage
     private void LoadApps()
     {
         var manager = Platform.AppContext.PackageManager!;
-        var excluded = VpnExclusions.Load();
+        var self = Platform.AppContext.PackageName;
+        var included = VpnAllowlist.Load();
         var apps = manager.GetInstalledApplications(PackageInfoFlags.MetaData)
-            .Where(app => app.PackageName is not null && manager.GetLaunchIntentForPackage(app.PackageName) is not null)
+            .Where(app => app.PackageName is not null
+                          && app.PackageName != self
+                          && manager.GetLaunchIntentForPackage(app.PackageName) is not null)
             .Select(app => new AppItem
             {
                 Package = app.PackageName!,
                 Label = manager.GetApplicationLabel(app)?.ToString() ?? app.PackageName!,
-                Excluded = excluded.Contains(app.PackageName!),
+                Included = included.Contains(app.PackageName!),
             })
             .OrderBy(app => app.Label, StringComparer.CurrentCultureIgnoreCase);
 
         foreach (var app in apps) _items.Add(app);
     }
 
-    private void Excluded_Changed(object? sender, CheckedChangedEventArgs e)
+    private void Included_Changed(object? sender, CheckedChangedEventArgs e)
     {
         if (sender is not CheckBox { BindingContext: AppItem item }) return;
-        item.Excluded = e.Value;
-        VpnExclusions.Set(item.Package, e.Value);
+        item.Included = e.Value;
+        VpnAllowlist.Set(item.Package, e.Value);
     }
 }
 
@@ -43,5 +46,5 @@ public sealed class AppItem
 {
     public string Package { get; set; } = string.Empty;
     public string Label { get; set; } = string.Empty;
-    public bool Excluded { get; set; }
+    public bool Included { get; set; }
 }
