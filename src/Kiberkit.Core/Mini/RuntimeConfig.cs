@@ -70,6 +70,10 @@ public static partial class RuntimeConfig
                 // Update manifests and release assets must not go through WARP/VPS.
                 output.Add("  - DOMAIN-SUFFIX,github.com,DIRECT");
                 output.Add("  - DOMAIN-SUFFIX,githubusercontent.com,DIRECT");
+                // WARP is unreliable on mobile; video and speed tests go via the VPS.
+                output.Add("  - RULE-SET,youtube,ChatGPT-Швеция");
+                output.Add("  - DOMAIN-SUFFIX,speedtest.net,ChatGPT-Швеция");
+                output.Add("  - DOMAIN-SUFFIX,ookla.com,ChatGPT-Швеция");
             }
         }
 
