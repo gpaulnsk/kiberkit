@@ -62,8 +62,10 @@ jobs:
               "-p:AndroidSigningStorePass=$env:KS_PASS"
             )
           }
-          dotnet publish $proj -f net11.0-android -c Release -p:AndroidPackageFormats=apk --nologo @sign
           dotnet publish $proj -f net11.0-android -c Release -p:AndroidPackageFormats=aab --nologo @sign
+          if ($LASTEXITCODE -ne 0) { throw "AAB publish failed" }
+          dotnet publish $proj -f net11.0-android -c Release -p:AndroidPackageFormats=apk --nologo @sign
+          if ($LASTEXITCODE -ne 0) { throw "APK publish failed" }
 
       - name: Pack artifacts
         shell: pwsh
