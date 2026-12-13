@@ -87,6 +87,12 @@
   (`tools/vm-publish-release.ps1`); release APK проверен на `kk-ui`.
   Always-on/kill switch проверены перезагрузкой (VPN поднялся сам).
   Детали — `docs/ANDROID-AWG-INTEGRATION.md`, `docs/RELEASE-SIGNING.md`.
+- Android 0.1.1 (13.12.2026): пилот на Redmi Note 8 Pro (MIUI 12) —
+  enrollment (слот 23), VPN, always-on после перезагрузки; исправлен
+  статус UI после boot (опрос состояния), поставлен китовый логотип
+  из `assets/kit-logo.png`, версия видна в приложении. Kill switch —
+  системный, MIUI включает его только вместе с always-on.
+  Детали — `docs/ANDROID-PILOT.md`.
 - Фаза 5 CI (13.12.2026): подготовлены `windows.yml` (тесты, WPF
   publish, zip + SHA256) и `android.yml` (AAR из GitHub Release
   `android-core-v1`, signed APK/AAB, секреты). Скрипт публикации ядра —
