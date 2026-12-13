@@ -130,7 +130,7 @@ public partial class MainWindow : Window
     {
         _tray = new WinForms.NotifyIcon
         {
-            Icon = Drawing.SystemIcons.Application,
+            Icon = LoadTrayIcon(),
             Text = "Kiberkit Mini",
             Visible = true,
         };
@@ -149,6 +149,24 @@ public partial class MainWindow : Window
 
         _tray.ContextMenuStrip = menu;
         _tray.DoubleClick += (_, _) => RestoreWindow();
+    }
+
+    private static System.Drawing.Icon LoadTrayIcon()
+    {
+        try
+        {
+            var path = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(path))
+            {
+                var icon = System.Drawing.Icon.ExtractAssociatedIcon(path);
+                if (icon is not null) return icon;
+            }
+        }
+        catch (Exception)
+        {
+        }
+
+        return System.Drawing.SystemIcons.Application;
     }
 
     private void RestoreWindow()
