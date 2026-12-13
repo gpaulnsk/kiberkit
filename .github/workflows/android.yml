@@ -69,9 +69,14 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
-          $apk = Get-ChildItem src/Kiberkit.Android.Maui/bin/Release/net11.0-android -Recurse -Filter "*-Signed.apk" | Select-Object -First 1
-          $aab = Get-ChildItem src/Kiberkit.Android.Maui/bin/Release/net11.0-android -Recurse -Filter "*-Signed.aab" | Select-Object -First 1
-          if (-not $apk -or -not $aab) { throw "APK/AAB not found" }
+          $apk = Get-ChildItem src/Kiberkit.Android.Maui/bin/Release/net11.0-android -Recurse -Filter "*.apk" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          $aab = Get-ChildItem src/Kiberkit.Android.Maui/bin/Release/net11.0-android -Recurse -Filter "*.aab" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          Write-Host "apk=$($apk.FullName) bytes=$($apk.Length)"
+          Write-Host "aab=$($aab.FullName) bytes=$($aab.Length)"
+          if (-not $apk -or -not $aab) {
+            Get-ChildItem src/Kiberkit.Android.Maui/bin/Release/net11.0-android -Recurse -File | ForEach-Object { Write-Host $_.FullName }
+            throw "APK/AAB not found"
+          }
           Copy-Item $apk.FullName out/kiberkit-android.apk -Force
           Copy-Item $aab.FullName out/kiberkit-android.aab -Force
           $lines = @(
