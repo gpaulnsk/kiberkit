@@ -12,6 +12,7 @@
 
 		<ApplicationTitle>KIBERKIT</ApplicationTitle>
 		<ApplicationId>org.kiberkit.client</ApplicationId>
+		<AndroidTargetSdkVersion>36</AndroidTargetSdkVersion>
 
 		<ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
