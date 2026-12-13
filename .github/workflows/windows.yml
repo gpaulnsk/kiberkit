@@ -1,0 +1,48 @@
+name: windows
+
+on:
+  push:
+    branches: [main, master, "feat/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Test Core
+        run: dotnet test tests/Kiberkit.Tests/Kiberkit.Tests.csproj -c Release --nologo
+
+      - name: Publish WPF Mini
+        run: dotnet publish src/Kiberkit.Windows.Wpf/Kiberkit.Windows.Wpf.csproj -c Release -o out/mini --nologo
+
+      - name: Publish WPF Admin
+        run: dotnet publish src/Kiberkit.Admin.Wpf/Kiberkit.Admin.Wpf.csproj -c Release -o out/admin --nologo
+
+      - name: Pack artifacts
+        shell: pwsh
+        run: |
+          Compress-Archive -Path out/mini/* -DestinationPath out/kiberkit-mini-win.zip -Force
+          Compress-Archive -Path out/admin/* -DestinationPath out/kiberkit-admin-win.zip -Force
+          $lines = @(
+            (Get-FileHash out/kiberkit-mini-win.zip -Algorithm SHA256).Hash.ToLower() + "  kiberkit-mini-win.zip",
+            (Get-FileHash out/kiberkit-admin-win.zip -Algorithm SHA256).Hash.ToLower() + "  kiberkit-admin-win.zip"
+          )
+          $lines | Set-Content out/SHA256SUMS -Encoding ASCII
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            out/kiberkit-mini-win.zip
+            out/kiberkit-admin-win.zip
+            out/SHA256SUMS

@@ -80,6 +80,11 @@
   (`tools/vm-publish-release.ps1`); release APK проверен на `kk-ui`.
   Always-on/kill switch проверены перезагрузкой (VPN поднялся сам).
   Детали — `docs/ANDROID-AWG-INTEGRATION.md`, `docs/RELEASE-SIGNING.md`.
+- Фаза 5 CI (13.12.2026): подготовлены `windows.yml` (тесты, WPF
+  publish, zip + SHA256) и `android.yml` (AAR из GitHub Release
+  `android-core-v1`, signed APK/AAB, секреты). Скрипт публикации ядра —
+  `tools/publish-core-release.ps1`; YAML и PS-синтаксис проверены.
+  Workflows не запускались: нет GitHub-remote.
   Обёртка `android/awg-mobile` (amneziawg-go) не используется.
 - Android-конвейер (13.12.2026): Release APK (29.7 МБ) собран на server2025
   (`tools/vm-publish-apk.ps1`), установлен на `kk-atd` (VM 101), MainActivity

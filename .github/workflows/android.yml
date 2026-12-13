@@ -1,0 +1,89 @@
+name: android
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CORE_RELEASE: android-core-v1
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android --skip-manifest-update
+
+      - name: Fetch mihomo core AAR from release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force android/libs | Out-Null
+          gh release download $env:CORE_RELEASE --pattern mihomo.aar --dir android/libs --clobber
+          gh release download $env:CORE_RELEASE --pattern mihomo.aar.sha256 --dir android/libs --clobber
+          $expected = (Get-Content android/libs/mihomo.aar.sha256 -Raw).Trim().Split(" ")[0].ToLower()
+          $actual = (Get-FileHash android/libs/mihomo.aar -Algorithm SHA256).Hash.ToLower()
+          if ($expected -ne $actual) { throw "mihomo.aar sha256 mismatch: $expected != $actual" }
+
+      - name: Build APK and AAB
+        shell: pwsh
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          $proj = "src/Kiberkit.Android.Maui/Kiberkit.Android.Maui.csproj"
+          $sign = @()
+          if ($env:KS_B64) {
+            New-Item -ItemType Directory -Force C:\keys | Out-Null
+            [IO.File]::WriteAllBytes("C:\keys\release.keystore", [Convert]::FromBase64String($env:KS_B64))
+            $alias = if ($env:KS_ALIAS) { $env:KS_ALIAS } else { "kiberkit" }
+            $sign = @(
+              "-p:AndroidKeyStore=true",
+              "-p:AndroidSigningKeyStore=C:\keys\release.keystore",
+              "-p:AndroidSigningKeyAlias=$alias",
+              "-p:AndroidSigningKeyPass=$env:KS_PASS",
+              "-p:AndroidSigningStorePass=$env:KS_PASS"
+            )
+          }
+          dotnet publish $proj -f net11.0-android -c Release -p:AndroidPackageFormats=apk --nologo @sign
+          dotnet publish $proj -f net11.0-android -c Release -p:AndroidPackageFormats=aab --nologo @sign
+
+      - name: Pack artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          $apk = Get-ChildItem src/Kiberkit.Android.Maui/bin/Release/net11.0-android -Recurse -Filter "*-Signed.apk" | Select-Object -First 1
+          $aab = Get-ChildItem src/Kiberkit.Android.Maui/bin/Release/net11.0-android -Recurse -Filter "*-Signed.aab" | Select-Object -First 1
+          if (-not $apk -or -not $aab) { throw "APK/AAB not found" }
+          Copy-Item $apk.FullName out/kiberkit-android.apk -Force
+          Copy-Item $aab.FullName out/kiberkit-android.aab -Force
+          $lines = @(
+            (Get-FileHash out/kiberkit-android.apk -Algorithm SHA256).Hash.ToLower() + "  kiberkit-android.apk",
+            (Get-FileHash out/kiberkit-android.aab -Algorithm SHA256).Hash.ToLower() + "  kiberkit-android.aab"
+          )
+          $lines | Set-Content out/SHA256SUMS -Encoding ASCII
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: |
+            out/kiberkit-android.apk
+            out/kiberkit-android.aab
+            out/SHA256SUMS
