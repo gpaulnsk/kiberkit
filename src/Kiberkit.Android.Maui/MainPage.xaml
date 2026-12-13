@@ -4,11 +4,22 @@
              x:Class="Kiberkit.Android.Maui.MainPage"
              Title="KIBERKIT">
 
-    <VerticalStackLayout Padding="24" Spacing="14">
-        <Label Text="KIBERKIT VPN" FontSize="24" FontAttributes="Bold" />
-        <Label x:Name="StatusLabel" Text="не подключено" FontSize="16" />
-        <Label x:Name="DetailLabel" Text="—" FontSize="12" TextColor="Gray" />
-        <Button x:Name="ConnectButton" Text="ПОДКЛЮЧИТЬ" Clicked="Connect_Clicked" />
-        <Button x:Name="DisconnectButton" Text="ОТКЛЮЧИТЬ" Clicked="Disconnect_Clicked" />
-    </VerticalStackLayout>
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="12">
+            <Label Text="KIBERKIT VPN" FontSize="24" FontAttributes="Bold" />
+            <Label x:Name="StatusLabel" Text="не подключено" FontSize="16" />
+            <Label x:Name="DetailLabel" Text="—" FontSize="12" TextColor="Gray" />
+            <Button x:Name="ConnectButton" Text="ПОДКЛЮЧИТЬ" Clicked="Connect_Clicked" />
+            <Button x:Name="DisconnectButton" Text="ОТКЛЮЧИТЬ" Clicked="Disconnect_Clicked" />
+
+            <BoxView HeightRequest="1" Color="LightGray" Margin="0,10" />
+            <Label Text="РЕГИСТРАЦИЯ" FontAttributes="Bold" />
+            <Entry x:Name="EnrollNameEntry" Placeholder="имя клиента" />
+            <HorizontalStackLayout Spacing="8">
+                <Button x:Name="EnrollButton" Text="ЗАЯВКА" Clicked="Enroll_Clicked" />
+                <Button x:Name="PollButton" Text="ПРОВЕРИТЬ" Clicked="Poll_Clicked" />
+            </HorizontalStackLayout>
+            <Label x:Name="EnrollStatusLabel" Text="—" FontSize="12" TextColor="Gray" />
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

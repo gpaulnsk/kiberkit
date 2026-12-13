@@ -43,3 +43,15 @@
 `python3 /opt/kiberkit-control/kkctl.py revoke client_886080df4b4a1b4d`
 (снять пир и пометить клиента revoked). Локальные файлы на VM удалить
 вручную; в git они не попадают.
+
+## Android-клиент `kk-android-test`
+
+- Слот **21**, IP `10.8.2.21`, control client id
+  `client_bcd5ee1737f73251`, approval `req_bae83f7f361dc9d6`.
+- Старый невыданный пир слота 21 снят с бэкапом
+  `/opt/amnezia/wg0.conf.bak-testslot-20261213-070302`.
+- Enrollment пройден из приложения на `kk-ui`: заявка → approve →
+  профиль установлен в `files/configs/kk-android-test/profiles/`,
+  ключ в `files/data/wg-private.key`; VPN поднялся автоматически.
+- Удаление: `kkctl.py revoke client_bcd5ee1737f73251`.
+

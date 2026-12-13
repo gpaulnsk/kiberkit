@@ -11,12 +11,15 @@ namespace Kiberkit.Android.Maui;
 public class MainActivity : MauiAppCompatActivity
 {
     public static bool AutoStart;
+    public static string? AutoEnroll;
     public static Action<bool>? VpnConsent;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
         AutoStart = Intent?.GetBooleanExtra("autostart", false) ?? false;
+        AutoEnroll = Intent?.GetStringExtra("enroll");
+        if (!string.IsNullOrWhiteSpace(AutoEnroll)) AutoStart = true;
     }
 
     protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)

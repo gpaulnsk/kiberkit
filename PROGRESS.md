@@ -74,7 +74,9 @@
   (handshake и трафик на сервере), WARP (ipify = Cloudflare).
   Патч mihomo отключает чтение `packages.xml`. APK ~124 МБ.
   Параметры подключения сохраняются для always-on; статус — через
-  `files/vpn/state.txt`. Детали — `docs/ANDROID-AWG-INTEGRATION.md`.
+  `files/vpn/state.txt`. Enrollment — в самом приложении (ключ,
+  заявка, опрос, установка профиля); тестовый клиент `kk-android-test`
+  на слоте 21. Детали — `docs/ANDROID-AWG-INTEGRATION.md`.
   Обёртка `android/awg-mobile` (amneziawg-go) не используется.
 - Android-конвейер (13.12.2026): Release APK (29.7 МБ) собран на server2025
   (`tools/vm-publish-apk.ps1`), установлен на `kk-atd` (VM 101), MainActivity

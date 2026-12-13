@@ -1,49 +1,160 @@
-﻿using Android.Content;
-using Android.Net;
+﻿using System.Text.RegularExpressions;
 using Android.OS;
+using Kiberkit.Core.Crypto;
+using Kiberkit.Core.Enrollment;
+using Kiberkit.Core.Profiles;
 using Kiberkit.Core.WireGuard;
 
 namespace Kiberkit.Android.Maui;
 
 public partial class MainPage : ContentPage
 {
-    private (string Profile, string Key, WireGuardPeerConfig Peer)? _pending;
+    private readonly string _root;
+    private readonly string _privateKeyPath;
+    private readonly EnrollmentClient _enrollment;
+    private readonly EnrollmentStateStore _enrollmentState;
+    private readonly ProfileInstaller _installer;
+
+    private (string Profile, string Key, WireGuardPeerConfig Peer)? _pendingConnect;
+    private string? _installedProfile;
+    private bool _busy;
 
     public MainPage()
     {
         InitializeComponent();
+
+        _root = Platform.AppContext.FilesDir!.AbsolutePath;
+        _privateKeyPath = Path.Combine(_root, "data", "wg-private.key");
+        _enrollment = new EnrollmentClient(new HttpClient { Timeout = TimeSpan.FromSeconds(30) });
+        _enrollmentState = new EnrollmentStateStore(Path.Combine(_root, "data", "enrollment.json"));
+        _installer = new ProfileInstaller(_root);
+
+        EnrollNameEntry.Text = DefaultClientName();
         Loaded += OnLoaded;
     }
 
-    private void OnLoaded(object? sender, EventArgs e)
+    private async void OnLoaded(object? sender, EventArgs e)
     {
-        if (!MainActivity.AutoStart) return;
-        MainActivity.AutoStart = false;
-        _ = ConnectAsync();
+        if (!string.IsNullOrWhiteSpace(MainActivity.AutoEnroll))
+        {
+            var name = MainActivity.AutoEnroll;
+            MainActivity.AutoEnroll = null;
+            await StartEnrollmentAsync(name, autoConnect: true);
+            return;
+        }
+
+        RefreshEnrollmentStatus();
+
+        if (MainActivity.AutoStart)
+        {
+            MainActivity.AutoStart = false;
+            await ConnectAsync();
+            return;
+        }
+
+        var state = _enrollmentState.Load();
+        if (state is not null && !string.Equals(state.Status, "approved", StringComparison.OrdinalIgnoreCase))
+            _ = PollLoopAsync(autoConnect: false);
+    }
+
+    private async void Enroll_Clicked(object? sender, EventArgs e) =>
+        await StartEnrollmentAsync(EnrollNameEntry.Text?.Trim(), autoConnect: false);
+
+    private async void Poll_Clicked(object? sender, EventArgs e) => await PollOnceAsync(autoConnect: false);
+
+    private async Task StartEnrollmentAsync(string? name, bool autoConnect)
+    {
+        if (_busy) return;
+        if (string.IsNullOrWhiteSpace(name) || !Regex.IsMatch(name, "^[A-Za-z0-9_-]{1,40}$"))
+        {
+            EnrollStatusLabel.Text = "имя: латиница, цифры, - и _, до 40";
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            EnrollStatusLabel.Text = "ключ и заявка...";
+            var (privateKey, publicKey) = WireGuardKeys.Generate();
+            Directory.CreateDirectory(Path.GetDirectoryName(_privateKeyPath)!);
+            await File.WriteAllTextAsync(_privateKeyPath, privateKey);
+
+            var service = new EnrollmentService(_enrollment, _enrollmentState, _installer);
+            var machine = $"{Build.Manufacturer}-{Build.Model}-{Build.Id}";
+            await service.StartAsync(name, machine, publicKey, "Android " + Build.VERSION.Release, "0.4.0");
+            EnrollStatusLabel.Text = "заявка отправлена, ждём одобрения";
+            _ = PollLoopAsync(autoConnect);
+        }
+        catch (Exception ex)
+        {
+            EnrollStatusLabel.Text = "error: " + ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task PollLoopAsync(bool autoConnect)
+    {
+        for (var attempt = 0; attempt < 60; attempt++)
+        {
+            await Task.Delay(4000);
+            if (await PollOnceAsync(autoConnect)) return;
+        }
+
+        EnrollStatusLabel.Text = "одобрение не получено";
+    }
+
+    private async Task<bool> PollOnceAsync(bool autoConnect)
+    {
+        var state = _enrollmentState.Load();
+        if (state is null) return false;
+
+        try
+        {
+            var service = new EnrollmentService(_enrollment, _enrollmentState, _installer);
+            var result = await service.PollAsync();
+            if (!result.Installed || result.Install is null) return false;
+
+            _installedProfile = result.Install.YamlPath;
+            EnrollStatusLabel.Text = "профиль установлен: " + result.Install.Name;
+            if (autoConnect) await ConnectAsync();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            EnrollStatusLabel.Text = "ошибка опроса: " + ex.Message;
+            return false;
+        }
+    }
+
+    private void RefreshEnrollmentStatus()
+    {
+        var state = _enrollmentState.Load();
+        if (state is null)
+        {
+            EnrollStatusLabel.Text = "заявка не отправлена";
+            return;
+        }
+
+        EnrollNameEntry.Text = state.Name;
+        EnrollStatusLabel.Text = string.Equals(state.Status, "approved", StringComparison.OrdinalIgnoreCase)
+            ? "одобрено: " + state.Name
+            : "ожидает одобрения: " + state.Name;
     }
 
     private async void Connect_Clicked(object? sender, EventArgs e) => await ConnectAsync();
-
-    private void Disconnect_Clicked(object? sender, EventArgs e)
-    {
-        var context = Platform.AppContext;
-        var intent = new Intent(context, typeof(KkVpnService));
-        intent.SetAction(KkVpnService.ActionStop);
-        context.StartService(intent);
-        StatusLabel.Text = "отключено";
-    }
 
     private async Task ConnectAsync()
     {
         try
         {
-            var context = Platform.AppContext;
-            var dir = context.GetExternalFilesDir(null)?.AbsolutePath ?? context.FilesDir!.AbsolutePath;
-            var profilePath = Path.Combine(dir, "vpn-profile.yaml");
-            var keyPath = Path.Combine(dir, "wg-private.key");
-            if (!File.Exists(profilePath) || !File.Exists(keyPath))
+            var profilePath = FindProfilePath();
+            var keyPath = File.Exists(_privateKeyPath) ? _privateKeyPath : FindKeyPath();
+            if (profilePath is null || keyPath is null)
             {
-                DetailLabel.Text = "нет vpn-profile.yaml / wg-private.key в " + dir;
+                DetailLabel.Text = "нет профиля или ключа (сначала регистрация)";
                 return;
             }
 
@@ -51,13 +162,13 @@ public partial class MainPage : ContentPage
             var key = (await File.ReadAllTextAsync(keyPath)).Trim();
             var peer = WireGuardUapi.ParseProfile(profile);
 
-            var prepare = VpnService.Prepare(context);
+            var prepare = global::Android.Net.VpnService.Prepare(Platform.AppContext);
             if (prepare is not null)
             {
-                _pending = (profile, key, peer);
+                _pendingConnect = (profile, key, peer);
                 MainActivity.VpnConsent = consent => MainThread.BeginInvokeOnMainThread(() =>
                 {
-                    if (consent && _pending is { } pending) StartService(pending.Profile, pending.Key, pending.Peer);
+                    if (consent && _pendingConnect is { } pending) StartService(pending.Profile, pending.Key, pending.Peer);
                     else StatusLabel.Text = "VPN не разрешён";
                 });
                 Platform.CurrentActivity?.StartActivityForResult(prepare, KkVpnService.ConsentRequestCode);
@@ -73,10 +184,43 @@ public partial class MainPage : ContentPage
         }
     }
 
+    private string? FindProfilePath()
+    {
+        if (_installedProfile is not null && File.Exists(_installedProfile)) return _installedProfile;
+
+        var configs = Path.Combine(_root, "configs");
+        if (Directory.Exists(configs))
+        {
+            var files = Directory.GetFiles(configs, "*.yaml", SearchOption.AllDirectories);
+            if (files.Length > 0) return files[0];
+        }
+
+        var external = Platform.AppContext.GetExternalFilesDir(null)?.AbsolutePath;
+        if (external is not null)
+        {
+            var path = Path.Combine(external, "vpn-profile.yaml");
+            if (File.Exists(path)) return path;
+        }
+
+        return null;
+    }
+
+    private string? FindKeyPath()
+    {
+        var external = Platform.AppContext.GetExternalFilesDir(null)?.AbsolutePath;
+        if (external is not null)
+        {
+            var path = Path.Combine(external, "wg-private.key");
+            if (File.Exists(path)) return path;
+        }
+
+        return null;
+    }
+
     private void StartService(string profile, string key, WireGuardPeerConfig peer)
     {
         var context = Platform.AppContext;
-        var intent = new Intent(context, typeof(KkVpnService));
+        var intent = new global::Android.Content.Intent(context, typeof(KkVpnService));
         intent.SetAction(KkVpnService.ActionStart);
         intent.PutExtra(KkVpnService.ExtraProfile, profile);
         intent.PutExtra(KkVpnService.ExtraKey, key);
@@ -91,11 +235,20 @@ public partial class MainPage : ContentPage
         _ = WaitForMihomoAsync();
     }
 
+    private void Disconnect_Clicked(object? sender, EventArgs e)
+    {
+        var context = Platform.AppContext;
+        var intent = new global::Android.Content.Intent(context, typeof(KkVpnService));
+        intent.SetAction(KkVpnService.ActionStop);
+        context.StartService(intent);
+        StatusLabel.Text = "отключено";
+    }
+
     private async Task WaitForMihomoAsync()
     {
         await Task.Delay(2000);
 
-        var dir = Path.Combine(Platform.AppContext.FilesDir!.AbsolutePath, "vpn");
+        var dir = Path.Combine(_root, "vpn");
         for (var attempt = 0; attempt < 30; attempt++)
         {
             try
@@ -124,5 +277,12 @@ public partial class MainPage : ContentPage
         }
 
         MainThread.BeginInvokeOnMainThread(() => DetailLabel.Text = "нет статуса от VPN-сервиса");
+    }
+
+    private static string DefaultClientName()
+    {
+        var raw = Build.Model ?? "android";
+        var name = Regex.Replace(raw.ToLowerInvariant(), "[^a-z0-9_-]", "");
+        return string.IsNullOrEmpty(name) ? "android" : name;
     }
 }
