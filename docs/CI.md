@@ -133,6 +133,10 @@ Release `mihomo-win-v1`: `mihomo.exe` (60 354 560 Б, sha256
   Windows run `49116971549` — success; `VERSION` в zip = 0.1.1.
   Пилот: Redmi Note 8 Pro, always-on после перезагрузки, статус UI —
   PASS (`docs/ANDROID-PILOT.md`).
+- Установщик `v0.1.1` проверен на VM 100: `install_exit=0`,
+  `VERSION=0.1.1`, ядро в `core\`, self-test → **PASS**
+  (deepl 200 через VPS, exit IP VPS), `uninstall_exit=0`, каталог
+  удалён, `%APPDATA%\Kiberkit\Mini` сохранён.
 - Windows-пакет проверен как есть: zip распакован на VM 100 в чистый
   каталог, `--selftest` → PASS (ядро
   `C:\Kiberkit\out\reltest\core\mihomo.exe`, deepl 200 через VPS,
