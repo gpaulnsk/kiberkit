@@ -2,7 +2,8 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="Kiberkit.Android.Maui.MainPage"
-             Title="KIBERKIT">
+             Title="KIBERKIT"
+             Shell.NavBarIsVisible="False">
 
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="10">
@@ -19,8 +20,12 @@
 
             <Border Style="{StaticResource KkCard}">
                 <VerticalStackLayout Spacing="8">
-                    <Button x:Name="HdrConnect" Text="[+] ПОДКЛЮЧЕНИЕ" Style="{StaticResource KkHeader}"
-                            ClassId="connect" Clicked="Header_Clicked" />
+                    <Grid ClassId="connect">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="Header_Tapped" />
+                        </Grid.GestureRecognizers>
+                        <Label x:Name="HdrConnectLabel" Text="[+] ПОДКЛЮЧЕНИЕ" Style="{StaticResource KkSectionTitle}" />
+                    </Grid>
                     <VerticalStackLayout x:Name="BodyConnect" IsVisible="False" Spacing="8">
                         <Label x:Name="DetailLabel" Text="—" Style="{StaticResource KkCaption}" />
                         <Button x:Name="ConnectButton" Text="ПОДКЛЮЧИТЬ" Style="{StaticResource KkPrimary}" Clicked="Connect_Clicked" />
@@ -31,8 +36,12 @@
 
             <Border Style="{StaticResource KkCard}">
                 <VerticalStackLayout Spacing="8">
-                    <Button x:Name="HdrEnroll" Text="[+] РЕГИСТРАЦИЯ" Style="{StaticResource KkHeader}"
-                            ClassId="enroll" Clicked="Header_Clicked" />
+                    <Grid ClassId="enroll">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="Header_Tapped" />
+                        </Grid.GestureRecognizers>
+                        <Label x:Name="HdrEnrollLabel" Text="[+] РЕГИСТРАЦИЯ" Style="{StaticResource KkSectionTitle}" />
+                    </Grid>
                     <VerticalStackLayout x:Name="BodyEnroll" IsVisible="False" Spacing="8">
                         <Entry x:Name="EnrollNameEntry" Placeholder="имя клиента" Style="{StaticResource KkEntry}" />
                         <HorizontalStackLayout Spacing="8">
@@ -46,14 +55,49 @@
 
             <Border Style="{StaticResource KkCard}">
                 <VerticalStackLayout Spacing="8">
-                    <Button x:Name="HdrUpdate" Text="[+] ОБНОВЛЕНИЕ" Style="{StaticResource KkHeader}"
-                            ClassId="update" Clicked="Header_Clicked" />
+                    <Grid ClassId="update">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="Header_Tapped" />
+                        </Grid.GestureRecognizers>
+                        <Label x:Name="HdrUpdateLabel" Text="[+] ОБНОВЛЕНИЕ" Style="{StaticResource KkSectionTitle}" />
+                    </Grid>
                     <VerticalStackLayout x:Name="BodyUpdate" IsVisible="False" Spacing="8">
                         <Label x:Name="UpdateStatusLabel" Text="не проверялось" Style="{StaticResource KkCaption}" />
                         <HorizontalStackLayout Spacing="8">
                             <Button x:Name="CheckUpdateButton" Text="ПРОВЕРИТЬ" Style="{StaticResource KkSecondary}" Clicked="CheckUpdate_Click" />
                             <Button x:Name="ApplyUpdateButton" Text="ОБНОВИТЬ" Style="{StaticResource KkPrimary}" IsEnabled="False" Clicked="ApplyUpdate_Click" />
                         </HorizontalStackLayout>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource KkCard}">
+                <VerticalStackLayout Spacing="8">
+                    <Grid ClassId="apps">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="Header_Tapped" />
+                        </Grid.GestureRecognizers>
+                        <Label x:Name="HdrAppsLabel" Text="[+] ПРИЛОЖЕНИЯ" Style="{StaticResource KkSectionTitle}" />
+                    </Grid>
+                    <VerticalStackLayout x:Name="BodyApps" IsVisible="False" Spacing="8">
+                        <Label Text="Приложения через ВПН" FontAttributes="Bold" FontSize="15" />
+                        <Label Text="Отметьте приложения, которые пойдут через ВПН" Style="{StaticResource KkCaption}" />
+                        <VerticalStackLayout x:Name="AppsList" Spacing="0">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Padding="0,6" ColumnDefinitions="*,Auto">
+                                        <VerticalStackLayout>
+                                            <Label Text="{Binding Label}" FontSize="15" />
+                                            <Label Text="{Binding Package}" FontSize="10" TextColor="{StaticResource KkMute}" />
+                                        </VerticalStackLayout>
+                                        <CheckBox Grid.Column="1" IsChecked="{Binding Included, Mode=TwoWay}"
+                                                  Color="{StaticResource KkAccent}"
+                                                  CheckedChanged="Included_Changed" VerticalOptions="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                        <Label Text="Изменения применятся после переподключения VPN." Style="{StaticResource KkCaption}" />
                     </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>

@@ -1,5 +1,7 @@
-﻿using System.Text.RegularExpressions;
+﻿using System.Collections.ObjectModel;
+using System.Text.RegularExpressions;
 using Android.Content;
+using Android.Content.PM;
 using Android.OS;
 using Kiberkit.Core.Crypto;
 using Kiberkit.Core.Enrollment;
@@ -23,6 +25,7 @@ public partial class MainPage : ContentPage
     private CancellationTokenSource? _statePoll;
     private UpdateService? _updateService;
     private UpdateManifest? _pendingUpdate;
+    private readonly ObservableCollection<AppItem> _apps = new();
 
     private const string UpdateManifestUrl =
         "https://kiberkit.duckdns.org/mini/updates/android/latest.json";
@@ -31,6 +34,7 @@ public partial class MainPage : ContentPage
     {
         InitializeComponent();
         VersionLabel.Text = "v" + AppInfo.Current.VersionString;
+        BindableLayout.SetItemsSource(AppsList, _apps);
 
         _root = Platform.AppContext.FilesDir!.AbsolutePath;
         _privateKeyPath = Path.Combine(_root, "data", "wg-private.key");
@@ -69,6 +73,7 @@ public partial class MainPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
+        if (_apps.Count == 0) LoadApps();
         _statePoll?.Cancel();
         var cts = new CancellationTokenSource();
         _statePoll = cts;
@@ -81,21 +86,22 @@ public partial class MainPage : ContentPage
         base.OnDisappearing();
     }
 
-    private void Header_Clicked(object? sender, EventArgs e)
+    private void Header_Tapped(object? sender, TappedEventArgs e)
     {
-        if (sender is not Button { ClassId: string key } header) return;
-        var (body, title) = key switch
+        if (sender is not Grid { ClassId: string key }) return;
+        var (body, label, title) = key switch
         {
-            "connect" => (BodyConnect, "ПОДКЛЮЧЕНИЕ"),
-            "enroll" => (BodyEnroll, "РЕГИСТРАЦИЯ"),
-            "update" => (BodyUpdate, "ОБНОВЛЕНИЕ"),
-            _ => ((VerticalStackLayout?)null, string.Empty),
+            "connect" => (BodyConnect, HdrConnectLabel, "ПОДКЛЮЧЕНИЕ"),
+            "enroll" => (BodyEnroll, HdrEnrollLabel, "РЕГИСТРАЦИЯ"),
+            "update" => (BodyUpdate, HdrUpdateLabel, "ОБНОВЛЕНИЕ"),
+            "apps" => (BodyApps, HdrAppsLabel, "ПРИЛОЖЕНИЯ"),
+            _ => ((VerticalStackLayout?)null, (Label?)null, string.Empty),
         };
-        if (body is null) return;
+        if (body is null || label is null) return;
 
         var open = !body.IsVisible;
         body.IsVisible = open;
-        header.Text = (open ? "[-] " : "[+] ") + title;
+        label.Text = (open ? "[-] " : "[+] ") + title;
     }
 
     private async Task PollVpnStateAsync(CancellationToken token)
@@ -433,10 +439,46 @@ public partial class MainPage : ContentPage
         }
     }
 
+    private void LoadApps()
+    {
+        var manager = Platform.AppContext.PackageManager!;
+        var self = Platform.AppContext.PackageName;
+        var included = VpnAllowlist.Load();
+        var defaults = VpnAllowlist.Defaults.ToHashSet(StringComparer.Ordinal);
+        var apps = manager.GetInstalledApplications(PackageInfoFlags.MetaData)
+            .Where(app => app.PackageName is not null
+                          && app.PackageName != self
+                          && manager.GetLaunchIntentForPackage(app.PackageName) is not null
+                          && (defaults.Contains(app.PackageName) || (app.Flags & ApplicationInfoFlags.System) == 0))
+            .Select(app => new AppItem
+            {
+                Package = app.PackageName!,
+                Label = manager.GetApplicationLabel(app)?.ToString() ?? app.PackageName!,
+                Included = included.Contains(app.PackageName!),
+            })
+            .OrderBy(app => app.Label, StringComparer.CurrentCultureIgnoreCase);
+
+        foreach (var app in apps) _apps.Add(app);
+    }
+
+    private void Included_Changed(object? sender, CheckedChangedEventArgs e)
+    {
+        if (sender is not CheckBox { BindingContext: AppItem item }) return;
+        item.Included = e.Value;
+        VpnAllowlist.Set(item.Package, e.Value);
+    }
+
     private static string DefaultClientName()
     {
         var raw = Build.Model ?? "android";
         var name = Regex.Replace(raw.ToLowerInvariant(), "[^a-z0-9_-]", "");
         return string.IsNullOrEmpty(name) ? "android" : name;
     }
+}
+
+public sealed class AppItem
+{
+    public string Package { get; set; } = string.Empty;
+    public string Label { get; set; } = string.Empty;
+    public bool Included { get; set; }
 }

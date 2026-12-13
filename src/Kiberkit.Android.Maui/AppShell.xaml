@@ -2,26 +2,15 @@
     x:Class="Kiberkit.Android.Maui.AppShell"
     xmlns:local="clr-namespace:Kiberkit.Android.Maui"
     Title="Kiberkit.Android.Maui"
-    Shell.TabBarBackgroundColor="#1A1717"
-    Shell.TabBarForegroundColor="#007AFF"
-    Shell.TabBarTitleColor="#007AFF"
-    Shell.TabBarUnselectedColor="#9A9898"
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
     Shell.BackgroundColor="#201D1D"
     Shell.ForegroundColor="#FDFCFC"
-    Shell.TitleColor="#FDFCFC"
-    Shell.DisabledColor="#9A9898"
-    Shell.UnselectedColor="#9A9898">
+    Shell.TitleColor="#FDFCFC">
 
-    <TabBar>
-        <ShellContent
-            Title="KIBERKIT"
-            ContentTemplate="{DataTemplate local:MainPage}"
-            Route="MainPage" />
-
-        <ShellContent
-            Title="Приложения"
-            ContentTemplate="{DataTemplate local:ExclusionsPage}"
-            Route="ExclusionsPage" />
-    </TabBar>
+    <ShellContent
+        Title="KIBERKIT"
+        ContentTemplate="{DataTemplate local:MainPage}"
+        Route="MainPage" />
 
 </Shell>
