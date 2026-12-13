@@ -1,17 +1,18 @@
 <Shell
     x:Class="Kiberkit.Android.Maui.AppShell"
     xmlns:local="clr-namespace:Kiberkit.Android.Maui"
-    FlyoutBehavior="Disabled"
     Title="Kiberkit.Android.Maui">
 
-    <ShellContent
-        Title="KIBERKIT"
-        ContentTemplate="{DataTemplate local:MainPage}"
-        Route="MainPage" />
+    <TabBar>
+        <ShellContent
+            Title="KIBERKIT"
+            ContentTemplate="{DataTemplate local:MainPage}"
+            Route="MainPage" />
 
-    <ShellContent
-        Title="Настройка приложений"
-        ContentTemplate="{DataTemplate local:ExclusionsPage}"
-        Route="ExclusionsPage" />
+        <ShellContent
+            Title="Настройка приложений"
+            ContentTemplate="{DataTemplate local:ExclusionsPage}"
+            Route="ExclusionsPage" />
+    </TabBar>
 
 </Shell>
