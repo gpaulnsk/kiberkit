@@ -161,6 +161,7 @@ public partial class MainWindow : Window
             ["state"] = (BodyState, "СОСТОЯНИЕ"),
             ["autostart"] = (BodyAutostart, "АВТОЗАПУСК"),
             ["settings"] = (BodySettings, "НАСТРОЙКИ"),
+            ["update"] = (BodyUpdate, "ОБНОВЛЕНИЕ"),
             ["profile"] = (BodyProfile, "ПРОФИЛЬ"),
             ["enroll"] = (BodyEnroll, "РЕГИСТРАЦИЯ"),
         };
@@ -300,6 +301,7 @@ public partial class MainWindow : Window
     private async Task ConnectAsync()
     {
         if (_busy) return;
+        if (!TryApplySettings()) return;
 
         try
         {
@@ -358,7 +360,7 @@ public partial class MainWindow : Window
         {
             var stopped = _core.Stop(Path.Combine(_root, "core"));
             var reset = _proxy.Reset(_settings.ProxyPort);
-            StatusLine.Text = $"отключено: core={(stopped ? "остановлен" : "не запущен")}, proxy={(reset ? "восстановлен" : "без изменений")}";
+            StatusLine.Text = "";
         }
         catch (Exception ex)
         {
@@ -392,11 +394,16 @@ public partial class MainWindow : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
+        if (TryApplySettings()) StatusLine.Text = "настройки сохранены";
+    }
+
+    private bool TryApplySettings()
+    {
         if (!TryReadPort(ProxyPortBox, "proxy", out var proxyPort) ||
             !TryReadPort(DnsPortBox, "dns", out var dnsPort) ||
             !TryReadPort(ApiPortBox, "api", out var apiPort))
         {
-            return;
+            return false;
         }
 
         _settings.ProxyPort = proxyPort;
@@ -404,8 +411,8 @@ public partial class MainWindow : Window
         _settings.ApiPort = apiPort;
         _settings.SystemProxy = ChkSystemProxy.IsChecked == true;
         _settingsStore.Save(_settings);
-        StatusLine.Text = "настройки сохранены";
         UpdateStatus();
+        return true;
     }
 
     private bool TryReadPort(System.Windows.Controls.TextBox box, string name, out int port)
@@ -454,7 +461,7 @@ public partial class MainWindow : Window
         var status = _core.GetStatus(_settings.ProxyPort);
         StatusDot.Fill = ResolveBrush(status.Running ? "SuccessBrush" : _busy ? "WarningBrush" : "DangerBrush");
         ConnectionStatusText.Text = status.Running ? "VPN подключён" : _busy ? "Выполняется..." : "VPN отключён";
-        CoreState.Text = status.Running ? "RUNNING" : "STOPPED";
+        CoreState.Text = status.Running ? "работает" : "остановлено";
         CoreState.Foreground = ResolveBrush(status.Running ? "SuccessBrush" : "MuteBrush");
         CoreDetail.Text = status.Running
             ? $"pid {status.Pid}  //  proxy {(status.ProxyListening ? "up" : "down")}"
@@ -667,7 +674,6 @@ public partial class MainWindow : Window
     {
         _busy = busy;
         ReloadButton.IsEnabled = !busy;
-        SaveButton.IsEnabled = !busy;
         EnrollButton.IsEnabled = !busy;
         CheckUpdateButton.IsEnabled = !busy;
         ApplyUpdateButton.IsEnabled = !busy && _pendingUpdate is not null;
