@@ -2,7 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="Kiberkit.Android.Maui.ExclusionsPage"
-             Title="Через VPN">
+             Title="Настройка приложений">
     <Grid Padding="16" RowSpacing="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -10,7 +10,10 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Label Grid.Row="0" Text="Приложения, которые идут через VPN. Остальные — напрямую." FontAttributes="Bold" />
+        <VerticalStackLayout Grid.Row="0">
+            <Label Text="Приложения через ВПН" FontAttributes="Bold" FontSize="16" />
+            <Label Text="Отметьте приложения, которые пойдут через ВПН" FontSize="12" TextColor="Gray" />
+        </VerticalStackLayout>
 
         <CollectionView x:Name="AppsView" Grid.Row="1">
             <CollectionView.ItemTemplate>

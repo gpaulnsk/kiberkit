@@ -1,6 +1,7 @@
 <Shell
     x:Class="Kiberkit.Android.Maui.AppShell"
     xmlns:local="clr-namespace:Kiberkit.Android.Maui"
+    FlyoutBehavior="Disabled"
     Title="Kiberkit.Android.Maui">
 
     <ShellContent
@@ -9,7 +10,7 @@
         Route="MainPage" />
 
     <ShellContent
-        Title="ИСКЛЮЧЕНИЯ"
+        Title="Настройка приложений"
         ContentTemplate="{DataTemplate local:ExclusionsPage}"
         Route="ExclusionsPage" />
 

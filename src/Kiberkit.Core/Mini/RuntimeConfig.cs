@@ -72,6 +72,7 @@ public static partial class RuntimeConfig
                 output.Add("  - DOMAIN-SUFFIX,githubusercontent.com,DIRECT");
                 // WARP is unreliable on mobile; video and speed tests go via the VPS.
                 output.Add("  - RULE-SET,youtube,ChatGPT-Швеция");
+                output.Add("  - RULE-SET,telegram,ChatGPT-Швеция");
                 output.Add("  - DOMAIN-SUFFIX,speedtest.net,ChatGPT-Швеция");
                 output.Add("  - DOMAIN-SUFFIX,ookla.com,ChatGPT-Швеция");
             }

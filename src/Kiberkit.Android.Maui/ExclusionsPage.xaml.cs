@@ -19,10 +19,12 @@ public partial class ExclusionsPage : ContentPage
         var manager = Platform.AppContext.PackageManager!;
         var self = Platform.AppContext.PackageName;
         var included = VpnAllowlist.Load();
+        var defaults = VpnAllowlist.Defaults.ToHashSet(StringComparer.Ordinal);
         var apps = manager.GetInstalledApplications(PackageInfoFlags.MetaData)
             .Where(app => app.PackageName is not null
                           && app.PackageName != self
-                          && manager.GetLaunchIntentForPackage(app.PackageName) is not null)
+                          && manager.GetLaunchIntentForPackage(app.PackageName) is not null
+                          && (defaults.Contains(app.PackageName) || (app.Flags & ApplicationInfoFlags.System) == 0))
             .Select(app => new AppItem
             {
                 Package = app.PackageName!,

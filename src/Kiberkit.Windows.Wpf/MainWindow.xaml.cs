@@ -189,6 +189,14 @@ public partial class MainWindow : Window
             NavEnroll.Style = (Style)FindResource("SecondaryButton");
             NavDiag.Style = (Style)FindResource("SecondaryButton");
         }
+
+        if (page == "diag") RunDiagnostics();
+    }
+
+    private async void RunDiagnostics()
+    {
+        if (_busy) return;
+        await RunCheckAsync(proxyMode: true);
     }
 
     private void InitializeTray()
@@ -446,6 +454,8 @@ public partial class MainWindow : Window
     private void UpdateStatus()
     {
         var status = _core.GetStatus(_settings.ProxyPort);
+        StatusDot.Fill = ResolveBrush(status.Running ? "SuccessBrush" : _busy ? "WarningBrush" : "DangerBrush");
+        ConnectionStatusText.Text = status.Running ? "VPN подключён" : _busy ? "Выполняется..." : "VPN отключён";
         CoreState.Text = status.Running ? "RUNNING" : "STOPPED";
         CoreState.Foreground = ResolveBrush(status.Running ? "SuccessBrush" : "MuteBrush");
         CoreDetail.Text = status.Running
@@ -664,7 +674,7 @@ public partial class MainWindow : Window
         CheckUpdateButton.IsEnabled = !busy;
         ApplyUpdateButton.IsEnabled = !busy && _pendingUpdate is not null;
         if (message is not null) StatusLine.Text = message;
-        else if (!busy) StatusLine.Text = "готово";
+        else if (!busy) StatusLine.Text = "";
         UpdateStatus();
     }
 
