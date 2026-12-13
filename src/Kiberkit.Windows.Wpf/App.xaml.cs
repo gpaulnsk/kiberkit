@@ -111,8 +111,6 @@ public partial class App : System.Windows.Application
 
         var window = new MainWindow
         {
-            Width = 920,
-            Height = 640,
             WindowStyle = WindowStyle.None,
             ShowInTaskbar = false,
             Left = -20000,
