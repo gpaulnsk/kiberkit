@@ -137,7 +137,7 @@ public partial class MainWindow : Window
 
     private void ShowPage(string page)
     {
-        var pages = new (string Key, FrameworkElement Page, Button Button)[]
+        var pages = new (string Key, FrameworkElement Page, System.Windows.Controls.Button Button)[]
         {
             ("connect", PageConnect, NavConnect),
             ("enroll", PageEnroll, NavEnroll),
