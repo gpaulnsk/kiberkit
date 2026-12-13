@@ -12,9 +12,10 @@
   `docs/ANDROID-PILOT.md`.
 - Релиз **v0.1.1** опубликован (pre-release): APK/AAB и Windows
   setup/zip; репозиторий публичный, README и GPL-3.0 добавлены.
-- Дальше: Play App Signing и политика ротации keystore, манифест
-  обновлений Windows, миграция клиентов (вручную, без программы
-  переноса — `docs/CLIENT-MIGRATION.md`), подпись установщика (SignPath).
+- Дальше: Windows-приёмка (`docs/WINDOWS-ACCEPTANCE.md`: установка,
+  self-test, обновление/откат — пройдены; остались трей/автозапуск и
+  манифест обновлений), затем Android; Play App Signing, подпись
+  установщика (SignPath).
 - Ограничение MIUI: adb-нажатия и установка APK требуют Mi-аккаунта;
   обновления на телефоне ставятся вручную из «Загрузок».
 
