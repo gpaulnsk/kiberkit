@@ -80,15 +80,15 @@ powershell -File tools\publish-core-release.ps1 `
   рядом `mihomo.aar.sha256`.
 - Секреты: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASS`,
   `ANDROID_KEY_ALIAS` (значения не выводятся).
-- `windows.yml`: run `49093474445` — success; артефакты `windows`
+- `windows.yml`: run `49095964954` — success; артефакты `windows`
   (Mini/Admin zip, SHA256SUMS).
-- `android.yml`: run `49093473940` — success, 15m54s; артефакты
-  `android` (APK 124 318 295 Б, AAB 121 411 542 Б, SHA256SUMS).
+- `android.yml`: run `49095965289` — success, 15m17s, включая шаг
+  `Verify APK signature` (apksigner); артефакты `android`
+  (APK 124 318 295 Б, AAB 121 411 519 Б, SHA256SUMS).
 - Release `v0.1.0` (pre-release):
   `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.1.0` —
-  Android APK/AAB, Windows zip, SHA256SUMS.
-- После релиза исправлен формат SHA256SUMS (строки склеивались) и
-  добавлена проверка подписи APK через `apksigner` в CI.
+  Android APK/AAB, Windows zip, SHA256SUMS (обновлены последними
+  артефактами CI).
 
 ## Ограничения и следующие шаги
 

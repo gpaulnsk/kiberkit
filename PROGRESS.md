@@ -84,8 +84,9 @@
   publish, zip + SHA256) и `android.yml` (AAR из GitHub Release
   `android-core-v1`, signed APK/AAB, секреты). Скрипт публикации ядра —
   `tools/publish-core-release.ps1`; YAML и PS-синтаксис проверены.
-  Первый прогон: windows run 49093474445 — success; android
-  run 49093473940 — success (15m54s). Репозиторий
+  Первый прогон: windows run 49095964954 — success; android
+  run 49095965289 — success (15m17s, с проверкой подписи APK).
+  Репозиторий
   `gpaulnsk/kiberkit` (private, `main` + `feat/wpf-maui`), core release
   `android-core-v1`, секреты подписи. Release `v0.1.0` (pre-release) с
   Android APK/AAB и Windows zip:
