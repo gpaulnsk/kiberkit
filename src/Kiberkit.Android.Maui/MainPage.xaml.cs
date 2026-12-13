@@ -427,7 +427,12 @@ public partial class MainPage : ContentPage
                 UpdateProgress.Progress = value;
                 UpdateStatusLabel.Text = $"скачивание {value:P0}";
             }));
-            var apk = Path.Combine(context.CacheDir!.AbsolutePath, "kiberkit-update.apk");
+            var cache = context.CacheDir!.AbsolutePath;
+            foreach (var old in Directory.GetFiles(cache, "kiberkit-update*.apk"))
+            {
+                try { File.Delete(old); } catch (Exception) { }
+            }
+            var apk = Path.Combine(cache, $"kiberkit-update-{DateTime.Now:yyyyMMddHHmmss}.apk");
             await _updateService.DownloadAsync(_pendingUpdate, apk, progress);
             UpdateProgress.IsVisible = false;
 
