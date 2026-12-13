@@ -161,6 +161,14 @@ Release `mihomo-win-v1`: `mihomo.exe` (60 354 560 Б, sha256
   блоки, профиль в Регистрации, настройки на главной).
   Android: вкладка «Через VPN» — галочки для приложений, которым
   нужен туннель; остальные напрямую.
+- Release `v0.2.5` (pre-release, 14.12.2026):
+  `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.2.5` —
+  Android 0.2.5/205 (нижние вкладки, «Настройка приложений», фильтр
+  системных), Windows 0.2.5 (видимая карточка обновления, сворачиваемые
+  блоки, цветной статус, автоподключение, Telegram через VPS).
+  APK/AAB, setup, Mini/Admin zip, SHA256SUMS; манифесты 0.2.5.
+  Windows установлен принудительно на ПК владельца: YouTube 200,
+  api.telegram.org 302, 7890.
 - Установщик `v0.1.1` проверен на VM 100: `install_exit=0`,
   `VERSION=0.1.1`, ядро в `core\`, self-test → **PASS**
   (deepl 200 через VPS, exit IP VPS), `uninstall_exit=0`, каталог
