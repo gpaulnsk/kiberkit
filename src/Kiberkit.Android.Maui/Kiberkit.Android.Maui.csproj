@@ -48,7 +48,7 @@
 	</ItemGroup>
 
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
-		<AndroidLibrary Include="..\..\android\libs\awg.aar" />
+		<AndroidLibrary Include="..\..\android\libs\mihomo.aar" />
 	</ItemGroup>
 
 </Project>

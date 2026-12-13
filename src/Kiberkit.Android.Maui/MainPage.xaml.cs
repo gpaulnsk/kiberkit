@@ -7,7 +7,7 @@ namespace Kiberkit.Android.Maui;
 
 public partial class MainPage : ContentPage
 {
-    private (string Uapi, WireGuardPeerConfig Peer)? _pending;
+    private (string Profile, string Key, WireGuardPeerConfig Peer)? _pending;
 
     public MainPage()
     {
@@ -27,7 +27,9 @@ public partial class MainPage : ContentPage
     private void Disconnect_Clicked(object? sender, EventArgs e)
     {
         var context = Platform.AppContext;
-        context.StopService(new Intent(context, typeof(KkVpnService)));
+        var intent = new Intent(context, typeof(KkVpnService));
+        intent.SetAction(KkVpnService.ActionStop);
+        context.StartService(intent);
         StatusLabel.Text = "отключено";
     }
 
@@ -45,16 +47,17 @@ public partial class MainPage : ContentPage
                 return;
             }
 
-            var peer = WireGuardUapi.ParseProfile(File.ReadAllText(profilePath));
-            var uapi = WireGuardUapi.Build(peer, File.ReadAllText(keyPath).Trim());
+            var profile = await File.ReadAllTextAsync(profilePath);
+            var key = (await File.ReadAllTextAsync(keyPath)).Trim();
+            var peer = WireGuardUapi.ParseProfile(profile);
 
             var prepare = VpnService.Prepare(context);
             if (prepare is not null)
             {
-                _pending = (uapi, peer);
+                _pending = (profile, key, peer);
                 MainActivity.VpnConsent = consent => MainThread.BeginInvokeOnMainThread(() =>
                 {
-                    if (consent && _pending is { } pending) StartService(pending.Uapi, pending.Peer);
+                    if (consent && _pending is { } pending) StartService(pending.Profile, pending.Key, pending.Peer);
                     else StatusLabel.Text = "VPN не разрешён";
                 });
                 Platform.CurrentActivity?.StartActivityForResult(prepare, KkVpnService.ConsentRequestCode);
@@ -62,7 +65,7 @@ public partial class MainPage : ContentPage
                 return;
             }
 
-            StartService(uapi, peer);
+            StartService(profile, key, peer);
         }
         catch (Exception ex)
         {
@@ -70,12 +73,13 @@ public partial class MainPage : ContentPage
         }
     }
 
-    private void StartService(string uapi, WireGuardPeerConfig peer)
+    private void StartService(string profile, string key, WireGuardPeerConfig peer)
     {
         var context = Platform.AppContext;
         var intent = new Intent(context, typeof(KkVpnService));
         intent.SetAction(KkVpnService.ActionStart);
-        intent.PutExtra(KkVpnService.ExtraUapi, uapi);
+        intent.PutExtra(KkVpnService.ExtraProfile, profile);
+        intent.PutExtra(KkVpnService.ExtraKey, key);
         intent.PutExtra(KkVpnService.ExtraAddress, peer.AddressCidr);
         intent.PutExtra(KkVpnService.ExtraMtu, peer.Mtu);
 
@@ -89,24 +93,24 @@ public partial class MainPage : ContentPage
 
     private async Task ProbeAsync()
     {
-        await Task.Delay(4000);
+        await Task.Delay(6000);
         try
         {
-            global::Android.Util.Log.Info("KiberkitVpn", "probe start");
+            global::Android.Util.Log.Info("KiberkitVpn", "app probe start");
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
             using var response = await http.GetAsync("https://www.gstatic.com/generate_204");
             var code = (int)response.StatusCode;
-            global::Android.Util.Log.Info("KiberkitVpn", "probe http " + code);
+            global::Android.Util.Log.Info("KiberkitVpn", "app probe http " + code);
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                StatusLabel.Text = code is 200 or 204 ? "подключено" : "VPN: HTTP " + code;
-                DetailLabel.Text = "probe через tun: HTTP " + code;
+                StatusLabel.Text = "VPN подключён";
+                DetailLabel.Text = "app probe (direct): HTTP " + code;
             });
         }
         catch (Exception ex)
         {
-            global::Android.Util.Log.Error("KiberkitVpn", "probe error: " + ex.Message);
-            MainThread.BeginInvokeOnMainThread(() => DetailLabel.Text = "probe error: " + ex.Message);
+            global::Android.Util.Log.Error("KiberkitVpn", "app probe error: " + ex.Message);
+            MainThread.BeginInvokeOnMainThread(() => DetailLabel.Text = "app probe error: " + ex.Message);
         }
     }
 }

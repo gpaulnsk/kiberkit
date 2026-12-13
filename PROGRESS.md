@@ -68,13 +68,13 @@
   (`android/awg-mobile`: amneziawg-go v3 + gomobile, arm64 + x86_64,
   5.7 МБ) — ядро для VpnService. Сборка — `build-aar.ps1` на VM
   (NDK через junction `C:\AndroidSdk` без пробелов).
-- Фаза 4 VpnService (13.12.2026): C# foreground VpnService + JNI-обёртка
-  amneziawg-go; `tun0` поднимается (10.8.2.22/24), APK ставится на
-  `kk-ui`. **Блокер:** handshake не завершается ни на одной версии
-  клиента (v3.1.20261116, v3.0.3, апрель-2025), сервер —
-  amneziawg-go 0.0.20250522; mihomo на Windows с этим профилем работает.
-  Решение: перейти на mihomo/CMFA Android core.
+- Фаза 4 VpnService (13.12.2026): **рабочий Android-клиент** на
+  mihomo v1.19.34 (gomobile AAR, `tun.file-descriptor`): VpnService
+  foreground, `tun0`, полный профиль, rules/providers, AmneziaWG к VPS
+  (handshake и трафик на сервере), WARP (ipify = Cloudflare).
+  Патч mihomo отключает чтение `packages.xml`. APK ~124 МБ.
   Детали — `docs/ANDROID-AWG-INTEGRATION.md`.
+  Обёртка `android/awg-mobile` (amneziawg-go) не используется.
 - Android-конвейер (13.12.2026): Release APK (29.7 МБ) собран на server2025
   (`tools/vm-publish-apk.ps1`), установлен на `kk-atd` (VM 101), MainActivity
   запустилась за 1 с, процесс жив, `FATAL`/`AndroidRuntime` в logcat нет.

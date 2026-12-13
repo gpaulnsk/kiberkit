@@ -1,65 +1,74 @@
-# Android: VpnService + AmneziaWG (статус и блокер)
+# Android VPN: VpnService + mihomo (рабочий срез)
 
 Дата: 13.12.2026. Ветка `feat/wpf-maui`.
 
-## Что сделано
+## Итог
 
-- Go-обёртка `android/awg-mobile` (gomobile): `NewTunnel(fd, uapi)`,
-  `Close()`, verbose-логи. Собирается в `awg.aar` (arm64 + x86_64)
-  скриптом `build-aar.ps1`; NDK берётся через junction `C:\AndroidSdk`.
-- C# `KkVpnService` (MAUI): foreground-сервис `specialUse`,
-  `VpnService.Builder` (IPv4-only, DNS 1.1.1.1/8.8.8.8, MTU 1280),
-  JNI-вызов `mobile.Mobile.newTunnel(long, String)`.
-- `MainPage`: профиль и ключ из external files, кнопки connect/disconnect,
-  автостарт по `--ez autostart true`, проба HTTPS.
-- `WireGuardUapi` в Core: парсит WG-прокси из выданного профиля,
-  строит UAPI (hex-ключи, endpoint, allowed IPs, AmneziaWG-опции).
-- APK ставится на `kk-ui` (API 35), `tun0` создаётся, адрес 10.8.2.22/24,
-  сервис foreground, ошибок VpnService нет.
+Android-клиент поднимает VPN на **mihomo v1.19.34** (тот же движок, что
+на Windows), с полным выданным профилем: правила, rule-providers,
+AmneziaWG к VPS и WARP.
 
-## Блокер
+- `tun0` создаётся через VpnService, mihomo получает fd через
+  `tun.file-descriptor` и сам читает пакеты (stack gvisor).
+- Канал к VPS поднят: на сервере `awg show` для 10.8.2.22 обновляет
+  handshake, растут rx/tx.
+- WARP работает: `api.ipify.org` в Chrome отдаёт Cloudflare-адрес
+  `104.28.245.70`.
+- Правила применяются: в логе mihomo видно
+  `deepl.com ... using ChatGPT-Швеция[Швеция_Амнезия]`.
+- DeepL показывает «Unavailable in your region» — это блокировка
+  датацентрового IP VPS, а не сбой маршрута.
 
-Handshake не завершается. Проверено:
+## Архитектура
 
-- `tcpdump` на VPS: пакеты клиента приходят, сервер отвечает
-  (`In`/`Out` на 51821), но `awg show` для 10.8.2.22 не обновляет
-  handshake; клиент повторяет initiation каждые 5 с.
-- Версии клиента: v3.1.20261116, v3.0.3, 27e661d (апрель 2025).
-  Легаси отвергает `s3` в UAPI; текущий UAPI отправляет только
-  `jc/jmin/jmax/s1/s2`. Handshake всё равно не проходит.
-- Сервер: `amneziawg_go 0.0.20250522`, `amneziawg_tools 3.1.20260812`
-  (см. `shared/versions.json`) — вероятно, несовпадение протокола/
-  header protection между серверным и клиентским amneziawg-go.
-- Mihomo на Windows (`v1.19.34`) с этим же профилем работает,
-  значит сервер и профиль корректны, проблема в нашем Go-ядре.
+- `android/mihomo-mobile` — gomobile-обёртка:
+  `StartTun(fd, yaml, homeDir)` → `constant.SetHomeDir`,
+  `executor.ParseWithBytes`, `executor.ApplyConfig`; `Stop()`.
+- AAR: `mihomo.aar` (arm64 + x86_64, ~92 МБ) собирается
+  `build-aar.ps1`; в `Kiberkit.Android.Maui.csproj` подключён как
+  `AndroidLibrary`.
+- `KkVpnService` (C#): foreground `specialUse`, VpnService.Builder
+  (IPv4, DNS 1.1.1.1/8.8.8.8, MTU из профиля), JNI-вызов
+  `mobile.Mobile.startTun(long, String, String)`.
+- Своё приложение исключено из VPN (`AddDisallowedApplication`), чтобы
+  сокеты mihomo не уходили в собственный tun. Поэтому app-probe ходит
+  напрямую и не является проверкой туннеля.
+- `MihomoAndroidConfig` в Core добавляет к профилю:
+  `tun: enable, stack gvisor, file-descriptor, auto-route false,
+  dns-hijack any:53`.
 
-## Следующий шаг
+## Патч mihomo
 
-Перейти на **mihomo/CMFA Android core** (libmihomo), который уже
-поддерживает AmneziaWG, WARP и rule-providers и проверен на десктопе.
-Варианты:
+Стандартный mihomo на Android читает `/data/system/packages.xml`
+(`buildAndroidRules`), что приложению недоступно. В `build-aar.ps1`
+модуль копируется в `C:\Kiberkit\mihomo-src` и функция заменяется
+заглушкой (per-app routing делает VpnService, нам он не нужен).
 
-1. Взять `libmihomo` AAR из ClashMetaForAndroid и вызывать его
-   `Mihomo.startTun(fd, config)` через JNI (аналогично текущей обёртке).
-2. Собрать mihomo как gomobile AAR с обёрткой `StartTun(fd, yaml)`.
-3. Как временный fallback — пересобрать серверный контейнер на той же
-   версии amneziawg-go, что и клиент (требует изменения сервера,
-   без разрешения не делать).
-
-## Воспроизведение
+## Проверка
 
 ```powershell
-# AAR
-git -C C:\Kiberkit\awg-go checkout <tag>
-powershell -File C:\Kiberkit\android\awg-mobile\build-aar.ps1
-
-# APK
+powershell -File C:\Kiberkit\android\mihomo-mobile\build-aar.ps1
 powershell -File C:\Kiberkit\tools\vm-publish-apk.ps1
+```
 
-# Устройство (Linux VM 101)
+```bash
 adb install -r app.apk
 adb push vpn-profile.yaml /sdcard/Android/data/org.kiberkit.client/files/
 adb push wg-private.key   /sdcard/Android/data/org.kiberkit.client/files/
 adb shell appops set org.kiberkit.client ACTIVATE_VPN allow
 adb shell am start -n org.kiberkit.client/crc...MainActivity --ez autostart true
+adb logcat -d | grep -E 'GoLog|KiberkitVpn'
 ```
+
+Признаки успеха: `mihomo started, fd=...`, `tun0` с адресом профиля,
+handshake на VPS, в логах mihomo строки `using ...`.
+
+## Ограничения
+
+- APK ~124 МБ из-за mihomo + gvisor.
+- rule-providers кэшируются в `files/mihomo`; первый запуск дольше.
+- DeepL/некоторые сервисы блокируют IP VPS — это политика сервиса.
+- WARP-маршрут зависит от сети; при недоступности MASQUE остаются
+  правила DIRECT/VPS.
+- Старая обёртка `android/awg-mobile` (amneziawg-go) не используется:
+  handshake с сервером не завершался.
