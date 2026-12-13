@@ -129,7 +129,8 @@ Release `mihomo-win-v1`: `mihomo.exe` (60 354 560 Б, sha256
   APK 124 731 991 Б (sha256 `9dea5a32…0ee4de`, versionCode 2),
   AAB 121 829 072 Б (`cf5b43ec…94ac53`), setup 73 248 865 Б
   (`4967fbc6…5cbbfb`), Mini zip 104 665 334 Б (`e2aa9f78…9421c1`),
-  Admin zip 2 811 142 Б (`d87368ba…83e659`), SHA256SUMS.
+  Admin zip 70 673 300 Б (`2cd9a114…a05105`, self-contained,
+  414 файлов), SHA256SUMS.
   Windows run `49116971549` — success; `VERSION` в zip = 0.1.1.
   Пилот: Redmi Note 8 Pro, always-on после перезагрузки, статус UI —
   PASS (`docs/ANDROID-PILOT.md`).
