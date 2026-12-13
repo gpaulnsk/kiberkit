@@ -559,16 +559,7 @@ public partial class MainWindow : Window
         UpdateStatus();
     }
 
-    private string? FindCoreExe()
-    {
-        var coreDir = Path.Combine(_root, "core");
-        foreach (var name in new[] { "mihomo.exe", "mihomo-windows-amd64-compatible.exe" })
-        {
-            var path = Path.Combine(coreDir, name);
-            if (File.Exists(path)) return path;
-        }
-        return null;
-    }
+    private string? FindCoreExe() => MihomoLocator.Find(_root, AppContext.BaseDirectory);
 
     private async void CheckProxy_Click(object sender, RoutedEventArgs e) => await RunCheckAsync(proxyMode: true);
 

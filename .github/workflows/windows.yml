@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  CORE_WIN_RELEASE: mihomo-win-v1
+
 jobs:
   build-test:
     runs-on: windows-latest
@@ -27,6 +30,20 @@ jobs:
 
       - name: Publish WPF Admin
         run: dotnet publish src/Kiberkit.Admin.Wpf/Kiberkit.Admin.Wpf.csproj -c Release -o out/admin --nologo
+
+      - name: Bundle mihomo core
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $dir = "out/mini/core"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          foreach ($asset in "mihomo.exe", "LICENSE", "SOURCE-OFFER.txt", "mihomo.exe.sha256") {
+            gh release download $env:CORE_WIN_RELEASE --pattern $asset --dir $dir --clobber
+          }
+          $expected = (Get-Content out/mini/core/mihomo.exe.sha256 -Raw).Trim().Split(" ")[0].ToLower()
+          $actual = (Get-FileHash out/mini/core/mihomo.exe -Algorithm SHA256).Hash.ToLower()
+          if ($expected -ne $actual) { throw "mihomo.exe sha256 mismatch" }
 
       - name: Pack artifacts
         shell: pwsh

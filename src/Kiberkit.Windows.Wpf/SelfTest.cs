@@ -159,15 +159,7 @@ internal static class SelfTest
             string.Equals(Path.GetFileNameWithoutExtension(path), preferred, StringComparison.OrdinalIgnoreCase)) ?? files[0];
     }
 
-    private static string? FindCore(string root)
-    {
-        foreach (var name in new[] { "mihomo.exe", "mihomo-windows-amd64-compatible.exe" })
-        {
-            var path = Path.Combine(root, "core", name);
-            if (File.Exists(path)) return path;
-        }
-        return null;
-    }
+    private static string? FindCore(string root) => MihomoLocator.Find(root, AppContext.BaseDirectory);
 
     private static void Write(string path, List<string> lines)
     {
