@@ -57,17 +57,6 @@
 
                         <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
                             <StackPanel>
-                                <Button x:Name="HdrState" Content="[+] СОСТОЯНИЕ" Tag="state" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
-                                <StackPanel x:Name="BodyState" Margin="0,8,0,0" Visibility="Collapsed">
-                                    <TextBlock x:Name="CoreState" Text="STOPPED" FontSize="18" FontWeight="Bold" Margin="0,0,0,4" />
-                                    <TextBlock x:Name="CoreDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                                    <TextBlock x:Name="PortsText" Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
-                            <StackPanel>
                                 <Button x:Name="HdrAutostart" Content="[+] АВТОЗАПУСК" Tag="autostart" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
                                 <StackPanel x:Name="BodyAutostart" Margin="0,8,0,0" Visibility="Collapsed">
                                     <CheckBox x:Name="ChkAutostart" Content="Запускать при старте Windows"
@@ -78,8 +67,9 @@
 
                         <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
                             <StackPanel>
-                                <Button x:Name="HdrSettings" Content="[+] НАСТРОЙКИ" Tag="settings" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
+                                <Button x:Name="HdrSettings" Content="[+] СОСТОЯНИЕ" Tag="settings" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
                                 <StackPanel x:Name="BodySettings" Margin="0,8,0,0" Visibility="Collapsed">
+                                    <TextBlock x:Name="CoreState" Text="остановлено" FontSize="18" FontWeight="Bold" Margin="0,0,0,8" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="110" />
@@ -97,7 +87,7 @@
                                         <TextBlock Grid.Row="2" Text="API PORT" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                                         <TextBox Grid.Row="2" Grid.Column="1" x:Name="ApiPortBox" />
                                     </Grid>
-                                    <CheckBox x:Name="ChkSystemProxy" Content="системный прокси при подключении" Margin="0,8,0,0" />
+                                    <CheckBox x:Name="ChkSystemProxy" Content="Включить системный прокси" Margin="0,8,0,0" />
 
                                 </StackPanel>
                             </StackPanel>

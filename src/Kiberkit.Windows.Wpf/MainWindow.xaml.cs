@@ -158,9 +158,8 @@ public partial class MainWindow : Window
         var map = new Dictionary<string, (FrameworkElement Body, string Title)>
         {
             ["connect"] = (BodyConnect, "ПОДКЛЮЧЕНИЕ"),
-            ["state"] = (BodyState, "СОСТОЯНИЕ"),
             ["autostart"] = (BodyAutostart, "АВТОЗАПУСК"),
-            ["settings"] = (BodySettings, "НАСТРОЙКИ"),
+            ["settings"] = (BodySettings, "СОСТОЯНИЕ"),
             ["update"] = (BodyUpdate, "ОБНОВЛЕНИЕ"),
             ["profile"] = (BodyProfile, "ПРОФИЛЬ"),
             ["enroll"] = (BodyEnroll, "РЕГИСТРАЦИЯ"),
@@ -463,20 +462,6 @@ public partial class MainWindow : Window
         ConnectionStatusText.Text = status.Running ? "VPN подключён" : _busy ? "Выполняется..." : "VPN отключён";
         CoreState.Text = status.Running ? "работает" : "остановлено";
         CoreState.Foreground = ResolveBrush(status.Running ? "SuccessBrush" : "MuteBrush");
-        CoreDetail.Text = status.Running
-            ? $"pid {status.Pid}  //  proxy {(status.ProxyListening ? "up" : "down")}"
-            : "ядро не запущено";
-
-        var proxySet = false;
-        try
-        {
-            proxySet = _proxy.IsSet(_settings.ProxyPort);
-        }
-        catch (Exception)
-        {
-        }
-
-        PortsText.Text = $"proxy {_settings.ProxyPort}  dns {_settings.DnsPort}  api {_settings.ApiPort}\nsystem proxy: {(proxySet ? "on" : "off")}";
         ConnectButton.IsEnabled = !_busy && !status.Running;
         DisconnectButton.IsEnabled = !_busy && status.Running;
 
