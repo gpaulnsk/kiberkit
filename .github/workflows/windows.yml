@@ -29,7 +29,7 @@ jobs:
         run: dotnet publish src/Kiberkit.Windows.Wpf/Kiberkit.Windows.Wpf.csproj -c Release -r win-x64 --self-contained true -o out/mini --nologo
 
       - name: Publish WPF Admin
-        run: dotnet publish src/Kiberkit.Admin.Wpf/Kiberkit.Admin.Wpf.csproj -c Release -o out/admin --nologo
+        run: dotnet publish src/Kiberkit.Admin.Wpf/Kiberkit.Admin.Wpf.csproj -c Release -r win-x64 --self-contained true -o out/admin --nologo
 
       - name: Bundle mihomo core
         shell: pwsh
