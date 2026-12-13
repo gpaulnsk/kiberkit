@@ -57,7 +57,6 @@ jobs:
           $h2 = (Get-FileHash out/kiberkit-admin-win.zip -Algorithm SHA256).Hash.ToLower()
           "$h1  kiberkit-mini-win.zip" | Set-Content out/SHA256SUMS -Encoding ASCII
           "$h2  kiberkit-admin-win.zip" | Add-Content out/SHA256SUMS -Encoding ASCII
-          "version=$version" | Add-Content out/SHA256SUMS
 
       - name: Build installer
         shell: pwsh

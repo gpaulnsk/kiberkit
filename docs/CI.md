@@ -12,12 +12,17 @@
 `windows-latest`, .NET 11:
 
 - `dotnet test tests/Kiberkit.Tests/Kiberkit.Tests.csproj -c Release`;
-- publish `Kiberkit.Windows.Wpf` и `Kiberkit.Admin.Wpf`;
+- publish `Kiberkit.Windows.Wpf` (self-contained win-x64) и
+  `Kiberkit.Admin.Wpf` (framework-dependent);
 - скачивает ядро из Release `mihomo-win-v1` (`mihomo.exe`, `LICENSE`,
   `SOURCE-OFFER.txt`, `mihomo.exe.sha256`), кладёт в `out/mini/core` и
   сверяет SHA256 — без этого шага пакет не запускается;
+- пишет `VERSION` (из `Directory.Build.props`) для апдейтера;
 - zip `kiberkit-mini-win.zip` (с `core\mihomo.exe`), `kiberkit-admin-win.zip`,
   `SHA256SUMS`;
+- ставит Inno Setup (`choco`), собирает `kiberkit-mini-setup.exe`
+  (per-user, `{localappdata}\Programs\KiberkitMini`, без UAC) и добавляет
+  его в `SHA256SUMS`;
 - artifact `windows`.
 
 ## android.yml
@@ -100,10 +105,17 @@ Release `mihomo-win-v1`: `mihomo.exe` (60 354 560 Б, sha256
   рядом `mihomo.aar.sha256`.
 - Секреты: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASS`,
   `ANDROID_KEY_ALIAS` (значения не выводятся).
-- `windows.yml`: run `49100291209` — success (1m51s), включая шаг
-  `Bundle mihomo core`; артефакты `windows` (Mini zip 25 598 549 Б
-  с `core\mihomo.exe`, Admin zip, SHA256SUMS). Предыдущий run
-  `49095964954` — success (без ядра).
+- `windows.yml`: run `49101056507` — success (3m04s), включая
+  `Bundle mihomo core` и `Build installer`; артефакты `windows`:
+  Mini zip 104 665 321 Б (self-contained, `core\mihomo.exe`),
+  setup 73 253 283 Б, Admin zip, SHA256SUMS. Предыдущие run
+  `49100291209` и `49095964954` — success.
+- Установщик проверен на VM: тихая установка
+  (`/VERYSILENT`) → 269 файлов, 178 412 705 Б,
+  `{localappdata}\Programs\KiberkitMini`; self-test из установленного
+  каталога → PASS (ядро `...\KiberkitMini\core\mihomo.exe`,
+  deepl 200, exit IP VPS); `unins000.exe /VERYSILENT` → каталог удалён,
+  `%APPDATA%\Kiberkit\Mini` сохранён.
 - `android.yml`: run `49095965289` — success, 15m17s, включая шаг
   `Verify APK signature` (apksigner); артефакты `android`
   (APK 124 318 295 Б, AAB 121 411 519 Б, SHA256SUMS).
@@ -126,6 +138,8 @@ Release `mihomo-win-v1`: `mihomo.exe` (60 354 560 Б, sha256
 - Нет workflow серверной части: `server/` не менялся и живёт отдельно.
 - Публикация релизов (Windows zip/APK/AAB) — вручную из artifacts либо
   отдельным шагом `gh release upload` (Фаза 7).
-- Windows-пакет framework-dependent: нужен .NET 11 Desktop Runtime;
-  self-contained и установщик (Inno Setup) — следующий шаг.
-- Подпись Windows (SignPath) и Play App Signing — позже.
+- Mini поставляется self-contained (win-x64): .NET Runtime не нужен;
+  установщик per-user, без UAC. Неподписанный setup.exe может вызвать
+  SmartScreen — подпись (SignPath) позже.
+- Апдейтер обновляет файлы программы, но `core` защищён: ядро обновляется
+  переустановкой нового setup.exe.- Подпись Windows (SignPath) и Play App Signing — позже.

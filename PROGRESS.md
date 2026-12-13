@@ -96,7 +96,11 @@
   Windows-ядро: Release `mihomo-win-v1` (mihomo v1.19.34, собран из
   официального исходника: Go 1.27.5, `with_gvisor`, `BUILD.txt` + GPL),
   `windows.yml` скачивает его и кладёт в `core\` zip; run 49100291209 —
-  success. Распакованный релизный zip проверен self-test'ом на VM —
+  success. Windows теперь self-contained (win-x64) и с per-user
+  установщиком Inno Setup (`installer\kiberkit-mini.iss`): run
+  49101056507 — success; установка/self-test/удаление на VM — PASS
+  (269 файлов, 178 МБ, deepl 200, данные в `%APPDATA%` сохраняются).
+  Распакованный релизный zip проверен self-test'ом на VM —
   PASS. Обёртка `android/awg-mobile` (amneziawg-go) не используется.
 - Android-конвейер (13.12.2026): Release APK (29.7 МБ) собран на server2025
   (`tools/vm-publish-apk.ps1`), установлен на `kk-atd` (VM 101), MainActivity
