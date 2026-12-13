@@ -125,7 +125,7 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             await Task.Delay(1500);
-            if (_settings.AutoStartCore && FindProfilePath() is not null && !_core.GetStatus(_settings.ProxyPort).Running)
+            if (_settings.AutoStartCore && _profilePath is not null && !_core.GetStatus(_settings.ProxyPort).Running)
                 await ConnectAsync();
 
             await Task.Delay(1500);
