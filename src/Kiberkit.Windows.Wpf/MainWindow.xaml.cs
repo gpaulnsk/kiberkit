@@ -195,6 +195,7 @@ public partial class MainWindow : Window
                 Dispatcher.BeginInvoke(() =>
                 {
                     _exiting = true;
+                    Disconnect();
                     Close();
                 });
             }
