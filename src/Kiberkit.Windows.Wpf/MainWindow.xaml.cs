@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -76,7 +76,7 @@ public partial class MainWindow : Window
         EnrollNameBox.Text = Environment.MachineName.ToLowerInvariant();
         VersionText.Text = "версия " + CurrentVersion;
         HeaderVersion.Text = "v" + CurrentVersion;
-        ShowPage("connect");
+        ShowPage("settings");
         CheckGrid.ItemsSource = _checks;
 
         _initializing = true;
@@ -175,8 +175,8 @@ public partial class MainWindow : Window
     {
         var pages = new (string Key, FrameworkElement Page, System.Windows.Controls.Button? Button)[]
         {
-            ("connect", PageConnect, null),
-            ("enroll", PageEnroll, NavEnroll),
+            ("settings", PageConnect, NavSettings),
+            ("profile", PageEnroll, NavProfile),
             ("diag", PageDiag, NavDiag),
         };
 
@@ -186,12 +186,6 @@ public partial class MainWindow : Window
             item.Page.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
             if (item.Button is not null)
                 item.Button.Style = (Style)FindResource(active ? "PrimaryButton" : "SecondaryButton");
-        }
-
-        if (page == "connect")
-        {
-            NavEnroll.Style = (Style)FindResource("SecondaryButton");
-            NavDiag.Style = (Style)FindResource("SecondaryButton");
         }
 
         if (page == "diag") RunDiagnostics();

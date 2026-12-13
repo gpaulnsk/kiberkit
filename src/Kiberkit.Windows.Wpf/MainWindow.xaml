@@ -14,8 +14,7 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" Margin="12,10,12,8">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Cursor="Hand"
-                        MouseLeftButtonDown="Header_Click">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="KIBERKIT MINI" FontSize="15" FontWeight="Bold" />
                 <TextBlock x:Name="HeaderVersion" Text="v—" Style="{StaticResource Caption}" Margin="6,3,0,0" />
             </StackPanel>
@@ -30,7 +29,10 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                <Button x:Name="NavEnroll" Content="ОБЩЕЕ" Tag="enroll" Click="Nav_Click"
+                <Button x:Name="NavProfile" Content="ПРОФИЛЬ" Tag="profile" Click="Nav_Click"
+                        Style="{StaticResource SecondaryButton}" HorizontalContentAlignment="Left"
+                        Padding="9,7" Margin="0,0,0,4" />
+                <Button x:Name="NavSettings" Content="НАСТРОЙКИ" Tag="settings" Click="Nav_Click"
                         Style="{StaticResource SecondaryButton}" HorizontalContentAlignment="Left"
                         Padding="9,7" Margin="0,0,0,4" />
                 <Button x:Name="NavDiag" Content="ДИАГНОСТИКА" Tag="diag" Click="Nav_Click"
