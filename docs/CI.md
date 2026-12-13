@@ -124,6 +124,15 @@ Release `mihomo-win-v1`: `mihomo.exe` (60 354 560 Б, sha256
   `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.1.0` —
   Android APK/AAB, Windows zip (Mini с ядром), SHA256SUMS (обновлены
   последними артефактами CI).
+- Release `v0.1.1` (pre-release, 13.12.2026):
+  `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.1.1` —
+  APK 124 731 991 Б (sha256 `9dea5a32…0ee4de`, versionCode 2),
+  AAB 121 829 072 Б (`cf5b43ec…94ac53`), setup 73 248 865 Б
+  (`4967fbc6…5cbbfb`), Mini zip 104 665 334 Б (`e2aa9f78…9421c1`),
+  Admin zip 2 811 142 Б (`d87368ba…83e659`), SHA256SUMS.
+  Windows run `49116971549` — success; `VERSION` в zip = 0.1.1.
+  Пилот: Redmi Note 8 Pro, always-on после перезагрузки, статус UI —
+  PASS (`docs/ANDROID-PILOT.md`).
 - Windows-пакет проверен как есть: zip распакован на VM 100 в чистый
   каталог, `--selftest` → PASS (ядро
   `C:\Kiberkit\out\reltest\core\mihomo.exe`, deepl 200 через VPS,
