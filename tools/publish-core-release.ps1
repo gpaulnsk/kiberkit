@@ -20,7 +20,7 @@ param(
     [string]$Repo = ''
 )
 
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Continue'
 if (-not (Test-Path $AarPath)) { throw "AAR not found: $AarPath" }
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw 'GitHub CLI (gh) is required' }
 

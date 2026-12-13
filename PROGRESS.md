@@ -85,6 +85,11 @@
   `android-core-v1`, signed APK/AAB, секреты). Скрипт публикации ядра —
   `tools/publish-core-release.ps1`; YAML и PS-синтаксис проверены.
   Workflows не запускались: нет GitHub-remote.
+- Публикация на GitHub (13.12.2026): репозиторий
+  `gpaulnsk/kiberkit` (private, `main` + `feat/wpf-maui`), core release
+  `android-core-v1` (mihomo.aar + sha256), секреты подписи.
+  Windows CI — success (run 49089478660); Android CI запущен
+  (run 49089627482). Детали — `docs/CI.md`.
   Обёртка `android/awg-mobile` (amneziawg-go) не используется.
 - Android-конвейер (13.12.2026): Release APK (29.7 МБ) собран на server2025
   (`tools/vm-publish-apk.ps1`), установлен на `kk-atd` (VM 101), MainActivity

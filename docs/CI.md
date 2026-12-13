@@ -70,6 +70,20 @@ powershell -File tools\publish-core-release.ps1 `
 Пароль передаётся в `dotnet` литерально: `apksigner` в этом toolchain
 не раскрывает `file:` (см. `docs/RELEASE-SIGNING.md`).
 
+## Фактическое состояние (13.12.2026)
+
+- Репозиторий: `https://github.com/gpaulnsk/kiberkit` (private),
+  ветки `main` и `feat/wpf-maui`, remote `github`.
+- Core release: `android-core-v1` —
+  `mihomo.aar` 92 525 424 Б, sha256
+  `a48c1b9fc4ac1ae34ff81b98034df30e506ee9c873f8bd660d5d8a798d21cb85`,
+  рядом `mihomo.aar.sha256`.
+- Секреты: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASS`,
+  `ANDROID_KEY_ALIAS` (значения не выводятся).
+- `windows.yml`: run `49089478660` — success, 1m29s.
+- `android.yml`: run `49089627482` — запущен вручную на `main`.
+- Ассеты workflow: `windows` / `android` (zip/APK/AAB + SHA256SUMS).
+
 ## Ограничения и следующие шаги
 
 - Workflows не проверены GitHub-раннером. Первый прогон после создания
