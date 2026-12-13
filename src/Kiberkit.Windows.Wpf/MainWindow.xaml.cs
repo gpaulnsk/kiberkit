@@ -118,6 +118,7 @@ public partial class MainWindow : Window
             _timer.Stop();
             _tray?.Dispose();
             _core.Dispose();
+            _proxy.Reset(_settings.ProxyPort);
         };
 
         InitializeTray();
@@ -161,7 +162,6 @@ public partial class MainWindow : Window
             ["autostart"] = (BodyAutostart, "АВТОЗАПУСК"),
             ["settings"] = (BodySettings, "СОСТОЯНИЕ"),
             ["update"] = (BodyUpdate, "ОБНОВЛЕНИЕ"),
-            ["profile"] = (BodyProfile, "ПРОФИЛЬ"),
             ["enroll"] = (BodyEnroll, "РЕГИСТРАЦИЯ"),
         };
         if (!map.TryGetValue(key, out var item)) return;
@@ -214,6 +214,7 @@ public partial class MainWindow : Window
         menu.Items.Add("Выход", null, (_, _) =>
         {
             _exiting = true;
+            Disconnect();
             if (_tray is not null) _tray.Visible = false;
             Close();
         });
@@ -334,6 +335,7 @@ public partial class MainWindow : Window
             _settings.Profile = Path.GetFileNameWithoutExtension(_profilePath);
             _settingsStore.Save(_settings);
             if (_settings.SystemProxy) _proxy.Set(_settings.ProxyPort);
+        else _proxy.Reset(_settings.ProxyPort);
 
             StatusLine.Text = built.DnsListenFound
                 ? $"подключено: v{result.Version}, pid {result.Pid}"
