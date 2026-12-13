@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Kiberkit.Android.Maui.ExclusionsPage"
+             Title="Исключения">
+    <Grid Padding="16" RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Label Grid.Row="0" Text="Приложения, которые не пойдут через VPN" FontAttributes="Bold" />
+
+        <CollectionView x:Name="AppsView" Grid.Row="1">
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Grid Padding="0,6" ColumnDefinitions="*,Auto">
+                        <VerticalStackLayout>
+                            <Label Text="{Binding Label}" FontSize="15" />
+                            <Label Text="{Binding Package}" FontSize="10" TextColor="Gray" />
+                        </VerticalStackLayout>
+                        <CheckBox Grid.Column="1" IsChecked="{Binding Excluded, Mode=TwoWay}"
+                                  CheckedChanged="Excluded_Changed" VerticalOptions="Center" />
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <Label Grid.Row="2" Text="Изменения применятся после переподключения VPN."
+               FontSize="11" TextColor="Gray" />
+    </Grid>
+</ContentPage>

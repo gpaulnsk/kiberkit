@@ -4,8 +4,13 @@
     Title="Kiberkit.Android.Maui">
 
     <ShellContent
-        Title="Home"
+        Title="KIBERKIT"
         ContentTemplate="{DataTemplate local:MainPage}"
         Route="MainPage" />
+
+    <ShellContent
+        Title="ИСКЛЮЧЕНИЯ"
+        ContentTemplate="{DataTemplate local:ExclusionsPage}"
+        Route="ExclusionsPage" />
 
 </Shell>
