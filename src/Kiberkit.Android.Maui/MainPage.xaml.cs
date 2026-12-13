@@ -18,6 +18,7 @@ public partial class MainPage : ContentPage
     private (string Profile, string Key, WireGuardPeerConfig Peer)? _pendingConnect;
     private string? _installedProfile;
     private bool _busy;
+    private CancellationTokenSource? _statePoll;
 
     public MainPage()
     {
@@ -55,6 +56,62 @@ public partial class MainPage : ContentPage
         var state = _enrollmentState.Load();
         if (state is not null && !string.Equals(state.Status, "approved", StringComparison.OrdinalIgnoreCase))
             _ = PollLoopAsync(autoConnect: false);
+    }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        _statePoll?.Cancel();
+        var cts = new CancellationTokenSource();
+        _statePoll = cts;
+        _ = PollVpnStateAsync(cts.Token);
+    }
+
+    protected override void OnDisappearing()
+    {
+        _statePoll?.Cancel();
+        base.OnDisappearing();
+    }
+
+    private async Task PollVpnStateAsync(CancellationToken token)
+    {
+        while (!token.IsCancellationRequested)
+        {
+            RefreshVpnState();
+            try
+            {
+                await Task.Delay(2000, token);
+            }
+            catch (TaskCanceledException)
+            {
+                return;
+            }
+        }
+    }
+
+    private void RefreshVpnState()
+    {
+        var state = KkVpnService.CurrentState;
+        if (state.StartsWith("connected", StringComparison.OrdinalIgnoreCase))
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                StatusLabel.Text = "VPN подключён";
+                DetailLabel.Text = state;
+            });
+        }
+        else if (state.StartsWith("starting", StringComparison.OrdinalIgnoreCase))
+        {
+            MainThread.BeginInvokeOnMainThread(() => StatusLabel.Text = "VPN запускается");
+        }
+        else if (state.StartsWith("stopped", StringComparison.OrdinalIgnoreCase))
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (StatusLabel.Text is "VPN подключён" or "VPN запускается" or "не подключено")
+                    StatusLabel.Text = "не подключено";
+            });
+        }
     }
 
     private async void Enroll_Clicked(object? sender, EventArgs e) =>

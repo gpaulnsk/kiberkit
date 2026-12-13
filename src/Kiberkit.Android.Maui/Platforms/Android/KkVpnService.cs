@@ -241,6 +241,7 @@ public class KkVpnService : VpnService
 
     private static void WriteState(string text)
     {
+        CurrentState = text;
         try
         {
             System.IO.File.WriteAllText(System.IO.Path.Combine(VpnDir(), "state.txt"), text);
@@ -249,6 +250,9 @@ public class KkVpnService : VpnService
         {
         }
     }
+
+    /// <summary>Last service state in this process; UI polls it to avoid a stale label.</summary>
+    public static string CurrentState { get; private set; } = "stopped";
 
     private static string MihomoVersion()
     {
