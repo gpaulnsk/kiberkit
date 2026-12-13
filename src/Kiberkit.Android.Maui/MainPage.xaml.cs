@@ -25,7 +25,7 @@ public partial class MainPage : ContentPage
     private UpdateManifest? _pendingUpdate;
 
     private const string UpdateManifestUrl =
-        "https://raw.githubusercontent.com/gpaulnsk/kiberkit/main/updates/android/latest.json";
+        "https://kiberkit.duckdns.org/mini/updates/android/latest.json";
 
     public MainPage()
     {
