@@ -125,6 +125,12 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             await Task.Delay(2500);
+            if (_settings.SystemProxy && !_core.GetStatus(_settings.ProxyPort).Running)
+            {
+                UpdateStateText.Text = "проверка после подключения";
+                return;
+            }
+
             CheckUpdate_Click(this, new RoutedEventArgs());
         };
         Closing += (_, args) =>
@@ -554,7 +560,7 @@ public partial class MainWindow : Window
             SetBusy(true, "проверка обновлений...");
             var server = Environment.GetEnvironmentVariable("KK_UPDATE_SERVER");
             if (string.IsNullOrWhiteSpace(server)) server = "https://raw.githubusercontent.com/gpaulnsk/kiberkit/main/updates/windows";
-            _updateService = UpdateService.FromServer(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, server);
+            _updateService = UpdateService.FromServer(new HttpClient { Timeout = TimeSpan.FromSeconds(10) }, server);
 
             var manifest = await _updateService.FetchManifestAsync();
             if (UpdateService.CompareVersions(CurrentVersion, manifest.Version) > 0)
@@ -632,6 +638,7 @@ public partial class MainWindow : Window
         CheckUpdateButton.IsEnabled = !busy;
         ApplyUpdateButton.IsEnabled = !busy && _pendingUpdate is not null;
         if (message is not null) StatusLine.Text = message;
+        else if (!busy) StatusLine.Text = "готово";
         UpdateStatus();
     }
 
