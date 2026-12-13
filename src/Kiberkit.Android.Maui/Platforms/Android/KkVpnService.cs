@@ -84,8 +84,9 @@ public class KkVpnService : VpnService
                 .SetSession("Kiberkit")
                 .SetMtu(mtu);
             builder.AddAddress(ip, prefix);
+            builder.AddAddress("fd00::1", 128);
             builder.AddRoute("0.0.0.0", 0);
-            builder.AllowFamily(2);
+            builder.AddRoute("::", 0);
             builder.AddDnsServer("1.1.1.1");
             builder.AddDnsServer("8.8.8.8");
             // mihomo's own sockets must bypass the VPN to avoid a routing loop.
