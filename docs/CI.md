@@ -152,6 +152,15 @@ Release `mihomo-win-v1`: `mihomo.exe` (60 354 560 Б, sha256
   компактное окно 440×560; Android IPv6 в туннеле. GitHub-домены
   DIRECT (иначе TLS через WARP рвался). На ПК владельца 0.1.7
   установлен, апдейтер видит манифест («обновлений нет»).
+- Release `v0.2.2` (pre-release, 14.12.2026):
+  `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.2.2` —
+  APK 124 768 923 Б (`7118243e…c17be1`, versionCode 202),
+  AAB 121 867 139 Б (`c12955d2…bd3118`), setup 73 313 665 Б,
+  Mini zip 104 798 853 Б, Admin zip; SHA256SUMS; манифесты 0.2.2.
+  Windows: новый UI (меню Регистрация/Диагностика, сворачиваемые
+  блоки, профиль в Регистрации, настройки на главной).
+  Android: вкладка «Через VPN» — галочки для приложений, которым
+  нужен туннель; остальные напрямую.
 - Установщик `v0.1.1` проверен на VM 100: `install_exit=0`,
   `VERSION=0.1.1`, ядро в `core\`, self-test → **PASS**
   (deepl 200 через VPS, exit IP VPS), `uninstall_exit=0`, каталог
