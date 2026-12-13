@@ -2,9 +2,9 @@
 
 Дата: 13.12.2026. Ветка `feat/wpf-maui`.
 
-Подготовлены два workflow. Они ещё **не запускались**: в проекте нет
-GitHub-remote, только локальный hub. Локальные сборки и тесты те же
-команды уже проходят на VM.
+Подготовлены два workflow. Оба проверены на GitHub: первый прогон —
+13.12.2026 (Windows/Android success). Локальные сборки и тесты те же
+команды проходят на VM.
 
 ## windows.yml
 
@@ -13,7 +13,11 @@ GitHub-remote, только локальный hub. Локальные сбор�
 
 - `dotnet test tests/Kiberkit.Tests/Kiberkit.Tests.csproj -c Release`;
 - publish `Kiberkit.Windows.Wpf` и `Kiberkit.Admin.Wpf`;
-- zip `kiberkit-mini-win.zip`, `kiberkit-admin-win.zip`, `SHA256SUMS`;
+- скачивает ядро из Release `mihomo-win-v1` (`mihomo.exe`, `LICENSE`,
+  `SOURCE-OFFER.txt`, `mihomo.exe.sha256`), кладёт в `out/mini/core` и
+  сверяет SHA256 — без этого шага пакет не запускается;
+- zip `kiberkit-mini-win.zip` (с `core\mihomo.exe`), `kiberkit-admin-win.zip`,
+  `SHA256SUMS`;
 - artifact `windows`.
 
 ## android.yml
@@ -56,6 +60,22 @@ powershell -File tools\publish-core-release.ps1 `
 При смене версии mihomo: новый тег (`android-core-v2`) и правка
 `CORE_RELEASE` в `android.yml`.
 
+## Публикация ядра Windows (один раз на версию mihomo)
+
+Ядро собирается из официального исходника модуля:
+`tools/build-mihomo-win.ps1` (VM 100) или кросс-компиляцией на Linux
+(Go 1.27.5, `CGO_ENABLED=0`, `GOOS=windows`, `-tags with_gvisor
+-trimpath`). `go install pkg@version` не работает: в go.mod mihomo есть
+`replace`, поэтому исходник копируется и собирается как main-модуль.
+
+Release `mihomo-win-v1`: `mihomo.exe` (60 354 560 Б, sha256
+`2a24a8cb6da949689cb20112a2f413646f152013d81ad1c3941ffa49eea416f4`),
+`mihomo.exe.sha256`, `BUILD.txt` (версия, Go, команда, sha256),
+`LICENSE`, `SOURCE-OFFER.txt` (GPL-3.0).
+
+Правило: версия ядра в релизе и в `CORE_WIN_RELEASE` (`windows.yml`)
+должны совпадать; при обновлении — новый тег и правка `env`.
+
 ## Секреты Android-подписи
 
 В GitHub → Settings → Secrets and variables → Actions:
@@ -80,22 +100,32 @@ powershell -File tools\publish-core-release.ps1 `
   рядом `mihomo.aar.sha256`.
 - Секреты: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASS`,
   `ANDROID_KEY_ALIAS` (значения не выводятся).
-- `windows.yml`: run `49095964954` — success; артефакты `windows`
-  (Mini/Admin zip, SHA256SUMS).
+- `windows.yml`: run `49100291209` — success (1m51s), включая шаг
+  `Bundle mihomo core`; артефакты `windows` (Mini zip 25 598 549 Б
+  с `core\mihomo.exe`, Admin zip, SHA256SUMS). Предыдущий run
+  `49095964954` — success (без ядра).
 - `android.yml`: run `49095965289` — success, 15m17s, включая шаг
   `Verify APK signature` (apksigner); артефакты `android`
   (APK 124 318 295 Б, AAB 121 411 519 Б, SHA256SUMS).
 - Release `v0.1.0` (pre-release):
   `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.1.0` —
-  Android APK/AAB, Windows zip, SHA256SUMS (обновлены последними
-  артефактами CI).
+  Android APK/AAB, Windows zip (Mini с ядром), SHA256SUMS (обновлены
+  последними артефактами CI).
+- Windows-пакет проверен как есть: zip распакован на VM 100 в чистый
+  каталог, `--selftest` → PASS (ядро
+  `C:\Kiberkit\out\reltest\core\mihomo.exe`, deepl 200 через VPS,
+  exit IP VPS, прокси set/reset).
+- Release `mihomo-win-v1`: исходник v1.19.34, `BUILD.txt`, GPL-файлы;
+  `mihomo.exe` sha256
+  `2a24a8cb6da949689cb20112a2f413646f152013d81ad1c3941ffa49eea416f4`.
 
 ## Ограничения и следующие шаги
 
-- Workflows не проверены GitHub-раннером. Первый прогон после создания
-  репозитория: `windows.yml` — сразу, `android.yml` — после публикации
-  `android-core-v1`.
+- Workflows проверены GitHub-раннером: `windows.yml` и `android.yml`
+  проходят, включая проверку sha256 ядра и подписи APK.
 - Нет workflow серверной части: `server/` не менялся и живёт отдельно.
 - Публикация релизов (Windows zip/APK/AAB) — вручную из artifacts либо
   отдельным шагом `gh release upload` (Фаза 7).
+- Windows-пакет framework-dependent: нужен .NET 11 Desktop Runtime;
+  self-contained и установщик (Inno Setup) — следующий шаг.
 - Подпись Windows (SignPath) и Play App Signing — позже.

@@ -93,7 +93,11 @@
   https://github.com/gpaulnsk/kiberkit/releases/tag/v0.1.0
   После релиза исправлен формат SHA256SUMS и добавлена проверка
   подписи APK в CI. Детали — `docs/CI.md`.
-  Обёртка `android/awg-mobile` (amneziawg-go) не используется.
+  Windows-ядро: Release `mihomo-win-v1` (mihomo v1.19.34, собран из
+  официального исходника: Go 1.27.5, `with_gvisor`, `BUILD.txt` + GPL),
+  `windows.yml` скачивает его и кладёт в `core\` zip; run 49100291209 —
+  success. Распакованный релизный zip проверен self-test'ом на VM —
+  PASS. Обёртка `android/awg-mobile` (amneziawg-go) не используется.
 - Android-конвейер (13.12.2026): Release APK (29.7 МБ) собран на server2025
   (`tools/vm-publish-apk.ps1`), установлен на `kk-atd` (VM 101), MainActivity
   запустилась за 1 с, процесс жив, `FATAL`/`AndroidRuntime` в logcat нет.
