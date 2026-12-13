@@ -383,8 +383,8 @@ public partial class MainPage : ContentPage
                 !context.PackageManager!.CanRequestPackageInstalls())
             {
                 UpdateStatusLabel.Text = "разрешите установку из Kiberkit";
-                var settings = new Intent(Android.Provider.Settings.ActionManageUnknownAppSources);
-                settings.SetData(Android.Net.Uri.Parse("package:" + context.PackageName));
+                var settings = new Intent(global::Android.Provider.Settings.ActionManageUnknownAppSources);
+                settings.SetData(global::Android.Net.Uri.Parse("package:" + context.PackageName));
                 settings.AddFlags(ActivityFlags.NewTask);
                 context.StartActivity(settings);
                 return;
