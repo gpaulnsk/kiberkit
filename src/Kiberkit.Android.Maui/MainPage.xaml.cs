@@ -23,6 +23,7 @@ public partial class MainPage : ContentPage
     public MainPage()
     {
         InitializeComponent();
+        VersionLabel.Text = "v" + AppInfo.Current.VersionString;
 
         _root = Platform.AppContext.FilesDir!.AbsolutePath;
         _privateKeyPath = Path.Combine(_root, "data", "wg-private.key");

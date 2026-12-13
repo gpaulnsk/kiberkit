@@ -6,7 +6,10 @@
 
     <ScrollView>
         <VerticalStackLayout Padding="24" Spacing="12">
-            <Label Text="KIBERKIT VPN" FontSize="24" FontAttributes="Bold" />
+            <HorizontalStackLayout Spacing="8">
+                <Label Text="KIBERKIT VPN" FontSize="24" FontAttributes="Bold" />
+                <Label x:Name="VersionLabel" Text="v—" FontSize="12" TextColor="Gray" VerticalOptions="End" Margin="0,0,0,4" />
+            </HorizontalStackLayout>
             <Label x:Name="StatusLabel" Text="не подключено" FontSize="16" />
             <Label x:Name="DetailLabel" Text="—" FontSize="12" TextColor="Gray" />
             <Button x:Name="ConnectButton" Text="ПОДКЛЮЧИТЬ" Clicked="Connect_Clicked" />
