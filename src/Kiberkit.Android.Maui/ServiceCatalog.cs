@@ -46,8 +46,12 @@ public static class ServiceCatalog
         ("Firefox", "org.mozilla.firefox"),
     ];
 
+    /// <summary>Packages that must never be checked by default (still selectable manually).</summary>
+    private static readonly string[] NeverDefault = ["com.yandex.browser"];
+
     public static string[] DefaultPackages { get; } = Apps
         .Select(app => app.Package)
+        .Except(NeverDefault, StringComparer.Ordinal)
         .Distinct(StringComparer.Ordinal)
         .ToArray();
 }
