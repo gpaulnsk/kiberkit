@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -320,7 +320,7 @@ public partial class MainWindow : Window
             startInfo.ArgumentList.Add("--restart");
             Process.Start(startInfo);
             _exiting = true;
-            Application.Current.Shutdown();
+            System.Windows.Application.Current.Shutdown();
         }
         catch (Exception ex)
         {
@@ -590,5 +590,5 @@ public partial class MainWindow : Window
             : string.Empty;
     }
 
-    private Brush ResolveBrush(string key) => (Brush)FindResource(key);
+    private System.Windows.Media.Brush ResolveBrush(string key) => (System.Windows.Media.Brush)FindResource(key);
 }
