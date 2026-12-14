@@ -212,6 +212,28 @@ public partial class MainWindow : Window
         ShowPanel((sender as RadioButton)?.Tag as string ?? "overview");
     }
 
+    private void CardHeader_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string key }) return;
+        var map = new Dictionary<string, (FrameworkElement Body, string Title)>
+        {
+            ["ovServer"] = (OvServerBody, "СЕРВЕР"),
+            ["ovRequests"] = (OvRequestsBody, "ЗАЯВКИ"),
+            ["ovClients"] = (OvClientsBody, "КЛИЕНТЫ"),
+            ["ovReports"] = (OvReportsBody, "ОТЧЁТЫ"),
+            ["requests"] = (RequestsBody, "ЗАЯВКИ"),
+            ["clients"] = (ClientsBody, "КЛИЕНТЫ"),
+            ["server"] = (ServerBody, "VPS // AMNEZIAWG"),
+            ["reports"] = (ReportsBody, "ОТЧЁТЫ"),
+            ["check"] = (CheckBody, "ПРОВЕРКА"),
+        };
+        if (!map.TryGetValue(key, out var item)) return;
+
+        var open = item.Body.Visibility != Visibility.Visible;
+        item.Body.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        ((Button)sender).Content = (open ? "[-] " : "[+] ") + item.Title;
+    }
+
     private void ShowPanel(string key)
     {
         var panels = new (string Key, UIElement Panel, string Title, string Subtitle)[]
