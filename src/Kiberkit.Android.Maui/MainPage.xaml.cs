@@ -112,9 +112,9 @@ public partial class MainPage : ContentPage
         var (body, label, title) = key switch
         {
             "settings" => (BodySettings, HdrSettingsLabel, "НАСТРОЙКИ"),
-            "enroll" => (BodyEnroll, HdrEnrollLabel, "РЕГИСТРАЦИЯ"),
+            "enroll" => (BodyEnroll, HdrEnrollLabel, "РЕГИСТРАЦИЯ НА СЕРВЕРЕ"),
             "update" => (BodyUpdate, HdrUpdateLabel, "ОБНОВЛЕНИЕ"),
-            "apps" => (BodyApps, HdrAppsLabel, "ПРИЛОЖЕНИЯ"),
+            "apps" => (BodyApps, HdrAppsLabel, "ПРИЛОЖЕНИЯ ЧЕРЕЗ VPN"),
             _ => ((VerticalStackLayout?)null, (Label?)null, string.Empty),
         };
         if (body is null || label is null) return;
@@ -153,6 +153,34 @@ public partial class MainPage : ContentPage
     {
         if (_loadingAutostart) return;
         AppSettings.Autostart = e.Value;
+    }
+
+    private void OpenAutostartSettings_Clicked(object? sender, EventArgs e)
+    {
+        var context = Platform.AppContext;
+        try
+        {
+            var intent = new Intent();
+            intent.SetComponent(new ComponentName("com.miui.securitycenter",
+                "com.miui.permcenter.autostart.AutoStartManagementActivity"));
+            intent.AddFlags(ActivityFlags.NewTask);
+            context.StartActivity(intent);
+            return;
+        }
+        catch (Exception)
+        {
+        }
+
+        try
+        {
+            var details = new Intent(global::Android.Provider.Settings.ActionApplicationDetailsSettings);
+            details.SetData(global::Android.Net.Uri.Parse("package:" + context.PackageName));
+            details.AddFlags(ActivityFlags.NewTask);
+            context.StartActivity(details);
+        }
+        catch (Exception)
+        {
+        }
     }
 
     private async void Report_Clicked(object? sender, EventArgs e)
