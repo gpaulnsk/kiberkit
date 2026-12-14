@@ -48,6 +48,7 @@
                             <VerticalStackLayout Spacing="2" VerticalOptions="Center">
                                 <Label Text="Автозагрузка" FontAttributes="Bold" FontSize="15" />
                                 <Label Text="запускать кит при загрузке телефона" Style="{StaticResource KkCaption}" />
+                                <Label Text="на MIUI разрешите автозапуск в Безопасности" Style="{StaticResource KkCaption}" FontSize="11" />
                             </VerticalStackLayout>
                             <Switch x:Name="AutostartSwitch" Grid.Column="1" OnColor="{StaticResource KkAccent}"
                                     VerticalOptions="Center" Toggled="Autostart_Toggled" />
@@ -116,8 +117,9 @@
                     </Grid>
                     <VerticalStackLayout x:Name="BodyApps" IsVisible="False" Spacing="8">
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
-                        <Label Text="Приложения через ВПН" FontAttributes="Bold" FontSize="15" />
-                        <Label Text="Отметьте приложения, которые пойдут через ВПН" Style="{StaticResource KkCaption}" />
+                        <Label Text="Приложения через VPN" FontAttributes="Bold" FontSize="15" />
+                        <Label Text="Отметьте приложения, которые пойдут через VPN" Style="{StaticResource KkCaption}" />
+                        <Label Text="Изменения применятся после переподключения VPN." Style="{StaticResource KkCaption}" />
                         <VerticalStackLayout x:Name="AppsList" Spacing="0">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
@@ -133,7 +135,6 @@
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
                         </VerticalStackLayout>
-                        <Label Text="Изменения применятся после переподключения VPN." Style="{StaticResource KkCaption}" />
                     </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>

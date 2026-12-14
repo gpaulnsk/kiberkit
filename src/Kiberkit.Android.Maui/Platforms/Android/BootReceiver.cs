@@ -10,7 +10,7 @@ namespace Kiberkit.Android.Maui;
 /// setting is on, VPN consent is already granted and the app list is not empty.
 /// System "always-on VPN" is intentionally not required.
 /// </summary>
-[BroadcastReceiver(Enabled = true, Exported = false)]
+[BroadcastReceiver(Enabled = true, Exported = true)]
 [IntentFilter(new[]
 {
     Intent.ActionBootCompleted,
@@ -28,9 +28,16 @@ public class BootReceiver : BroadcastReceiver
         if (VpnService.Prepare(context) is not null) return;
 
         var service = new Intent(context, typeof(KkVpnService));
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
-            context.StartForegroundService(service);
-        else
-            context.StartService(service);
+        try
+        {
+            if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
+                context.StartForegroundService(service);
+            else
+                context.StartService(service);
+        }
+        catch (Exception)
+        {
+            try { context.StartService(service); } catch (Exception) { }
+        }
     }
 }

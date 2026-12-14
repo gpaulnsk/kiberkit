@@ -574,7 +574,23 @@ public partial class MainPage : ContentPage
         var manager = Platform.AppContext.PackageManager!;
         var self = Platform.AppContext.PackageName;
         var included = VpnAllowlist.Load();
-        var apps = manager.GetInstalledApplications(PackageInfoFlags.MetaData)
+        var flags = PackageInfoFlags.MetaData | PackageInfoFlags.MatchDisabledComponents;
+        var installed = manager.GetInstalledApplications(flags).ToList();
+        foreach (var package in AlwaysListed)
+        {
+            if (installed.Any(app => string.Equals(app.PackageName, package, StringComparison.Ordinal)))
+                continue;
+            try
+            {
+                var info = manager.GetApplicationInfo(package, flags);
+                if (info is not null) installed.Add(info);
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        var apps = installed
             .Where(app => app.PackageName is not null
                           && app.PackageName != self
                           && (AlwaysListed.Contains(app.PackageName)
