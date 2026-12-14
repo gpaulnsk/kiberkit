@@ -49,6 +49,9 @@ public partial class MainWindow : Window
     private bool _polling;
     private int _ticks;
     private WinForms.NotifyIcon? _tray;
+    private static readonly System.Reflection.MethodInfo? ShowTrayMenu =
+        typeof(WinForms.NotifyIcon).GetMethod("ShowContextMenu",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
     private bool _exiting;
     private UpdateManifest? _pendingUpdate;
     private UpdateService? _updateService;
@@ -273,8 +276,11 @@ public partial class MainWindow : Window
         _tray.ContextMenuStrip = menu;
         _tray.MouseClick += (_, e) =>
         {
-            // Right click opens the menu natively; make a single left click do the same.
-            if (e.Button == WinForms.MouseButtons.Left) menu.Show(WinForms.Cursor.Position);
+            // Right click opens the menu natively. A single left click must use the
+            // same internal path, otherwise the menu is mispositioned and stays open.
+            if (e.Button != WinForms.MouseButtons.Left) return;
+            if (ShowTrayMenu is not null) ShowTrayMenu.Invoke(_tray, null);
+            else menu.Show(WinForms.Cursor.Position);
         };
     }
 
