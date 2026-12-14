@@ -98,25 +98,24 @@ public class KkVpnService : VpnService
             builder.AddRoute("::", 0);
             builder.AddDnsServer("1.1.1.1");
             builder.AddDnsServer("8.8.8.8");
-            // Only the allowlisted apps use the tunnel; everything else goes direct.
+            // Empty list means no apps through VPN at all; do not establish a tunnel.
             var allowed = VpnAllowlist.Load();
-            if (allowed.Count > 0)
+            if (allowed.Count == 0)
             {
-                foreach (var package in allowed)
-                {
-                    try
-                    {
-                        builder.AddAllowedApplication(package);
-                    }
-                    catch (Exception)
-                    {
-                    }
-                }
+                StopTunnel();
+                StopSelf();
+                return;
             }
-            else
+
+            foreach (var package in allowed)
             {
-                // Fallback: all apps, but never route our own sockets through the tunnel.
-                builder.AddDisallowedApplication(PackageName!);
+                try
+                {
+                    builder.AddAllowedApplication(package);
+                }
+                catch (Exception)
+                {
+                }
             }
 
             _descriptor = builder.Establish() ?? throw new InvalidOperationException("VpnService.Establish returned null");

@@ -27,6 +27,7 @@ public partial class MainPage : ContentPage
     private UpdateService? _updateService;
     private UpdateManifest? _pendingUpdate;
     private readonly ObservableCollection<AppItem> _apps = new();
+    private bool _loadingAutostart;
 
     private const string UpdateManifestUrl =
         "https://kiberkit.duckdns.org/mini/updates/android/latest.json";
@@ -44,6 +45,9 @@ public partial class MainPage : ContentPage
         _installer = new ProfileInstaller(_root);
 
         EnrollNameEntry.Text = DefaultClientName();
+        _loadingAutostart = true;
+        AutostartSwitch.IsToggled = AppSettings.Autostart;
+        _loadingAutostart = false;
         Loaded += OnLoaded;
     }
 
@@ -135,6 +139,12 @@ public partial class MainPage : ContentPage
         var intent = new Intent(global::Android.Provider.Settings.ActionVpnSettings);
         intent.AddFlags(ActivityFlags.NewTask);
         Platform.AppContext.StartActivity(intent);
+    }
+
+    private void Autostart_Toggled(object? sender, ToggledEventArgs e)
+    {
+        if (_loadingAutostart) return;
+        AppSettings.Autostart = e.Value;
     }
 
     private async Task PollVpnStateAsync(CancellationToken token)
@@ -277,6 +287,14 @@ public partial class MainPage : ContentPage
     {
         try
         {
+            if (VpnAllowlist.Load().Count == 0)
+            {
+                StatusLabel.Text = "нет приложений — трафик напрямую";
+                StatusDot.Color = Color.FromArgb("#FF3B30");
+                SetPowerVisual("#007AFF", "нажмите, чтобы подключить");
+                return;
+            }
+
             var profilePath = FindProfilePath();
             var keyPath = File.Exists(_privateKeyPath) ? _privateKeyPath : FindKeyPath();
             if (profilePath is null || keyPath is null)
@@ -519,6 +537,17 @@ public partial class MainPage : ContentPage
         if (sender is not CheckBox { BindingContext: AppItem item }) return;
         item.Included = e.Value;
         VpnAllowlist.Set(item.Package, e.Value);
+
+        if (!e.Value && VpnAllowlist.Load().Count == 0)
+        {
+            var state = KkVpnService.CurrentState;
+            if (state.StartsWith("connected", StringComparison.OrdinalIgnoreCase) ||
+                state.StartsWith("starting", StringComparison.OrdinalIgnoreCase))
+            {
+                Disconnect();
+                StatusLabel.Text = "нет приложений — VPN отключён";
+            }
+        }
     }
 
     private static string DefaultClientName()
