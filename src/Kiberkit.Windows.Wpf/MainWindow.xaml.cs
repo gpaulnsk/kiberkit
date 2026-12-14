@@ -271,7 +271,11 @@ public partial class MainWindow : Window
         });
 
         _tray.ContextMenuStrip = menu;
-        _tray.DoubleClick += (_, _) => RestoreWindow();
+        _tray.MouseClick += (_, e) =>
+        {
+            // Right click opens the menu natively; make a single left click do the same.
+            if (e.Button == WinForms.MouseButtons.Left) menu.Show(WinForms.Cursor.Position);
+        };
     }
 
     private void StartExitListener()

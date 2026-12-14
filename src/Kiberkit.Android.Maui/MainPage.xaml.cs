@@ -367,6 +367,7 @@ public partial class MainPage : ContentPage
         var intent = new global::Android.Content.Intent(context, typeof(KkVpnService));
         intent.SetAction(KkVpnService.ActionStop);
         context.StartService(intent);
+        context.StopService(new global::Android.Content.Intent(context, typeof(KkVpnService)));
         StatusLabel.Text = "Отключено";
         StatusDot.Color = Color.FromArgb("#FF3B30");
         SetPowerVisual("#007AFF", "нажмите, чтобы подключить");
@@ -498,12 +499,10 @@ public partial class MainPage : ContentPage
         var manager = Platform.AppContext.PackageManager!;
         var self = Platform.AppContext.PackageName;
         var included = VpnAllowlist.Load();
-        var defaults = VpnAllowlist.Defaults.ToHashSet(StringComparer.Ordinal);
         var apps = manager.GetInstalledApplications(PackageInfoFlags.MetaData)
             .Where(app => app.PackageName is not null
                           && app.PackageName != self
-                          && manager.GetLaunchIntentForPackage(app.PackageName) is not null
-                          && (defaults.Contains(app.PackageName) || (app.Flags & ApplicationInfoFlags.System) == 0))
+                          && manager.GetLaunchIntentForPackage(app.PackageName) is not null)
             .Select(app => new AppItem
             {
                 Package = app.PackageName!,

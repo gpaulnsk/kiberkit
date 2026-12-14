@@ -24,7 +24,7 @@ public class KkVpnService : VpnService
     private const string ChannelId = "kiberkit-vpn";
     private const int NotificationId = 1;
 
-    private bool _started;
+    private volatile bool _stopRequested;
     private ParcelFileDescriptor? _descriptor;
 
     public override void OnCreate()
@@ -41,10 +41,13 @@ public class KkVpnService : VpnService
     {
         if (intent?.Action == ActionStop)
         {
+            _stopRequested = true;
             StopTunnel();
             StopSelf();
             return StartCommandResult.NotSticky;
         }
+
+        _stopRequested = false;
 
         var profile = intent?.GetStringExtra(ExtraProfile);
         var key = intent?.GetStringExtra(ExtraKey);
@@ -77,6 +80,12 @@ public class KkVpnService : VpnService
     {
         try
         {
+            if (_stopRequested)
+            {
+                WriteState("stopped");
+                return;
+            }
+
             SaveParams(profile, key, address, mtu);
 
             var (ip, prefix) = SplitAddress(address);
@@ -113,10 +122,22 @@ public class KkVpnService : VpnService
             _descriptor = builder.Establish() ?? throw new InvalidOperationException("VpnService.Establish returned null");
             var fd = _descriptor.DetachFd();
 
+            if (_stopRequested)
+            {
+                try { ParcelFileDescriptor.AdoptFd(fd)?.Close(); } catch (Exception) { }
+                WriteState("stopped");
+                return;
+            }
+
             var secret = EnsureSecret();
             var config = MihomoAndroidConfig.Build(profile, fd, key, secret);
             StartMihomo(fd, config);
-            _started = true;
+
+            if (_stopRequested)
+            {
+                StopTunnel();
+                return;
+            }
 
             var manager = (NotificationManager?)GetSystemService(NotificationService);
             manager?.Notify(NotificationId, BuildNotification("Подключено"));
@@ -140,6 +161,7 @@ public class KkVpnService : VpnService
 
     public override void OnDestroy()
     {
+        _stopRequested = true;
         StopTunnel();
         base.OnDestroy();
     }
@@ -166,12 +188,8 @@ public class KkVpnService : VpnService
     {
         try
         {
-            if (_started)
-            {
-                var cls = LoadMobileClass();
-                cls.GetMethod("stop")?.Invoke(null);
-                _started = false;
-            }
+            var cls = LoadMobileClass();
+            cls.GetMethod("stop")?.Invoke(null);
         }
         catch (Exception ex)
         {
