@@ -83,7 +83,6 @@ public partial class MainPage : ContentPage
             UpdateStatusLabel.Text = "";
             ApplyUpdateButton.IsEnabled = _pendingUpdate is not null;
         }
-        ProfileStateLabel.Text = "профиль: " + (FindProfileName() ?? "—");
         _statePoll?.Cancel();
         var cts = new CancellationTokenSource();
         _statePoll = cts;
@@ -102,8 +101,6 @@ public partial class MainPage : ContentPage
         var (body, label, title) = key switch
         {
             "connect" => (BodyConnect, HdrConnectLabel, "ПОДКЛЮЧЕНИЕ"),
-            "autostart" => (BodyAutostart, HdrAutostartLabel, "АВТОЗАПУСК"),
-            "state" => (BodyState, HdrStateLabel, "СОСТОЯНИЕ"),
             "enroll" => (BodyEnroll, HdrEnrollLabel, "РЕГИСТРАЦИЯ"),
             "update" => (BodyUpdate, HdrUpdateLabel, "ОБНОВЛЕНИЕ"),
             "apps" => (BodyApps, HdrAppsLabel, "ПРИЛОЖЕНИЯ"),
@@ -121,15 +118,6 @@ public partial class MainPage : ContentPage
         var intent = new Intent(global::Android.Provider.Settings.ActionVpnSettings);
         intent.AddFlags(ActivityFlags.NewTask);
         Platform.AppContext.StartActivity(intent);
-    }
-
-    private string? FindProfileName()
-    {
-        var configs = Path.Combine(_root, "configs");
-        if (!Directory.Exists(configs)) return null;
-        return Directory.GetDirectories(configs)
-            .Select(Path.GetFileName)
-            .FirstOrDefault(name => !string.IsNullOrEmpty(name));
     }
 
     private async Task PollVpnStateAsync(CancellationToken token)
@@ -157,7 +145,6 @@ public partial class MainPage : ContentPage
             {
                 StatusLabel.Text = "Подключено";
                 StatusDot.Color = Color.FromArgb("#30D158");
-                DetailLabel.Text = state;
             });
         }
         else if (state.StartsWith("starting", StringComparison.OrdinalIgnoreCase))
@@ -276,7 +263,7 @@ public partial class MainPage : ContentPage
             var keyPath = File.Exists(_privateKeyPath) ? _privateKeyPath : FindKeyPath();
             if (profilePath is null || keyPath is null)
             {
-                DetailLabel.Text = "нет профиля или ключа (сначала регистрация)";
+                StatusLabel.Text = "нет профиля или ключа (сначала регистрация)";
                 return;
             }
 
@@ -302,7 +289,7 @@ public partial class MainPage : ContentPage
         }
         catch (Exception ex)
         {
-            DetailLabel.Text = "error: " + ex.Message;
+            StatusLabel.Text = "error: " + ex.Message;
         }
     }
 
@@ -353,7 +340,6 @@ public partial class MainPage : ContentPage
         else context.StartService(intent);
 
         StatusLabel.Text = "VPN запускается";
-        DetailLabel.Text = $"{peer.Server}:{peer.Port}  {peer.AddressCidr}";
         _ = WaitForMihomoAsync();
     }
 
@@ -385,7 +371,6 @@ public partial class MainPage : ContentPage
                         MainThread.BeginInvokeOnMainThread(() =>
                         {
                             StatusLabel.Text = "VPN подключён";
-                            DetailLabel.Text = state;
                         });
                         return;
                     }
@@ -398,7 +383,7 @@ public partial class MainPage : ContentPage
             await Task.Delay(1000);
         }
 
-        MainThread.BeginInvokeOnMainThread(() => DetailLabel.Text = "нет статуса от VPN-сервиса");
+        MainThread.BeginInvokeOnMainThread(() => StatusLabel.Text = "VPN не ответил");
     }
 
     private async void CheckUpdate_Click(object? sender, EventArgs e)
