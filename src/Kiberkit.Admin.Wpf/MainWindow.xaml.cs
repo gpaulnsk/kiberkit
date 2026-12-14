@@ -7,10 +7,13 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Reflection;
 using Kiberkit.Core.Admin;
 using Kiberkit.Core.Diagnostics;
 using Kiberkit.Core.Update;
 using Kiberkit.Core.Windows.Startup;
+using Drawing = System.Drawing;
+using WinForms = System.Windows.Forms;
 
 namespace Kiberkit.Admin.Wpf;
 
@@ -30,7 +33,12 @@ public partial class MainWindow : Window
     private KkctlClient? _client;
     private UpdateService? _updateService;
     private UpdateManifest? _pendingUpdate;
+    private WinForms.NotifyIcon? _tray;
+    private bool _exiting;
     private const string AdminAutostartName = "KiberkitAdmin";
+    private static readonly MethodInfo? ShowTrayMenu =
+        typeof(WinForms.NotifyIcon).GetMethod("ShowContextMenu",
+            BindingFlags.Instance | BindingFlags.NonPublic);
 
     public MainWindow()
     {
@@ -38,6 +46,18 @@ public partial class MainWindow : Window
         HeaderVersion.Text = "v" + CurrentVersion;
         AdminVersionText.Text = "версия " + CurrentVersion;
         ChkAdminAutostart.IsChecked = SafeAdminAutostartEnabled();
+        InitializeTray();
+        Closing += (_, args) =>
+        {
+            if (_exiting) return;
+            args.Cancel = true;
+            Hide();
+        };
+        Loaded += (_, _) =>
+        {
+            if (Environment.GetCommandLineArgs().Contains("--tray", StringComparer.OrdinalIgnoreCase))
+                Hide();
+        };
         RequestsGrid.ItemsSource = _requests;
         ClientsGrid.ItemsSource = _clients;
         ReportsGrid.ItemsSource = _reports;
@@ -299,6 +319,7 @@ public partial class MainWindow : Window
             startInfo.ArgumentList.Add(Environment.ProcessId.ToString());
             startInfo.ArgumentList.Add("--restart");
             Process.Start(startInfo);
+            _exiting = true;
             Application.Current.Shutdown();
         }
         catch (Exception ex)
@@ -330,7 +351,7 @@ public partial class MainWindow : Window
         {
             var exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Kiberkit.Admin.Wpf.exe");
             if (ChkAdminAutostart.IsChecked == true)
-                Autostart.Set(AdminAutostartName, "\"" + exe + "\"");
+                Autostart.Set(AdminAutostartName, "\"" + exe + "\" --tray");
             else
                 Autostart.Remove(AdminAutostartName);
 
@@ -354,6 +375,64 @@ public partial class MainWindow : Window
         {
             return false;
         }
+    }
+
+    private void InitializeTray()
+    {
+        _tray = new WinForms.NotifyIcon
+        {
+            Icon = LoadTrayIcon(),
+            Text = "Kiberkit Admin v" + CurrentVersion,
+            Visible = true,
+        };
+
+        var menu = new WinForms.ContextMenuStrip();
+        menu.Items.Add("Открыть", null, (_, _) => RestoreWindow());
+        menu.Items.Add("Скрыть", null, (_, _) => Hide());
+        menu.Items.Add(new WinForms.ToolStripSeparator());
+        menu.Items.Add("Выход", null, (_, _) =>
+        {
+            _exiting = true;
+            if (_tray is not null) _tray.Visible = false;
+            Close();
+        });
+
+        _tray.ContextMenuStrip = menu;
+        _tray.MouseClick += (_, e) =>
+        {
+            // Right click opens the menu natively; a single left click must use the
+            // same internal path, otherwise the menu is mispositioned and stays open.
+            if (e.Button != WinForms.MouseButtons.Left) return;
+            if (ShowTrayMenu is not null) ShowTrayMenu.Invoke(_tray, null);
+            else menu.Show(WinForms.Cursor.Position);
+        };
+    }
+
+    private void RestoreWindow()
+    {
+        Show();
+        WindowState = WindowState.Normal;
+        Activate();
+        Topmost = true;
+        Topmost = false;
+    }
+
+    private static Drawing.Icon LoadTrayIcon()
+    {
+        try
+        {
+            var path = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(path))
+            {
+                var icon = Drawing.Icon.ExtractAssociatedIcon(path);
+                if (icon is not null) return icon;
+            }
+        }
+        catch (Exception)
+        {
+        }
+
+        return Drawing.SystemIcons.Application;
     }
 
     private void ShowPanel(string key)
