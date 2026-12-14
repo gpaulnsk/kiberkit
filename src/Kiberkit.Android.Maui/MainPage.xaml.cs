@@ -289,9 +289,9 @@ public partial class MainPage : ContentPage
         {
             if (VpnAllowlist.LoadEffective().Count == 0)
             {
-                StatusLabel.Text = "нет приложений — трафик напрямую";
+                StatusLabel.Text = "нет приложений";
                 StatusDot.Color = Color.FromArgb("#FF3B30");
-                SetPowerVisual("#007AFF", "нажмите, чтобы подключить");
+                SetPowerVisual("#007AFF", "отметьте приложения — трафик напрямую");
                 return;
             }
 
@@ -545,7 +545,8 @@ public partial class MainPage : ContentPage
                 state.StartsWith("starting", StringComparison.OrdinalIgnoreCase))
             {
                 Disconnect();
-                StatusLabel.Text = "нет приложений — VPN отключён";
+                StatusLabel.Text = "нет приложений";
+                SetPowerVisual("#007AFF", "VPN отключён: нет приложений");
             }
         }
     }
