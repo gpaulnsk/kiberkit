@@ -367,7 +367,7 @@ public partial class MainPage : ContentPage
         var intent = new global::Android.Content.Intent(context, typeof(KkVpnService));
         intent.SetAction(KkVpnService.ActionStop);
         context.StartService(intent);
-        StatusLabel.Text = "отключено";
+        StatusLabel.Text = "Отключено";
         StatusDot.Color = Color.FromArgb("#FF3B30");
         SetPowerVisual("#007AFF", "нажмите, чтобы подключить");
     }
@@ -390,7 +390,7 @@ public partial class MainPage : ContentPage
                         global::Android.Util.Log.Info("KiberkitVpn", "state: " + state);
                         MainThread.BeginInvokeOnMainThread(() =>
                         {
-                            StatusLabel.Text = "VPN подключён";
+                            StatusLabel.Text = "Подключено";
                         });
                         return;
                     }
