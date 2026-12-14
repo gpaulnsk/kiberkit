@@ -287,7 +287,7 @@ public partial class MainPage : ContentPage
     {
         try
         {
-            if (VpnAllowlist.Load().Count == 0)
+            if (VpnAllowlist.LoadEffective().Count == 0)
             {
                 StatusLabel.Text = "нет приложений — трафик напрямую";
                 StatusDot.Color = Color.FromArgb("#FF3B30");
@@ -538,7 +538,7 @@ public partial class MainPage : ContentPage
         item.Included = e.Value;
         VpnAllowlist.Set(item.Package, e.Value);
 
-        if (!e.Value && VpnAllowlist.Load().Count == 0)
+        if (!e.Value && VpnAllowlist.LoadEffective().Count == 0)
         {
             var state = KkVpnService.CurrentState;
             if (state.StartsWith("connected", StringComparison.OrdinalIgnoreCase) ||

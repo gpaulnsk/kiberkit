@@ -99,7 +99,7 @@ public class KkVpnService : VpnService
             builder.AddDnsServer("1.1.1.1");
             builder.AddDnsServer("8.8.8.8");
             // Empty list means no apps through VPN at all; do not establish a tunnel.
-            var allowed = VpnAllowlist.Load();
+            var allowed = VpnAllowlist.LoadEffective();
             if (allowed.Count == 0)
             {
                 StopTunnel();

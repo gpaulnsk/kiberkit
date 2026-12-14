@@ -46,6 +46,29 @@ public static class VpnAllowlist
         Save(set);
     }
 
+    /// <summary>
+    /// Only packages that are installed and launchable take part in the tunnel.
+    /// Defaults for apps that are not installed must not keep the list "non-empty".
+    /// </summary>
+    public static HashSet<string> Effective(HashSet<string> set)
+    {
+        var manager = Platform.AppContext.PackageManager!;
+        var result = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var package in set)
+        {
+            try
+            {
+                if (manager.GetLaunchIntentForPackage(package) is not null) result.Add(package);
+            }
+            catch (Exception)
+            {
+            }
+        }
+        return result;
+    }
+
+    public static HashSet<string> LoadEffective() => Effective(Load());
+
     private static void Save(HashSet<string> set)
     {
         try

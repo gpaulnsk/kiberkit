@@ -24,7 +24,7 @@ public class BootReceiver : BroadcastReceiver
     {
         if (context is null) return;
         if (!AppSettings.Autostart) return;
-        if (VpnAllowlist.Load().Count == 0) return;
+        if (VpnAllowlist.LoadEffective().Count == 0) return;
         if (VpnService.Prepare(context) is not null) return;
 
         var service = new Intent(context, typeof(KkVpnService));
