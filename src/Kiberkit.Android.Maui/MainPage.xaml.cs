@@ -188,10 +188,15 @@ public partial class MainPage : ContentPage
         {
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                if (StatusLabel.Text is "Подключено" or "Подключение..." or "Отключено")
+                var empty = VpnAllowlist.LoadEffective().Count == 0;
+                if (empty)
+                    StatusLabel.Text = "нет приложений";
+                else if (StatusLabel.Text is "Подключено" or "Подключение..." or "Отключено" or "нет приложений")
                     StatusLabel.Text = "Отключено";
                 StatusDot.Color = Color.FromArgb("#FF3B30");
-                SetPowerVisual("#007AFF", "нажмите, чтобы подключить");
+                SetPowerVisual("#007AFF", empty
+                    ? "отметьте приложения — трафик напрямую"
+                    : "нажмите, чтобы подключить");
             });
         }
     }
