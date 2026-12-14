@@ -55,7 +55,7 @@
             <Grid Grid.Row="0" Margin="24,20,24,12">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="PageTitle" Style="{StaticResource PageTitle}" Text="ОБЗОР" />
-                    <TextBlock x:Name="PageSubtitle" Style="{StaticResource Caption}" Margin="12,7,0,0"
+                    <TextBlock x:Name="PageSubtitle" Style="{StaticResource Caption}" Margin="12,3,0,0"
                                Text="control plane // vps" />
                 </StackPanel>
                 <Button x:Name="RefreshButton" Content="ОБНОВИТЬ" Style="{StaticResource PrimaryButton}"
@@ -65,163 +65,215 @@
             <Grid Grid.Row="1" Margin="24,0,24,16">
 
                 <Grid x:Name="OverviewPanel">
-                    <UniformGrid Columns="2" Rows="2" Margin="-8">
+                    <UniformGrid Columns="2" Rows="2" Margin="-8" VerticalAlignment="Top">
                         <Border Style="{StaticResource Card}" Margin="8">
                             <StackPanel>
-                                <TextBlock Text="[+] СЕРВЕР" Style="{StaticResource CardTitle}" />
-                                <TextBlock x:Name="ServerValue" Style="{StaticResource Metric}" Text="..." Margin="0,10,0,4" />
-                                <TextBlock x:Name="ServerDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                                <Button Content="[+] СЕРВЕР" Tag="ovServer" Click="CardHeader_Click"
+                                        Style="{StaticResource CardHeaderButton}" />
+                                <StackPanel x:Name="OvServerBody" Visibility="Collapsed" Margin="0,8,0,0">
+                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
+                                    <TextBlock x:Name="ServerValue" Style="{StaticResource Metric}" Text="..." />
+                                    <TextBlock x:Name="ServerDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Card}" Margin="8">
                             <StackPanel>
-                                <TextBlock Text="[+] ЗАЯВКИ" Style="{StaticResource CardTitle}" />
-                                <TextBlock x:Name="PendingValue" Style="{StaticResource Metric}" Text="0" Margin="0,10,0,4" />
-                                <TextBlock x:Name="PendingDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                                <Button Content="[+] ЗАЯВКИ" Tag="ovRequests" Click="CardHeader_Click"
+                                        Style="{StaticResource CardHeaderButton}" />
+                                <StackPanel x:Name="OvRequestsBody" Visibility="Collapsed" Margin="0,8,0,0">
+                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
+                                    <TextBlock x:Name="PendingValue" Style="{StaticResource Metric}" Text="0" />
+                                    <TextBlock x:Name="PendingDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Card}" Margin="8">
                             <StackPanel>
-                                <TextBlock Text="[+] КЛИЕНТЫ" Style="{StaticResource CardTitle}" />
-                                <TextBlock x:Name="ClientsValue" Style="{StaticResource Metric}" Text="0" Margin="0,10,0,4" />
-                                <TextBlock x:Name="ClientsDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                                <Button Content="[+] КЛИЕНТЫ" Tag="ovClients" Click="CardHeader_Click"
+                                        Style="{StaticResource CardHeaderButton}" />
+                                <StackPanel x:Name="OvClientsBody" Visibility="Collapsed" Margin="0,8,0,0">
+                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
+                                    <TextBlock x:Name="ClientsValue" Style="{StaticResource Metric}" Text="0" />
+                                    <TextBlock x:Name="ClientsDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Card}" Margin="8">
                             <StackPanel>
-                                <TextBlock Text="[+] ОТЧЁТЫ" Style="{StaticResource CardTitle}" />
-                                <TextBlock x:Name="ReportsValue" Style="{StaticResource Metric}" Text="0" Margin="0,10,0,4" />
-                                <TextBlock x:Name="ReportsDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                                <Button Content="[+] ОТЧЁТЫ" Tag="ovReports" Click="CardHeader_Click"
+                                        Style="{StaticResource CardHeaderButton}" />
+                                <StackPanel x:Name="OvReportsBody" Visibility="Collapsed" Margin="0,8,0,0">
+                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
+                                    <TextBlock x:Name="ReportsValue" Style="{StaticResource Metric}" Text="0" />
+                                    <TextBlock x:Name="ReportsDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                     </UniformGrid>
                 </Grid>
 
-                <DockPanel x:Name="RequestsPanel" Visibility="Collapsed">
-                    <TextBlock x:Name="RequestsStatus" DockPanel.Dock="Top" Style="{StaticResource Caption}"
-                               Text="control API" Margin="0,0,0,10" />
-                    <Border DockPanel.Dock="Bottom" Margin="0,10,0,0">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="СЛОТ" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBox x:Name="SlotBox" Width="70" Margin="0,0,14,0"
-                                     Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}"
-                                     BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1"
-                                     FontFamily="{StaticResource UiFont}" Padding="6,4" />
-                            <Button x:Name="ApproveButton" Content="ОДОБРИТЬ" Style="{StaticResource PrimaryButton}"
-                                    Margin="0,0,8,0" Click="Approve_Click" />
-                            <Button x:Name="RejectButton" Content="ОТКЛОНИТЬ" Style="{StaticResource DangerButton}"
-                                    Margin="0,0,8,0" Click="Reject_Click" />
-                            <Button x:Name="ReprofileButton" Content="ПЕРЕВЫПУСТИТЬ ПРОФИЛЬ" Style="{StaticResource SecondaryButton}"
-                                    Click="Reprofile_Click" />
-                        </StackPanel>
-                    </Border>
-                    <DataGrid x:Name="RequestsGrid" SelectionChanged="RequestsGrid_SelectionChanged">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="150" />
-                            <DataGridTextColumn Header="ИМЯ" Binding="{Binding Name}" Width="120" />
-                            <DataGridTextColumn Header="СТАТУС" Binding="{Binding Status}" Width="100" />
-                            <DataGridTextColumn Header="СЛОТ" Binding="{Binding Slot}" Width="70" />
-                            <DataGridTextColumn Header="IP" Binding="{Binding Ip}" Width="120" />
-                            <DataGridTextColumn Header="СОЗДАНА" Binding="{Binding Created}" Width="*" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </DockPanel>
+                <Border x:Name="RequestsPanel" Style="{StaticResource Card}" Visibility="Collapsed"
+                        VerticalAlignment="Top">
+                    <StackPanel>
+                        <Button Content="[+] ЗАЯВКИ" Tag="requests" Click="CardHeader_Click"
+                                Style="{StaticResource CardHeaderButton}" />
+                        <DockPanel x:Name="RequestsBody" Visibility="Collapsed" Margin="0,8,0,0" Height="460">
+                            <Border Height="1" Background="{StaticResource HairlineBrush}" DockPanel.Dock="Top" Margin="0,0,0,8" />
+                            <TextBlock x:Name="RequestsStatus" DockPanel.Dock="Top" Style="{StaticResource Caption}"
+                                       Text="control API" Margin="0,0,0,10" />
+                            <Border DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="СЛОТ" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBox x:Name="SlotBox" Width="70" Margin="0,0,14,0"
+                                             Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}"
+                                             BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1"
+                                             FontFamily="{StaticResource UiFont}" Padding="6,4" />
+                                    <Button x:Name="ApproveButton" Content="ОДОБРИТЬ" Style="{StaticResource PrimaryButton}"
+                                            Margin="0,0,8,0" Click="Approve_Click" />
+                                    <Button x:Name="RejectButton" Content="ОТКЛОНИТЬ" Style="{StaticResource DangerButton}"
+                                            Margin="0,0,8,0" Click="Reject_Click" />
+                                    <Button x:Name="ReprofileButton" Content="ПЕРЕВЫПУСТИТЬ ПРОФИЛЬ" Style="{StaticResource SecondaryButton}"
+                                            Click="Reprofile_Click" />
+                                </StackPanel>
+                            </Border>
+                            <DataGrid x:Name="RequestsGrid" SelectionChanged="RequestsGrid_SelectionChanged">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="150" />
+                                    <DataGridTextColumn Header="ИМЯ" Binding="{Binding Name}" Width="120" />
+                                    <DataGridTextColumn Header="СТАТУС" Binding="{Binding Status}" Width="100" />
+                                    <DataGridTextColumn Header="СЛОТ" Binding="{Binding Slot}" Width="70" />
+                                    <DataGridTextColumn Header="IP" Binding="{Binding Ip}" Width="120" />
+                                    <DataGridTextColumn Header="СОЗДАНА" Binding="{Binding Created}" Width="*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
 
-                <DockPanel x:Name="ClientsPanel" Visibility="Collapsed">
-                    <TextBlock x:Name="ClientsStatus" DockPanel.Dock="Top" Style="{StaticResource Caption}"
-                               Text="control API" Margin="0,0,0,10" />
-                    <Border DockPanel.Dock="Bottom" Margin="0,10,0,0">
-                        <StackPanel Orientation="Horizontal">
-                            <Button x:Name="RevokeButton" Content="ОТОЗВАТЬ КЛИЕНТА" Style="{StaticResource DangerButton}"
-                                    Click="Revoke_Click" />
-                        </StackPanel>
-                    </Border>
-                    <DataGrid x:Name="ClientsGrid" SelectionChanged="ClientsGrid_SelectionChanged">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="СЛОТ" Binding="{Binding Slot}" Width="70" />
-                            <DataGridTextColumn Header="ИМЯ" Binding="{Binding Name}" Width="130" />
-                            <DataGridTextColumn Header="СТАТУС" Binding="{Binding Status}" Width="100" />
-                            <DataGridTextColumn Header="IP" Binding="{Binding Ip}" Width="120" />
-                            <DataGridTextColumn Header="ПОСЛЕДНИЙ СЕАНС" Binding="{Binding LastSeen}" Width="190" />
-                            <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="*" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </DockPanel>
+                <Border x:Name="ClientsPanel" Style="{StaticResource Card}" Visibility="Collapsed"
+                        VerticalAlignment="Top">
+                    <StackPanel>
+                        <Button Content="[+] КЛИЕНТЫ" Tag="clients" Click="CardHeader_Click"
+                                Style="{StaticResource CardHeaderButton}" />
+                        <DockPanel x:Name="ClientsBody" Visibility="Collapsed" Margin="0,8,0,0" Height="460">
+                            <Border Height="1" Background="{StaticResource HairlineBrush}" DockPanel.Dock="Top" Margin="0,0,0,8" />
+                            <TextBlock x:Name="ClientsStatus" DockPanel.Dock="Top" Style="{StaticResource Caption}"
+                                       Text="control API" Margin="0,0,0,10" />
+                            <Border DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="RevokeButton" Content="ОТОЗВАТЬ КЛИЕНТА" Style="{StaticResource DangerButton}"
+                                            Click="Revoke_Click" />
+                                </StackPanel>
+                            </Border>
+                            <DataGrid x:Name="ClientsGrid" SelectionChanged="ClientsGrid_SelectionChanged">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="СЛОТ" Binding="{Binding Slot}" Width="70" />
+                                    <DataGridTextColumn Header="ИМЯ" Binding="{Binding Name}" Width="130" />
+                                    <DataGridTextColumn Header="СТАТУС" Binding="{Binding Status}" Width="100" />
+                                    <DataGridTextColumn Header="IP" Binding="{Binding Ip}" Width="120" />
+                                    <DataGridTextColumn Header="ПОСЛЕДНИЙ СЕАНС" Binding="{Binding LastSeen}" Width="190" />
+                                    <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
 
                 <Border x:Name="ServerPanel" Style="{StaticResource Card}" Visibility="Collapsed"
                         VerticalAlignment="Top">
                     <StackPanel>
-                        <TextBlock Text="[+] VPS // AMNEZIAWG" Style="{StaticResource CardTitle}" />
-                        <Grid Margin="0,14,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="160" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="30" />
-                                <RowDefinition Height="30" />
-                                <RowDefinition Height="30" />
-                                <RowDefinition Height="30" />
-                                <RowDefinition Height="30" />
-                                <RowDefinition Height="30" />
-                            </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Text="HOST" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="0" Grid.Column="1" x:Name="SrvHost" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="1" Text="HOSTNAME" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="1" Grid.Column="1" x:Name="SrvHostname" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="2" Text="CONTAINER" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="2" Grid.Column="1" x:Name="SrvContainer" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="3" Text="PEERS" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="3" Grid.Column="1" x:Name="SrvPeers" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="4" Text="AWG" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="4" Grid.Column="1" x:Name="SrvAwg" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="5" Text="GO" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="5" Grid.Column="1" x:Name="SrvGo" VerticalAlignment="Center" />
-                        </Grid>
+                        <Button Content="[+] VPS // AMNEZIAWG" Tag="server" Click="CardHeader_Click"
+                                Style="{StaticResource CardHeaderButton}" />
+                        <StackPanel x:Name="ServerBody" Visibility="Collapsed" Margin="0,8,0,0">
+                            <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
+                            <Grid Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="160" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="30" />
+                                    <RowDefinition Height="30" />
+                                    <RowDefinition Height="30" />
+                                    <RowDefinition Height="30" />
+                                    <RowDefinition Height="30" />
+                                    <RowDefinition Height="30" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Text="HOST" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="0" Grid.Column="1" x:Name="SrvHost" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="1" Text="HOSTNAME" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="SrvHostname" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="2" Text="CONTAINER" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" x:Name="SrvContainer" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="3" Text="PEERS" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="3" Grid.Column="1" x:Name="SrvPeers" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="4" Text="AWG" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="4" Grid.Column="1" x:Name="SrvAwg" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="5" Text="GO" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="5" Grid.Column="1" x:Name="SrvGo" VerticalAlignment="Center" />
+                            </Grid>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 
-                <DockPanel x:Name="ReportsPanel" Visibility="Collapsed">
-                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Caption}" Margin="0,0,0,10"
-                               Text="Диагностика клиентов из control API" />
-                    <TextBlock x:Name="ReportDetail" DockPanel.Dock="Bottom" Style="{StaticResource Caption}"
-                               TextWrapping="Wrap" Height="70" Margin="0,10,0,0" />
-                    <DataGrid x:Name="ReportsGrid" SelectionChanged="ReportsGrid_SelectionChanged">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="ВРЕМЯ" Binding="{Binding Time}" Width="150" />
-                            <DataGridTextColumn Header="КЛИЕНТ" Binding="{Binding Client}" Width="150" />
-                            <DataGridTextColumn Header="ТИП" Binding="{Binding Kind}" Width="70" />
-                            <DataGridTextColumn Header="ВЕРСИЯ" Binding="{Binding Version}" Width="80" />
-                            <DataGridTextColumn Header="URL" Binding="{Binding Url}" Width="*" />
-                            <DataGridTextColumn Header="ИТОГ" Binding="{Binding Result}" Width="120" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </DockPanel>
-
-                <DockPanel x:Name="CheckPanel" Visibility="Collapsed">
-                    <StackPanel DockPanel.Dock="Top">
-                        <TextBox x:Name="CheckUrl" Text="https://www.gstatic.com/generate_204"
-                                 Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}"
-                                 BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1"
-                                 FontFamily="{StaticResource UiFont}" Padding="8,6" />
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,10">
-                            <Button x:Name="CheckProxyButton" Content="ЧЕРЕЗ ПРОКСИ" Style="{StaticResource PrimaryButton}"
-                                    Margin="0,0,8,0" Click="CheckProxy_Click" />
-                            <Button x:Name="CheckDirectButton" Content="НАПРЯМУЮ" Style="{StaticResource SecondaryButton}"
-                                    Click="CheckDirect_Click" />
-                        </StackPanel>
-                        <TextBlock x:Name="CheckStatus" Style="{StaticResource Caption}" Text="введите URL" Margin="0,0,0,10" />
+                <Border x:Name="ReportsPanel" Style="{StaticResource Card}" Visibility="Collapsed"
+                        VerticalAlignment="Top">
+                    <StackPanel>
+                        <Button Content="[+] ОТЧЁТЫ" Tag="reports" Click="CardHeader_Click"
+                                Style="{StaticResource CardHeaderButton}" />
+                        <DockPanel x:Name="ReportsBody" Visibility="Collapsed" Margin="0,8,0,0" Height="480">
+                            <Border Height="1" Background="{StaticResource HairlineBrush}" DockPanel.Dock="Top" Margin="0,0,0,8" />
+                            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Caption}" Margin="0,0,0,10"
+                                       Text="Диагностика клиентов из control API" />
+                            <TextBlock x:Name="ReportDetail" DockPanel.Dock="Bottom" Style="{StaticResource Caption}"
+                                       TextWrapping="Wrap" Height="70" Margin="0,10,0,0" />
+                            <DataGrid x:Name="ReportsGrid" SelectionChanged="ReportsGrid_SelectionChanged">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="ВРЕМЯ" Binding="{Binding Time}" Width="150" />
+                                    <DataGridTextColumn Header="КЛИЕНТ" Binding="{Binding Client}" Width="150" />
+                                    <DataGridTextColumn Header="ТИП" Binding="{Binding Kind}" Width="70" />
+                                    <DataGridTextColumn Header="ВЕРСИЯ" Binding="{Binding Version}" Width="80" />
+                                    <DataGridTextColumn Header="URL" Binding="{Binding Url}" Width="*" />
+                                    <DataGridTextColumn Header="ИТОГ" Binding="{Binding Result}" Width="120" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
                     </StackPanel>
-                    <DataGrid x:Name="CheckGrid">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="URL" Binding="{Binding Url}" Width="*" />
-                            <DataGridTextColumn Header="РЕЖИМ" Binding="{Binding Mode}" Width="80" />
-                            <DataGridTextColumn Header="КОД" Binding="{Binding Code}" Width="70" />
-                            <DataGridTextColumn Header="ВРЕМЯ" Binding="{Binding Time}" Width="80" />
-                            <DataGridTextColumn Header="ОШИБКА" Binding="{Binding Error}" Width="150" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </DockPanel>
+                </Border>
+
+                <Border x:Name="CheckPanel" Style="{StaticResource Card}" Visibility="Collapsed"
+                        VerticalAlignment="Top">
+                    <StackPanel>
+                        <Button Content="[+] ПРОВЕРКА" Tag="check" Click="CardHeader_Click"
+                                Style="{StaticResource CardHeaderButton}" />
+                        <DockPanel x:Name="CheckBody" Visibility="Collapsed" Margin="0,8,0,0" Height="460">
+                            <Border Height="1" Background="{StaticResource HairlineBrush}" DockPanel.Dock="Top" Margin="0,0,0,8" />
+                            <StackPanel DockPanel.Dock="Top">
+                                <TextBox x:Name="CheckUrl" Text="https://www.gstatic.com/generate_204"
+                                         Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}"
+                                         BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1"
+                                         FontFamily="{StaticResource UiFont}" Padding="8,6" />
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,10">
+                                    <Button x:Name="CheckProxyButton" Content="ЧЕРЕЗ ПРОКСИ" Style="{StaticResource PrimaryButton}"
+                                            Margin="0,0,8,0" Click="CheckProxy_Click" />
+                                    <Button x:Name="CheckDirectButton" Content="НАПРЯМУЮ" Style="{StaticResource SecondaryButton}"
+                                            Click="CheckDirect_Click" />
+                                </StackPanel>
+                                <TextBlock x:Name="CheckStatus" Style="{StaticResource Caption}" Text="введите URL" Margin="0,0,0,10" />
+                            </StackPanel>
+                            <DataGrid x:Name="CheckGrid">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="URL" Binding="{Binding Url}" Width="*" />
+                                    <DataGridTextColumn Header="РЕЖИМ" Binding="{Binding Mode}" Width="80" />
+                                    <DataGridTextColumn Header="КОД" Binding="{Binding Code}" Width="70" />
+                                    <DataGridTextColumn Header="ВРЕМЯ" Binding="{Binding Time}" Width="80" />
+                                    <DataGridTextColumn Header="ОШИБКА" Binding="{Binding Error}" Width="150" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
             </Grid>
 
             <Border Grid.Row="2" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,1,0,0"
