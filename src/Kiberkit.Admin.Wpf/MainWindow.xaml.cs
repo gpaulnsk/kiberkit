@@ -47,7 +47,7 @@ public partial class MainWindow : Window
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        ShowPanel("overview");
+        ShowPanel("server");
         UpdateActions();
         if (Environment.GetEnvironmentVariable("KK_ADMIN_NO_REFRESH") == "1")
         {
@@ -112,18 +112,6 @@ public partial class MainWindow : Window
             _reports.Clear();
             foreach (var report in reportsTask.Result ?? Enumerable.Empty<AdminReportItem>()) _reports.Add(MapReport(report));
 
-            var pending = _requests.Where(r => r.Status == "pending").ToList();
-            PendingValue.Text = pending.Count.ToString();
-            PendingDetail.Text = pending.Count == 0
-                ? "нет ожидающих заявок"
-                : string.Join(", ", pending.Select(r => r.Name).Take(4));
-
-            ClientsValue.Text = _clients.Count.ToString();
-            ClientsDetail.Text = "control API";
-
-            ReportsValue.Text = _reports.Count.ToString();
-            ReportsDetail.Text = "control API";
-
             RequestsStatus.Text = requestsTask.Result is null ? "control API: error" : $"control API: {_requests.Count} заявок";
             ClientsStatus.Text = clientsTask.Result is null ? "control API: error" : $"control API: {_clients.Count} клиентов";
 
@@ -142,17 +130,16 @@ public partial class MainWindow : Window
     {
         if (status is null)
         {
-            ServerValue.Text = "ERROR";
-            ServerValue.Foreground = ResolveBrush("DangerBrush");
-            ServerDetail.Text = "control API недоступен";
+            SrvStatus.Text = "недоступен";
+            SrvStatus.Foreground = ResolveBrush("DangerBrush");
             SrvHost.Text = _settings.VpsHost;
             return;
         }
 
-        ServerValue.Text = status.Reachable ? "REACHABLE" : "UNREACHABLE";
-        ServerValue.Foreground = ResolveBrush(status.Reachable ? "SuccessBrush" : "DangerBrush");
-        ServerDetail.Text = status.Reachable
-            ? $"{status.Hostname}  //  {status.Container}\npeers={status.Peers}  {status.Awg}  {status.Go}"
+        SrvStatus.Text = status.Reachable ? "доступен" : "недоступен";
+        SrvStatus.Foreground = ResolveBrush(status.Reachable ? "SuccessBrush" : "DangerBrush");
+        SrvStatus.ToolTip = status.Reachable
+            ? $"{status.Hostname}  {status.Container}  peers={status.Peers}  {status.Awg}  {status.Go}"
             : (string.IsNullOrWhiteSpace(status.Error) ? "нет ответа по SSH" : status.Error);
 
         SrvHost.Text = status.Host;
@@ -196,7 +183,7 @@ public partial class MainWindow : Window
             "server" => NavServer,
             "reports" => NavReports,
             "check" => NavCheck,
-            _ => NavOverview,
+            _ => NavServer,
         };
         nav.IsChecked = true;
     }
@@ -213,7 +200,7 @@ public partial class MainWindow : Window
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
-        ShowPanel((sender as RadioButton)?.Tag as string ?? "overview");
+        ShowPanel((sender as RadioButton)?.Tag as string ?? "server");
     }
 
     private void CardHeader_Click(object sender, RoutedEventArgs e)
@@ -221,15 +208,11 @@ public partial class MainWindow : Window
         if (sender is not Button { Tag: string key }) return;
         var map = new Dictionary<string, (FrameworkElement Body, string Title)>
         {
-            ["ovServer"] = (OvServerBody, "СЕРВЕР"),
-            ["ovRequests"] = (OvRequestsBody, "ЗАЯВКИ"),
-            ["ovClients"] = (OvClientsBody, "КЛИЕНТЫ"),
-            ["ovReports"] = (OvReportsBody, "ОТЧЁТЫ"),
             ["requests"] = (RequestsBody, "ЗАЯВКИ"),
             ["clients"] = (ClientsBody, "КЛИЕНТЫ"),
-            ["server"] = (ServerBody, "VPS // AMNEZIAWG"),
+            ["server"] = (ServerBody, "VPS · AMNEZIAWG"),
             ["reports"] = (ReportsBody, "ОТЧЁТЫ"),
-            ["check"] = (CheckBody, "ПРОВЕРКА"),
+            ["check"] = (CheckBody, "ОТПРАВКА ССЫЛОК"),
             ["adminUpdate"] = (AdminUpdateBody, "ОБНОВЛЕНИЕ"),
         };
         if (!map.TryGetValue(key, out var item)) return;
@@ -328,12 +311,11 @@ public partial class MainWindow : Window
     {
         var panels = new (string Key, UIElement Panel, string Title, string Subtitle)[]
         {
-            ("overview", OverviewPanel, "ОБЗОР", "control plane // vps"),
-            ("requests", RequestsPanel, "ЗАЯВКИ", "enrollment // approve / reject"),
-            ("clients", ClientsPanel, "КЛИЕНТЫ", "active peers // control API"),
-            ("server", ServerPanel, "СЕРВЕР", "ssh // amneziawg"),
+            ("server", ServerPanel, "СЕРВЕР", "ssh / amneziawg"),
+            ("requests", RequestsPanel, "ЗАЯВКИ", "enrollment / approve / reject"),
+            ("clients", ClientsPanel, "КЛИЕНТЫ", "active peers / control API"),
             ("reports", ReportsPanel, "ОТЧЁТЫ", "diagnostics"),
-            ("check", CheckPanel, "ПРОВЕРКА", "routes // sites"),
+            ("check", CheckPanel, "ДИАГНОСТИКА", "routes / sites"),
         };
 
         foreach (var (panelKey, panel, _, _) in panels)
@@ -342,7 +324,7 @@ public partial class MainWindow : Window
         }
 
         var selected = panels.FirstOrDefault(p => p.Key == key);
-        PageTitle.Text = selected.Title ?? "ОБЗОР";
+        PageTitle.Text = selected.Title ?? "СЕРВЕР";
         PageSubtitle.Text = selected.Subtitle ?? string.Empty;
     }
 

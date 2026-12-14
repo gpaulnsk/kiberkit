@@ -1,7 +1,7 @@
-﻿<Window x:Class="Kiberkit.Admin.Wpf.MainWindow"
+<Window x:Class="Kiberkit.Admin.Wpf.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="KIBERKIT ADMIN // X"
+        Title="KIBERKIT ADMIN"
         Width="1040" Height="720" MinWidth="900" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource CanvasBrush}">
@@ -20,20 +20,18 @@
                         <TextBlock Text="KIBERKIT" FontSize="15" FontWeight="Bold" />
                         <TextBlock x:Name="HeaderVersion" Text="v—" Style="{StaticResource Caption}" Margin="6,3,0,0" />
                     </StackPanel>
-                    <TextBlock Text="ADMIN // X" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                    <TextBlock Text="ADMIN" Style="{StaticResource Caption}" Margin="0,2,0,0" />
                     <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,14" />
 
-                    <RadioButton x:Name="NavOverview" Content="ОБЗОР" Style="{StaticResource NavItem}"
-                                 Tag="overview" IsChecked="True" Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavServer" Content="СЕРВЕР" Style="{StaticResource NavItem}"
+                                 Tag="server" IsChecked="True" Checked="Nav_Checked" />
                     <RadioButton x:Name="NavRequests" Content="ЗАЯВКИ" Style="{StaticResource NavItem}"
                                  Tag="requests" Checked="Nav_Checked" />
                     <RadioButton x:Name="NavClients" Content="КЛИЕНТЫ" Style="{StaticResource NavItem}"
                                  Tag="clients" Checked="Nav_Checked" />
-                    <RadioButton x:Name="NavServer" Content="СЕРВЕР" Style="{StaticResource NavItem}"
-                                 Tag="server" Checked="Nav_Checked" />
                     <RadioButton x:Name="NavReports" Content="ОТЧЁТЫ" Style="{StaticResource NavItem}"
                                  Tag="reports" Checked="Nav_Checked" />
-                    <RadioButton x:Name="NavCheck" Content="ПРОВЕРКА" Style="{StaticResource NavItem}"
+                    <RadioButton x:Name="NavCheck" Content="ДИАГНОСТИКА" Style="{StaticResource NavItem}"
                                  Tag="check" Checked="Nav_Checked" />
                 </StackPanel>
 
@@ -54,85 +52,15 @@
 
             <Grid Grid.Row="0" Margin="24,20,24,12">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock x:Name="PageTitle" Style="{StaticResource PageTitle}" Text="ОБЗОР" />
+                    <TextBlock x:Name="PageTitle" Style="{StaticResource PageTitle}" Text="СЕРВЕР" />
                     <TextBlock x:Name="PageSubtitle" Style="{StaticResource Caption}" Margin="12,3,0,0"
-                               Text="control plane // vps" />
+                               Text="ssh / amneziawg" />
                 </StackPanel>
                 <Button x:Name="RefreshButton" Content="ОБНОВИТЬ" Style="{StaticResource PrimaryButton}"
                         HorizontalAlignment="Right" VerticalAlignment="Center" Click="Refresh_Click" />
             </Grid>
 
             <Grid Grid.Row="1" Margin="24,0,24,16">
-
-                <StackPanel x:Name="OverviewPanel">
-                    <UniformGrid Columns="2" Rows="2" Margin="-8" VerticalAlignment="Top">
-                        <Border Style="{StaticResource Card}" Margin="8">
-                            <StackPanel>
-                                <Button Content="[+] СЕРВЕР" Tag="ovServer" Click="CardHeader_Click"
-                                        Style="{StaticResource CardHeaderButton}" />
-                                <StackPanel x:Name="OvServerBody" Visibility="Collapsed" Margin="0,8,0,0">
-                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
-                                    <TextBlock x:Name="ServerValue" Style="{StaticResource Metric}" Text="..." />
-                                    <TextBlock x:Name="ServerDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Card}" Margin="8">
-                            <StackPanel>
-                                <Button Content="[+] ЗАЯВКИ" Tag="ovRequests" Click="CardHeader_Click"
-                                        Style="{StaticResource CardHeaderButton}" />
-                                <StackPanel x:Name="OvRequestsBody" Visibility="Collapsed" Margin="0,8,0,0">
-                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
-                                    <TextBlock x:Name="PendingValue" Style="{StaticResource Metric}" Text="0" />
-                                    <TextBlock x:Name="PendingDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Card}" Margin="8">
-                            <StackPanel>
-                                <Button Content="[+] КЛИЕНТЫ" Tag="ovClients" Click="CardHeader_Click"
-                                        Style="{StaticResource CardHeaderButton}" />
-                                <StackPanel x:Name="OvClientsBody" Visibility="Collapsed" Margin="0,8,0,0">
-                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
-                                    <TextBlock x:Name="ClientsValue" Style="{StaticResource Metric}" Text="0" />
-                                    <TextBlock x:Name="ClientsDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Card}" Margin="8">
-                            <StackPanel>
-                                <Button Content="[+] ОТЧЁТЫ" Tag="ovReports" Click="CardHeader_Click"
-                                        Style="{StaticResource CardHeaderButton}" />
-                                <StackPanel x:Name="OvReportsBody" Visibility="Collapsed" Margin="0,8,0,0">
-                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
-                                    <TextBlock x:Name="ReportsValue" Style="{StaticResource Metric}" Text="0" />
-                                    <TextBlock x:Name="ReportsDetail" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                    </UniformGrid>
-                    <Border Style="{StaticResource Card}" Margin="8">
-                        <StackPanel>
-                            <Button Content="[+] ОБНОВЛЕНИЕ" Tag="adminUpdate" Click="CardHeader_Click"
-                                    Style="{StaticResource CardHeaderButton}" />
-                            <StackPanel x:Name="AdminUpdateBody" Visibility="Collapsed" Margin="0,8,0,0">
-                                <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
-                                <TextBlock x:Name="AdminVersionText" Style="{StaticResource Caption}" Text="версия —" Margin="0,0,0,8" />
-                                <StackPanel Orientation="Horizontal">
-                                    <Button x:Name="CheckAdminUpdateButton" Content="ПРОВЕРИТЬ" Style="{StaticResource SecondaryButton}"
-                                            Click="CheckAdminUpdate_Click" />
-                                    <Button x:Name="ApplyAdminUpdateButton" Content="ОБНОВИТЬ" Style="{StaticResource PrimaryButton}"
-                                            Margin="8,0,0,0" IsEnabled="False" Click="ApplyAdminUpdate_Click" />
-                                </StackPanel>
-                                <TextBlock x:Name="AdminUpdateStatus" Style="{StaticResource Caption}" Text="не проверялось"
-                                           Margin="0,8,0,0" TextWrapping="Wrap" />
-                                <ProgressBar x:Name="AdminUpdateProgress" Height="4" Minimum="0" Maximum="1" Value="0"
-                                             Visibility="Collapsed" Margin="0,8,0,0" Foreground="{StaticResource AccentBrush}"
-                                             Background="{StaticResource ElevatedBrush}" />
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
 
                 <Border x:Name="RequestsPanel" Style="{StaticResource Card}" Visibility="Collapsed"
                         VerticalAlignment="Top">
@@ -201,42 +129,66 @@
                     </StackPanel>
                 </Border>
 
-                <Border x:Name="ServerPanel" Style="{StaticResource Card}" Visibility="Collapsed"
-                        VerticalAlignment="Top">
-                    <StackPanel>
-                        <Button Content="[+] VPS // AMNEZIAWG" Tag="server" Click="CardHeader_Click"
-                                Style="{StaticResource CardHeaderButton}" />
-                        <StackPanel x:Name="ServerBody" Visibility="Collapsed" Margin="0,8,0,0">
-                            <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
-                            <Grid Margin="0,4,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="160" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="30" />
-                                    <RowDefinition Height="30" />
-                                    <RowDefinition Height="30" />
-                                    <RowDefinition Height="30" />
-                                    <RowDefinition Height="30" />
-                                    <RowDefinition Height="30" />
-                                </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Text="HOST" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Row="0" Grid.Column="1" x:Name="SrvHost" VerticalAlignment="Center" />
-                                <TextBlock Grid.Row="1" Text="HOSTNAME" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="SrvHostname" VerticalAlignment="Center" />
-                                <TextBlock Grid.Row="2" Text="CONTAINER" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Row="2" Grid.Column="1" x:Name="SrvContainer" VerticalAlignment="Center" />
-                                <TextBlock Grid.Row="3" Text="PEERS" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Row="3" Grid.Column="1" x:Name="SrvPeers" VerticalAlignment="Center" />
-                                <TextBlock Grid.Row="4" Text="AWG" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Row="4" Grid.Column="1" x:Name="SrvAwg" VerticalAlignment="Center" />
-                                <TextBlock Grid.Row="5" Text="GO" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Row="5" Grid.Column="1" x:Name="SrvGo" VerticalAlignment="Center" />
-                            </Grid>
+                <StackPanel x:Name="ServerPanel" Visibility="Collapsed">
+                    <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                        <StackPanel>
+                            <Button Content="[-] VPS · AMNEZIAWG" Tag="server" Click="CardHeader_Click"
+                                    Style="{StaticResource CardHeaderButton}" />
+                            <StackPanel x:Name="ServerBody" Visibility="Visible" Margin="0,8,0,0">
+                                <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
+                                <TextBlock x:Name="SrvStatus" Text="проверка..." FontSize="12" FontWeight="Bold"
+                                           Foreground="{StaticResource MuteBrush}" Margin="0,0,0,8" />
+                                <Grid Margin="0,0,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="160" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="30" />
+                                        <RowDefinition Height="30" />
+                                        <RowDefinition Height="30" />
+                                        <RowDefinition Height="30" />
+                                        <RowDefinition Height="30" />
+                                        <RowDefinition Height="30" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Text="HOST" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="0" Grid.Column="1" x:Name="SrvHost" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="1" Text="HOSTNAME" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" x:Name="SrvHostname" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="2" Text="CONTAINER" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" x:Name="SrvContainer" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="3" Text="PEERS" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="3" Grid.Column="1" x:Name="SrvPeers" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="4" Text="AWG" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="4" Grid.Column="1" x:Name="SrvAwg" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="5" Text="GO" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="5" Grid.Column="1" x:Name="SrvGo" VerticalAlignment="Center" />
+                                </Grid>
+                            </StackPanel>
                         </StackPanel>
-                    </StackPanel>
-                </Border>
+                    </Border>
+                    <Border Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0,8,0,0">
+                        <StackPanel>
+                            <Button Content="[+] ОБНОВЛЕНИЕ" Tag="adminUpdate" Click="CardHeader_Click"
+                                    Style="{StaticResource CardHeaderButton}" />
+                            <StackPanel x:Name="AdminUpdateBody" Visibility="Collapsed" Margin="0,8,0,0">
+                                <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
+                                <TextBlock x:Name="AdminVersionText" Style="{StaticResource Caption}" Text="версия —" Margin="0,0,0,8" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="CheckAdminUpdateButton" Content="ПРОВЕРИТЬ" Style="{StaticResource SecondaryButton}"
+                                            Click="CheckAdminUpdate_Click" />
+                                    <Button x:Name="ApplyAdminUpdateButton" Content="ОБНОВИТЬ" Style="{StaticResource PrimaryButton}"
+                                            Margin="8,0,0,0" IsEnabled="False" Click="ApplyAdminUpdate_Click" />
+                                </StackPanel>
+                                <TextBlock x:Name="AdminUpdateStatus" Style="{StaticResource Caption}" Text="не проверялось"
+                                           Margin="0,8,0,0" TextWrapping="Wrap" />
+                                <ProgressBar x:Name="AdminUpdateProgress" Height="4" Minimum="0" Maximum="1" Value="0"
+                                             Visibility="Collapsed" Margin="0,8,0,0" Foreground="{StaticResource AccentBrush}"
+                                             Background="{StaticResource ElevatedBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
 
                 <Border x:Name="ReportsPanel" Style="{StaticResource Card}" Visibility="Collapsed"
                         VerticalAlignment="Top">
@@ -266,7 +218,7 @@
                 <Border x:Name="CheckPanel" Style="{StaticResource Card}" Visibility="Collapsed"
                         VerticalAlignment="Top">
                     <StackPanel>
-                        <Button Content="[+] ПРОВЕРКА" Tag="check" Click="CardHeader_Click"
+                        <Button Content="[+] ОТПРАВКА ССЫЛОК" Tag="check" Click="CardHeader_Click"
                                 Style="{StaticResource CardHeaderButton}" />
                         <DockPanel x:Name="CheckBody" Visibility="Collapsed" Margin="0,8,0,0" Height="460">
                             <Border Height="1" Background="{StaticResource HairlineBrush}" DockPanel.Dock="Top" Margin="0,0,0,8" />
