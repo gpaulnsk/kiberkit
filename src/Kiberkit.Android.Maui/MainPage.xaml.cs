@@ -28,6 +28,13 @@ public partial class MainPage : ContentPage
     private UpdateManifest? _pendingUpdate;
     private readonly ObservableCollection<AppItem> _apps = new();
     private bool _loadingAutostart;
+    private static readonly string[] AlwaysListed =
+    [
+        "com.yandex.browser",
+        "com.yandex.browser.lite",
+        "com.yandex.browser.beta",
+        "com.yandex.browser.alpha",
+    ];
 
     private const string UpdateManifestUrl =
         "https://kiberkit.duckdns.org/mini/updates/android/latest.json";
@@ -570,7 +577,8 @@ public partial class MainPage : ContentPage
         var apps = manager.GetInstalledApplications(PackageInfoFlags.MetaData)
             .Where(app => app.PackageName is not null
                           && app.PackageName != self
-                          && manager.GetLaunchIntentForPackage(app.PackageName) is not null)
+                          && (AlwaysListed.Contains(app.PackageName)
+                              || manager.GetLaunchIntentForPackage(app.PackageName) is not null))
             .Select(app => new AppItem
             {
                 Package = app.PackageName!,

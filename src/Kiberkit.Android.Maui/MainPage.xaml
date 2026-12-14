@@ -56,8 +56,8 @@
                         <Label Text="Настройки VPN" FontAttributes="Bold" FontSize="15" />
                         <Button x:Name="OpenVpnSettingsButton" Text="ОТКРЫТЬ НАСТРОЙКИ VPN" Style="{StaticResource KkSecondary}"
                                 Clicked="OpenVpnSettings_Clicked" />
-                        <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" />
                         <Label Text="Отправка ссылок" FontAttributes="Bold" FontSize="15" />
+                        <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" />
                         <Label Text="если сайт не открывается — отправьте ссылку разработчику" Style="{StaticResource KkCaption}" />
                         <Entry x:Name="ReportUrlEntry" Placeholder="https://..." Keyboard="Url" Style="{StaticResource KkEntry}" />
                         <Button x:Name="ReportButton" Text="ОТПРАВИТЬ" Style="{StaticResource KkPrimary}" Clicked="Report_Clicked" />
