@@ -10,6 +10,7 @@ using System.Windows.Media;
 using Kiberkit.Core.Admin;
 using Kiberkit.Core.Diagnostics;
 using Kiberkit.Core.Update;
+using Kiberkit.Core.Windows.Startup;
 
 namespace Kiberkit.Admin.Wpf;
 
@@ -29,12 +30,14 @@ public partial class MainWindow : Window
     private KkctlClient? _client;
     private UpdateService? _updateService;
     private UpdateManifest? _pendingUpdate;
+    private const string AdminAutostartName = "KiberkitAdmin";
 
     public MainWindow()
     {
         InitializeComponent();
         HeaderVersion.Text = "v" + CurrentVersion;
         AdminVersionText.Text = "версия " + CurrentVersion;
+        ChkAdminAutostart.IsChecked = SafeAdminAutostartEnabled();
         RequestsGrid.ItemsSource = _requests;
         ClientsGrid.ItemsSource = _clients;
         ReportsGrid.ItemsSource = _reports;
@@ -78,8 +81,7 @@ public partial class MainWindow : Window
     {
         if (_client is null) return;
 
-        RefreshButton.IsEnabled = false;
-        var stopwatch = Stopwatch.StartNew();
+        SetRefreshEnabled(false);        var stopwatch = Stopwatch.StartNew();
         var errors = new List<string>();
 
         async Task<T?> TryAsync<T>(Func<Task<T>> action, string name)
@@ -121,7 +123,7 @@ public partial class MainWindow : Window
         }
         finally
         {
-            RefreshButton.IsEnabled = true;
+            SetRefreshEnabled(true);
             UpdateActions();
         }
     }
@@ -214,6 +216,7 @@ public partial class MainWindow : Window
             ["reports"] = (ReportsBody, "ОТЧЁТЫ"),
             ["check"] = (CheckBody, "ОТПРАВКА ССЫЛОК"),
             ["adminUpdate"] = (AdminUpdateBody, "ОБНОВЛЕНИЕ"),
+            ["adminAutostart"] = (AdminAutostartBody, "АВТОЗАГРУЗКА"),
         };
         if (!map.TryGetValue(key, out var item)) return;
 
@@ -304,6 +307,52 @@ public partial class MainWindow : Window
             AdminUpdateStatus.Text = "error: " + ex.Message;
             CheckAdminUpdateButton.IsEnabled = true;
             ApplyAdminUpdateButton.IsEnabled = true;
+        }
+    }
+
+    private void SetRefreshEnabled(bool enabled)
+    {
+        foreach (var button in new[]
+                 {
+                     ServerRefreshButton, RequestsRefreshButton, ClientsRefreshButton,
+                     ReportsRefreshButton, DiagnosticsRefreshButton,
+                 })
+        {
+            button.IsEnabled = enabled;
+        }
+    }
+
+    private void AdminAutostart_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+
+        try
+        {
+            var exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Kiberkit.Admin.Wpf.exe");
+            if (ChkAdminAutostart.IsChecked == true)
+                Autostart.Set(AdminAutostartName, "\"" + exe + "\"");
+            else
+                Autostart.Remove(AdminAutostartName);
+
+            StatusLine.Text = ChkAdminAutostart.IsChecked == true
+                ? "автозапуск админки включён"
+                : "автозапуск админки выключен";
+        }
+        catch (Exception ex)
+        {
+            StatusLine.Text = "error: " + ex.Message;
+        }
+    }
+
+    private bool SafeAdminAutostartEnabled()
+    {
+        try
+        {
+            return Autostart.IsEnabled(AdminAutostartName);
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 

@@ -56,9 +56,6 @@
                     <TextBlock x:Name="PageSubtitle" Style="{StaticResource Caption}" Margin="12,3,0,0"
                                Text="ssh / amneziawg" />
                 </StackPanel>
-                <Button x:Name="RefreshButton" Content="ОБНОВИТЬ ДАННЫЕ" Style="{StaticResource PrimaryButton}"
-                        ToolTip="Перечитать заявки, клиентов, отчёты и состояние сервера с VPS"
-                        HorizontalAlignment="Right" VerticalAlignment="Center" Click="Refresh_Click" />
             </Grid>
 
             <Grid Grid.Row="1" Margin="24,0,24,16">
@@ -66,8 +63,17 @@
                 <Border x:Name="RequestsPanel" Style="{StaticResource Card}" Visibility="Collapsed"
                         VerticalAlignment="Top">
                     <StackPanel>
-                        <Button Content="[+] ЗАЯВКИ" Tag="requests" Click="CardHeader_Click"
-                                Style="{StaticResource CardHeaderButton}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button Content="[+] ЗАЯВКИ" Tag="requests" Click="CardHeader_Click"
+                                    Grid.ColumnSpan="2" Style="{StaticResource CardHeaderButton}" />
+                            <Button x:Name="RequestsRefreshButton" Content="ОБНОВИТЬ" Grid.Column="1"
+                                    Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4"
+                                    Margin="8,0,0,0" Click="Refresh_Click" />
+                        </Grid>
                         <DockPanel x:Name="RequestsBody" Visibility="Collapsed" Margin="0,8,0,0" Height="460">
                             <Border Height="1" Background="{StaticResource HairlineBrush}" DockPanel.Dock="Top" Margin="0,0,0,8" />
                             <TextBlock x:Name="RequestsStatus" DockPanel.Dock="Top" Style="{StaticResource Caption}"
@@ -104,8 +110,17 @@
                 <Border x:Name="ClientsPanel" Style="{StaticResource Card}" Visibility="Collapsed"
                         VerticalAlignment="Top">
                     <StackPanel>
-                        <Button Content="[+] КЛИЕНТЫ" Tag="clients" Click="CardHeader_Click"
-                                Style="{StaticResource CardHeaderButton}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button Content="[+] КЛИЕНТЫ" Tag="clients" Click="CardHeader_Click"
+                                    Grid.ColumnSpan="2" Style="{StaticResource CardHeaderButton}" />
+                            <Button x:Name="ClientsRefreshButton" Content="ОБНОВИТЬ" Grid.Column="1"
+                                    Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4"
+                                    Margin="8,0,0,0" Click="Refresh_Click" />
+                        </Grid>
                         <DockPanel x:Name="ClientsBody" Visibility="Collapsed" Margin="0,8,0,0" Height="460">
                             <Border Height="1" Background="{StaticResource HairlineBrush}" DockPanel.Dock="Top" Margin="0,0,0,8" />
                             <TextBlock x:Name="ClientsStatus" DockPanel.Dock="Top" Style="{StaticResource Caption}"
@@ -133,11 +148,20 @@
                 <StackPanel x:Name="ServerPanel" Visibility="Collapsed">
                     <Border Style="{StaticResource Card}" VerticalAlignment="Top">
                         <StackPanel>
-                            <Button Content="[-] VPS · AMNEZIAWG" Tag="server" Click="CardHeader_Click"
-                                    Style="{StaticResource CardHeaderButton}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Button Content="[-] VPS · AMNEZIAWG" Tag="server" Click="CardHeader_Click"
+                                        Grid.ColumnSpan="2" Style="{StaticResource CardHeaderButton}" />
+                                <Button x:Name="ServerRefreshButton" Content="ОБНОВИТЬ" Grid.Column="1"
+                                        Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4"
+                                        Margin="8,0,0,0" Click="Refresh_Click" />
+                            </Grid>
                             <StackPanel x:Name="ServerBody" Visibility="Visible" Margin="0,8,0,0">
                                 <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
-                                <TextBlock x:Name="SrvStatus" Text="проверка..." FontSize="10" FontWeight="Bold"
+                                <TextBlock x:Name="SrvStatus" Text="проверка..." FontSize="12" FontWeight="Bold"
                                            Foreground="{StaticResource MuteBrush}" Margin="0,0,0,8" />
                                 <Grid Margin="0,0,0,0">
                                     <Grid.ColumnDefinitions>
@@ -189,13 +213,33 @@
                             </StackPanel>
                         </StackPanel>
                     </Border>
+                    <Border Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0,8,0,0">
+                        <StackPanel>
+                            <Button Content="[+] АВТОЗАГРУЗКА" Tag="adminAutostart" Click="CardHeader_Click"
+                                    Style="{StaticResource CardHeaderButton}" />
+                            <StackPanel x:Name="AdminAutostartBody" Visibility="Collapsed" Margin="0,8,0,0">
+                                <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
+                                <CheckBox x:Name="ChkAdminAutostart" Content="Запускать админку при старте Windows"
+                                          Checked="AdminAutostart_Changed" Unchecked="AdminAutostart_Changed" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
                 <Border x:Name="ReportsPanel" Style="{StaticResource Card}" Visibility="Collapsed"
                         VerticalAlignment="Top">
                     <StackPanel>
-                        <Button Content="[+] ОТЧЁТЫ" Tag="reports" Click="CardHeader_Click"
-                                Style="{StaticResource CardHeaderButton}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button Content="[+] ОТЧЁТЫ" Tag="reports" Click="CardHeader_Click"
+                                    Grid.ColumnSpan="2" Style="{StaticResource CardHeaderButton}" />
+                            <Button x:Name="ReportsRefreshButton" Content="ОБНОВИТЬ" Grid.Column="1"
+                                    Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4"
+                                    Margin="8,0,0,0" Click="Refresh_Click" />
+                        </Grid>
                         <DockPanel x:Name="ReportsBody" Visibility="Collapsed" Margin="0,8,0,0" Height="480">
                             <Border Height="1" Background="{StaticResource HairlineBrush}" DockPanel.Dock="Top" Margin="0,0,0,8" />
                             <TextBlock DockPanel.Dock="Top" Style="{StaticResource Caption}" Margin="0,0,0,10"
@@ -219,8 +263,17 @@
                 <Border x:Name="CheckPanel" Style="{StaticResource Card}" Visibility="Collapsed"
                         VerticalAlignment="Top">
                     <StackPanel>
-                        <Button Content="[+] ОТПРАВКА ССЫЛОК" Tag="check" Click="CardHeader_Click"
-                                Style="{StaticResource CardHeaderButton}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button Content="[+] ОТПРАВКА ССЫЛОК" Tag="check" Click="CardHeader_Click"
+                                    Grid.ColumnSpan="2" Style="{StaticResource CardHeaderButton}" />
+                            <Button x:Name="DiagnosticsRefreshButton" Content="ОБНОВИТЬ" Grid.Column="1"
+                                    Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4"
+                                    Margin="8,0,0,0" Click="Refresh_Click" />
+                        </Grid>
                         <DockPanel x:Name="CheckBody" Visibility="Collapsed" Margin="0,8,0,0" Height="460">
                             <Border Height="1" Background="{StaticResource HairlineBrush}" DockPanel.Dock="Top" Margin="0,0,0,8" />
                             <StackPanel DockPanel.Dock="Top">
