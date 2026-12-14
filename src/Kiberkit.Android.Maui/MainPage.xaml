@@ -20,11 +20,11 @@
 
             <Border Style="{StaticResource KkCard}">
                 <VerticalStackLayout Spacing="8">
-                    <Grid ClassId="connect">
+                    <Grid ClassId="connect" HeightRequest="34" BackgroundColor="{StaticResource KkSurface}">
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer Tapped="Header_Tapped" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrConnectLabel" Text="[+]   ПОДКЛЮЧЕНИЕ" Style="{StaticResource KkSectionTitle}" />
+                        <Label x:Name="HdrConnectLabel" Text="[+]   ПОДКЛЮЧЕНИЕ" Style="{StaticResource KkSectionTitle}" VerticalOptions="Center" />
                     </Grid>
                     <VerticalStackLayout x:Name="BodyConnect" IsVisible="False" Spacing="8">
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
@@ -36,11 +36,11 @@
 
             <Border Style="{StaticResource KkCard}">
                 <VerticalStackLayout Spacing="8">
-                    <Grid ClassId="autostart">
+                    <Grid ClassId="autostart" HeightRequest="34" BackgroundColor="{StaticResource KkSurface}">
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer Tapped="Header_Tapped" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrAutostartLabel" Text="[+]   АВТОЗАПУСК" Style="{StaticResource KkSectionTitle}" />
+                        <Label x:Name="HdrAutostartLabel" Text="[+]   АВТОЗАПУСК" Style="{StaticResource KkSectionTitle}" VerticalOptions="Center" />
                     </Grid>
                     <VerticalStackLayout x:Name="BodyAutostart" IsVisible="False" Spacing="8">
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
@@ -53,11 +53,11 @@
 
             <Border Style="{StaticResource KkCard}">
                 <VerticalStackLayout Spacing="8">
-                    <Grid ClassId="state">
+                    <Grid ClassId="state" HeightRequest="34" BackgroundColor="{StaticResource KkSurface}">
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer Tapped="Header_Tapped" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrStateLabel" Text="[+]   СОСТОЯНИЕ" Style="{StaticResource KkSectionTitle}" />
+                        <Label x:Name="HdrStateLabel" Text="[+]   СОСТОЯНИЕ" Style="{StaticResource KkSectionTitle}" VerticalOptions="Center" />
                     </Grid>
                     <VerticalStackLayout x:Name="BodyState" IsVisible="False" Spacing="6">
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
@@ -69,11 +69,11 @@
 
             <Border Style="{StaticResource KkCard}">
                 <VerticalStackLayout Spacing="8">
-                    <Grid ClassId="enroll">
+                    <Grid ClassId="enroll" HeightRequest="34" BackgroundColor="{StaticResource KkSurface}">
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer Tapped="Header_Tapped" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrEnrollLabel" Text="[+]   РЕГИСТРАЦИЯ" Style="{StaticResource KkSectionTitle}" />
+                        <Label x:Name="HdrEnrollLabel" Text="[+]   РЕГИСТРАЦИЯ" Style="{StaticResource KkSectionTitle}" VerticalOptions="Center" />
                     </Grid>
                     <VerticalStackLayout x:Name="BodyEnroll" IsVisible="False" Spacing="8">
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
@@ -89,11 +89,11 @@
 
             <Border Style="{StaticResource KkCard}">
                 <VerticalStackLayout Spacing="8">
-                    <Grid ClassId="update">
+                    <Grid ClassId="update" HeightRequest="34" BackgroundColor="{StaticResource KkSurface}">
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer Tapped="Header_Tapped" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrUpdateLabel" Text="[+]   ОБНОВЛЕНИЕ" Style="{StaticResource KkSectionTitle}" />
+                        <Label x:Name="HdrUpdateLabel" Text="[+]   ОБНОВЛЕНИЕ" Style="{StaticResource KkSectionTitle}" VerticalOptions="Center" />
                     </Grid>
                     <VerticalStackLayout x:Name="BodyUpdate" IsVisible="False" Spacing="8">
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
@@ -109,11 +109,11 @@
 
             <Border Style="{StaticResource KkCard}">
                 <VerticalStackLayout Spacing="8">
-                    <Grid ClassId="apps">
+                    <Grid ClassId="apps" HeightRequest="34" BackgroundColor="{StaticResource KkSurface}">
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer Tapped="Header_Tapped" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrAppsLabel" Text="[+]   ПРИЛОЖЕНИЯ" Style="{StaticResource KkSectionTitle}" />
+                        <Label x:Name="HdrAppsLabel" Text="[+]   ПРИЛОЖЕНИЯ" Style="{StaticResource KkSectionTitle}" VerticalOptions="Center" />
                     </Grid>
                     <VerticalStackLayout x:Name="BodyApps" IsVisible="False" Spacing="8">
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
