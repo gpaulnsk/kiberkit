@@ -667,8 +667,6 @@ public partial class MainWindow : Window
     private async void ApplyUpdate_Click(object sender, RoutedEventArgs e)
     {
         if (_pendingUpdate is null || _updateService is null) return;
-        if (System.Windows.MessageBox.Show(this, $"Обновить до {_pendingUpdate.Version}?\nПриложение перезапустится.",
-                "KIBERKIT MINI", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
         try
         {
