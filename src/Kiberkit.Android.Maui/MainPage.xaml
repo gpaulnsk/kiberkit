@@ -24,13 +24,45 @@
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer Tapped="Header_Tapped" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrConnectLabel" Text="[+]  ПОДКЛЮЧЕНИЕ" Style="{StaticResource KkSectionTitle}" />
+                        <Label x:Name="HdrConnectLabel" Text="[+]   ПОДКЛЮЧЕНИЕ" Style="{StaticResource KkSectionTitle}" />
                     </Grid>
                     <VerticalStackLayout x:Name="BodyConnect" IsVisible="False" Spacing="8">
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
-                        <Label x:Name="DetailLabel" Text="—" Style="{StaticResource KkCaption}" />
                         <Button x:Name="ConnectButton" Text="ПОДКЛЮЧИТЬ" Style="{StaticResource KkPrimary}" Clicked="Connect_Clicked" />
                         <Button x:Name="DisconnectButton" Text="ОТКЛЮЧИТЬ" Style="{StaticResource KkSecondary}" Clicked="Disconnect_Clicked" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource KkCard}">
+                <VerticalStackLayout Spacing="8">
+                    <Grid ClassId="autostart">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="Header_Tapped" />
+                        </Grid.GestureRecognizers>
+                        <Label x:Name="HdrAutostartLabel" Text="[+]   АВТОЗАПУСК" Style="{StaticResource KkSectionTitle}" />
+                    </Grid>
+                    <VerticalStackLayout x:Name="BodyAutostart" IsVisible="False" Spacing="8">
+                        <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
+                        <Label Text="Постоянная VPN включается в настройках Android." Style="{StaticResource KkCaption}" />
+                        <Button x:Name="OpenVpnSettingsButton" Text="ОТКРЫТЬ НАСТРОЙКИ VPN" Style="{StaticResource KkSecondary}"
+                                Clicked="OpenVpnSettings_Clicked" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource KkCard}">
+                <VerticalStackLayout Spacing="8">
+                    <Grid ClassId="state">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="Header_Tapped" />
+                        </Grid.GestureRecognizers>
+                        <Label x:Name="HdrStateLabel" Text="[+]   СОСТОЯНИЕ" Style="{StaticResource KkSectionTitle}" />
+                    </Grid>
+                    <VerticalStackLayout x:Name="BodyState" IsVisible="False" Spacing="6">
+                        <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
+                        <Label x:Name="DetailLabel" Text="—" Style="{StaticResource KkCaption}" />
+                        <Label x:Name="ProfileStateLabel" Text="профиль: —" Style="{StaticResource KkCaption}" />
                     </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>
@@ -41,7 +73,7 @@
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer Tapped="Header_Tapped" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrEnrollLabel" Text="[+]  РЕГИСТРАЦИЯ" Style="{StaticResource KkSectionTitle}" />
+                        <Label x:Name="HdrEnrollLabel" Text="[+]   РЕГИСТРАЦИЯ" Style="{StaticResource KkSectionTitle}" />
                     </Grid>
                     <VerticalStackLayout x:Name="BodyEnroll" IsVisible="False" Spacing="8">
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
@@ -61,7 +93,7 @@
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer Tapped="Header_Tapped" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrUpdateLabel" Text="[+]  ОБНОВЛЕНИЕ" Style="{StaticResource KkSectionTitle}" />
+                        <Label x:Name="HdrUpdateLabel" Text="[+]   ОБНОВЛЕНИЕ" Style="{StaticResource KkSectionTitle}" />
                     </Grid>
                     <VerticalStackLayout x:Name="BodyUpdate" IsVisible="False" Spacing="8">
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
@@ -81,7 +113,7 @@
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer Tapped="Header_Tapped" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrAppsLabel" Text="[+]  ПРИЛОЖЕНИЯ" Style="{StaticResource KkSectionTitle}" />
+                        <Label x:Name="HdrAppsLabel" Text="[+]   ПРИЛОЖЕНИЯ" Style="{StaticResource KkSectionTitle}" />
                     </Grid>
                     <VerticalStackLayout x:Name="BodyApps" IsVisible="False" Spacing="8">
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
@@ -93,7 +125,7 @@
                                     <Grid Padding="0,6" ColumnDefinitions="*,Auto">
                                         <VerticalStackLayout>
                                             <Label Text="{Binding Label}" FontSize="15" />
-                                            <Label Text="{Binding Package}" FontSize="10" TextColor="{StaticResource KkMute}" />
+                                            <Label Text="{Binding Package}" FontSize="11" TextColor="{StaticResource KkMute}" />
                                         </VerticalStackLayout>
                                         <CheckBox Grid.Column="1" IsChecked="{Binding Included, Mode=TwoWay}"
                                                   Color="{StaticResource KkAccent}"

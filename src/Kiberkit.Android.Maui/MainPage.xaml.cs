@@ -22,6 +22,7 @@ public partial class MainPage : ContentPage
     private (string Profile, string Key, WireGuardPeerConfig Peer)? _pendingConnect;
     private string? _installedProfile;
     private bool _busy;
+    private bool _updating;
     private CancellationTokenSource? _statePoll;
     private UpdateService? _updateService;
     private UpdateManifest? _pendingUpdate;
@@ -74,6 +75,15 @@ public partial class MainPage : ContentPage
     {
         base.OnAppearing();
         if (_apps.Count == 0) LoadApps();
+        if (_updating)
+        {
+            _updating = false;
+            UpdateProgress.IsVisible = false;
+            UpdateProgress.Progress = 0;
+            UpdateStatusLabel.Text = "";
+            ApplyUpdateButton.IsEnabled = _pendingUpdate is not null;
+        }
+        ProfileStateLabel.Text = "профиль: " + (FindProfileName() ?? "—");
         _statePoll?.Cancel();
         var cts = new CancellationTokenSource();
         _statePoll = cts;
@@ -92,6 +102,8 @@ public partial class MainPage : ContentPage
         var (body, label, title) = key switch
         {
             "connect" => (BodyConnect, HdrConnectLabel, "ПОДКЛЮЧЕНИЕ"),
+            "autostart" => (BodyAutostart, HdrAutostartLabel, "АВТОЗАПУСК"),
+            "state" => (BodyState, HdrStateLabel, "СОСТОЯНИЕ"),
             "enroll" => (BodyEnroll, HdrEnrollLabel, "РЕГИСТРАЦИЯ"),
             "update" => (BodyUpdate, HdrUpdateLabel, "ОБНОВЛЕНИЕ"),
             "apps" => (BodyApps, HdrAppsLabel, "ПРИЛОЖЕНИЯ"),
@@ -101,7 +113,23 @@ public partial class MainPage : ContentPage
 
         var open = !body.IsVisible;
         body.IsVisible = open;
-        label.Text = (open ? "[-]  " : "[+]  ") + title;
+        label.Text = (open ? "[-]   " : "[+]   ") + title;
+    }
+
+    private void OpenVpnSettings_Clicked(object? sender, EventArgs e)
+    {
+        var intent = new Intent(global::Android.Provider.Settings.ActionVpnSettings);
+        intent.AddFlags(ActivityFlags.NewTask);
+        Platform.AppContext.StartActivity(intent);
+    }
+
+    private string? FindProfileName()
+    {
+        var configs = Path.Combine(_root, "configs");
+        if (!Directory.Exists(configs)) return null;
+        return Directory.GetDirectories(configs)
+            .Select(Path.GetFileName)
+            .FirstOrDefault(name => !string.IsNullOrEmpty(name));
     }
 
     private async Task PollVpnStateAsync(CancellationToken token)
@@ -403,7 +431,10 @@ public partial class MainPage : ContentPage
 
     private async void ApplyUpdate_Click(object? sender, EventArgs e)
     {
+        if (_updating) return;
         if (_pendingUpdate is null || _updateService is null) return;
+        _updating = true;
+        ApplyUpdateButton.IsEnabled = false;
 
         var context = Platform.AppContext;
         try
@@ -416,6 +447,8 @@ public partial class MainPage : ContentPage
                 settings.SetData(global::Android.Net.Uri.Parse("package:" + context.PackageName));
                 settings.AddFlags(ActivityFlags.NewTask);
                 context.StartActivity(settings);
+                _updating = false;
+                ApplyUpdateButton.IsEnabled = true;
                 return;
             }
 
@@ -434,7 +467,8 @@ public partial class MainPage : ContentPage
             }
             var apk = Path.Combine(cache, $"kiberkit-update-{DateTime.Now:yyyyMMddHHmmss}.apk");
             await _updateService.DownloadAsync(_pendingUpdate, apk, progress);
-            UpdateProgress.IsVisible = false;
+            UpdateProgress.Progress = 1;
+            UpdateStatusLabel.Text = "открываю установщик...";
 
             var uri = AndroidX.Core.Content.FileProvider.GetUriForFile(
                 context,
@@ -444,10 +478,11 @@ public partial class MainPage : ContentPage
             intent.SetDataAndType(uri, "application/vnd.android.package-archive");
             intent.AddFlags(ActivityFlags.GrantReadUriPermission | ActivityFlags.NewTask);
             context.StartActivity(intent);
-            UpdateStatusLabel.Text = "";
         }
         catch (Exception ex)
         {
+            _updating = false;
+            ApplyUpdateButton.IsEnabled = true;
             UpdateProgress.IsVisible = false;
             UpdateStatusLabel.Text = "error: " + ex.Message;
         }
