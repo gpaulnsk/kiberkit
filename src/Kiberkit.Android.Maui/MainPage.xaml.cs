@@ -104,6 +104,7 @@ public partial class MainPage : ContentPage
         if (sender is not Grid { ClassId: string key }) return;
         var (body, label, title) = key switch
         {
+            "settings" => (BodySettings, HdrSettingsLabel, "НАСТРОЙКИ"),
             "enroll" => (BodyEnroll, HdrEnrollLabel, "РЕГИСТРАЦИЯ"),
             "update" => (BodyUpdate, HdrUpdateLabel, "ОБНОВЛЕНИЕ"),
             "apps" => (BodyApps, HdrAppsLabel, "ПРИЛОЖЕНИЯ"),
@@ -145,6 +146,50 @@ public partial class MainPage : ContentPage
     {
         if (_loadingAutostart) return;
         AppSettings.Autostart = e.Value;
+    }
+
+    private async void Report_Clicked(object? sender, EventArgs e)
+    {
+        var url = ReportUrlEntry.Text?.Trim();
+        if (string.IsNullOrEmpty(url) ||
+            !Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            ReportStatusLabel.Text = "введите ссылку http(s)";
+            return;
+        }
+
+        var profilePath = FindProfilePath();
+        var tokenPath = profilePath is null
+            ? null
+            : Path.Combine(Path.GetDirectoryName(profilePath)!, "device-token.txt");
+        if (tokenPath is null || !File.Exists(tokenPath))
+        {
+            ReportStatusLabel.Text = "нет токена устройства (сначала регистрация)";
+            return;
+        }
+
+        ReportButton.IsEnabled = false;
+        try
+        {
+            var token = (await File.ReadAllTextAsync(tokenPath)).Trim();
+            await _enrollment.SendReportAsync(token, new DiagnosticReport
+            {
+                Url = url,
+                Route = "client-link",
+                ClientVersion = AppInfo.Current.VersionString,
+            });
+            ReportStatusLabel.Text = "ссылка отправлена";
+            ReportUrlEntry.Text = "";
+        }
+        catch (Exception ex)
+        {
+            ReportStatusLabel.Text = "error: " + ex.Message;
+        }
+        finally
+        {
+            ReportButton.IsEnabled = true;
+        }
     }
 
     private async Task PollVpnStateAsync(CancellationToken token)
