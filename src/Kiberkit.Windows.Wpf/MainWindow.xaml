@@ -29,6 +29,9 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                <Button x:Name="NavPower" Content="ПОДКЛЮЧЕНИЕ" Tag="power" Click="Nav_Click"
+                        Style="{StaticResource SecondaryButton}" HorizontalContentAlignment="Left"
+                        Padding="9,7" Margin="0,0,0,4" />
                 <Button x:Name="NavProfile" Content="ПРОФИЛЬ" Tag="profile" Click="Nav_Click"
                         Style="{StaticResource SecondaryButton}" HorizontalContentAlignment="Left"
                         Padding="9,7" Margin="0,0,0,4" />
@@ -41,12 +44,12 @@
             </StackPanel>
 
             <Grid Grid.Column="1">
-                <ScrollViewer x:Name="PageConnect" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer x:Name="PagePower" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
                             <StackPanel>
-                                <Button x:Name="HdrConnect" Content="[+] ПОДКЛЮЧЕНИЕ" Tag="connect" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
-                                <StackPanel x:Name="BodyConnect" Margin="0,8,0,0" Visibility="Collapsed">
+                                <Button x:Name="HdrConnect" Content="[-] ПОДКЛЮЧЕНИЕ" Tag="connect" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
+                                <StackPanel x:Name="BodyConnect" Margin="0,8,0,0" Visibility="Visible">
                                     <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
                                     <Button x:Name="ConnectButton" Content="ПОДКЛЮЧИТЬ" Style="{StaticResource PrimaryButton}"
                                             Click="Connect_Click" />
@@ -55,7 +58,11 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                    </StackPanel>
+                </ScrollViewer>
 
+                <ScrollViewer x:Name="PageConnect" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
                         <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
                             <StackPanel>
                                 <Button x:Name="HdrAutostart" Content="[+] АВТОЗАПУСК" Tag="autostart" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />

@@ -79,7 +79,7 @@ public partial class MainWindow : Window
         EnrollNameBox.Text = Environment.MachineName.ToLowerInvariant();
         VersionText.Text = "версия " + CurrentVersion;
         HeaderVersion.Text = "v" + CurrentVersion;
-        ShowPage("settings");
+        ShowPage("power");
         CheckGrid.ItemsSource = _checks;
 
         _initializing = true;
@@ -154,7 +154,7 @@ public partial class MainWindow : Window
         if (sender is FrameworkElement { Tag: string page }) ShowPage(page);
     }
 
-    private void Header_Click(object sender, MouseButtonEventArgs e) => ShowPage("connect");
+    private void Header_Click(object sender, MouseButtonEventArgs e) => ShowPage("power");
 
     private void CardHeader_Click(object sender, RoutedEventArgs e)
     {
@@ -179,6 +179,7 @@ public partial class MainWindow : Window
     {
         var pages = new (string Key, FrameworkElement Page, System.Windows.Controls.Button? Button)[]
         {
+            ("power", PagePower, NavPower),
             ("settings", PageConnect, NavSettings),
             ("profile", PageEnroll, NavProfile),
             ("diag", PageDiag, NavDiag),
