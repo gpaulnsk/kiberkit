@@ -8,16 +8,7 @@ namespace Kiberkit.Android.Maui;
 /// </summary>
 public static class VpnAllowlist
 {
-    public static readonly string[] Defaults =
-    [
-        "com.openai.chatgpt",
-        "com.google.android.apps.bard",
-        "com.google.android.googlequicksearchbox",
-        "com.google.android.youtube",
-        "org.telegram.messenger",
-        "com.android.chrome",
-        "org.mozilla.firefox",
-    ];
+    public static readonly string[] Defaults = ServiceCatalog.DefaultPackages;
 
     private static string FilePath =>
         Path.Combine(Platform.AppContext.FilesDir!.AbsolutePath, "vpn", "included.txt");
