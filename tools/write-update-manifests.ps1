@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$Version,
     [Parameter(Mandatory = $true)][string]$ApkPath,
-    [Parameter(Mandatory = $true)][string]$MiniZipPath
+    [Parameter(Mandatory = $true)][string]$MiniZipPath,
+    [string]$AdminZipPath = ""
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,6 +19,15 @@ function Write-Json($path, $value) {
 
 $apkHash = (Get-FileHash $ApkPath -Algorithm SHA256).Hash.ToLower()
 $zipHash = (Get-FileHash $MiniZipPath -Algorithm SHA256).Hash.ToLower()
+$adminHash = $null
+if (-not [string]::IsNullOrWhiteSpace($AdminZipPath) -and (Test-Path $AdminZipPath)) {
+    $adminHash = (Get-FileHash $AdminZipPath -Algorithm SHA256).Hash.ToLower()
+    Write-Json (Join-Path $root 'updates/admin/latest.json') ([ordered]@{
+        version = $Version
+        url     = "$base/kiberkit-admin-win.zip"
+        sha256  = $adminHash
+    }) | Out-Null
+}
 
 Write-Json (Join-Path $root 'updates/android/latest.json') ([ordered]@{
     version = $Version
@@ -33,3 +43,4 @@ Write-Json (Join-Path $root 'updates/windows/latest.json') ([ordered]@{
 
 "apk=$apkHash"
 "zip=$zipHash"
+if ($adminHash) { "admin=$adminHash" }

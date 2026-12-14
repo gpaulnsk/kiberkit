@@ -64,7 +64,7 @@
 
             <Grid Grid.Row="1" Margin="24,0,24,16">
 
-                <Grid x:Name="OverviewPanel">
+                <StackPanel x:Name="OverviewPanel">
                     <UniformGrid Columns="2" Rows="2" Margin="-8" VerticalAlignment="Top">
                         <Border Style="{StaticResource Card}" Margin="8">
                             <StackPanel>
@@ -111,7 +111,28 @@
                             </StackPanel>
                         </Border>
                     </UniformGrid>
-                </Grid>
+                    <Border Style="{StaticResource Card}" Margin="8">
+                        <StackPanel>
+                            <Button Content="[+] ОБНОВЛЕНИЕ" Tag="adminUpdate" Click="CardHeader_Click"
+                                    Style="{StaticResource CardHeaderButton}" />
+                            <StackPanel x:Name="AdminUpdateBody" Visibility="Collapsed" Margin="0,8,0,0">
+                                <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
+                                <TextBlock x:Name="AdminVersionText" Style="{StaticResource Caption}" Text="версия —" Margin="0,0,0,8" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="CheckAdminUpdateButton" Content="ПРОВЕРИТЬ" Style="{StaticResource SecondaryButton}"
+                                            Click="CheckAdminUpdate_Click" />
+                                    <Button x:Name="ApplyAdminUpdateButton" Content="ОБНОВИТЬ" Style="{StaticResource PrimaryButton}"
+                                            Margin="8,0,0,0" IsEnabled="False" Click="ApplyAdminUpdate_Click" />
+                                </StackPanel>
+                                <TextBlock x:Name="AdminUpdateStatus" Style="{StaticResource Caption}" Text="не проверялось"
+                                           Margin="0,8,0,0" TextWrapping="Wrap" />
+                                <ProgressBar x:Name="AdminUpdateProgress" Height="4" Minimum="0" Maximum="1" Value="0"
+                                             Visibility="Collapsed" Margin="0,8,0,0" Foreground="{StaticResource AccentBrush}"
+                                             Background="{StaticResource ElevatedBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
 
                 <Border x:Name="RequestsPanel" Style="{StaticResource Card}" Visibility="Collapsed"
                         VerticalAlignment="Top">

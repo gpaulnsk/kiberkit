@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Kiberkit.Core.Admin;
 using Kiberkit.Core.Diagnostics;
+using Kiberkit.Core.Update;
 
 namespace Kiberkit.Admin.Wpf;
 
@@ -26,11 +27,14 @@ public partial class MainWindow : Window
 
     private AdminSettings _settings = new();
     private KkctlClient? _client;
+    private UpdateService? _updateService;
+    private UpdateManifest? _pendingUpdate;
 
     public MainWindow()
     {
         InitializeComponent();
         HeaderVersion.Text = "v" + CurrentVersion;
+        AdminVersionText.Text = "версия " + CurrentVersion;
         RequestsGrid.ItemsSource = _requests;
         ClientsGrid.ItemsSource = _clients;
         ReportsGrid.ItemsSource = _reports;
@@ -226,12 +230,98 @@ public partial class MainWindow : Window
             ["server"] = (ServerBody, "VPS // AMNEZIAWG"),
             ["reports"] = (ReportsBody, "ОТЧЁТЫ"),
             ["check"] = (CheckBody, "ПРОВЕРКА"),
+            ["adminUpdate"] = (AdminUpdateBody, "ОБНОВЛЕНИЕ"),
         };
         if (!map.TryGetValue(key, out var item)) return;
 
         var open = item.Body.Visibility != Visibility.Visible;
         item.Body.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         ((Button)sender).Content = (open ? "[-] " : "[+] ") + item.Title;
+    }
+
+    private async void CheckAdminUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        CheckAdminUpdateButton.IsEnabled = false;
+        try
+        {
+            var server = Environment.GetEnvironmentVariable("KK_ADMIN_UPDATE_SERVER");
+            if (string.IsNullOrWhiteSpace(server)) server = "https://kiberkit.duckdns.org/mini/updates/admin";
+            _updateService = UpdateService.FromServer(new HttpClient { Timeout = TimeSpan.FromSeconds(15) }, server);
+            AdminUpdateStatus.Text = "проверка...";
+            var manifest = await _updateService.FetchManifestAsync();
+            if (UpdateService.CompareVersions(CurrentVersion, manifest.Version) > 0)
+            {
+                _pendingUpdate = manifest;
+                AdminUpdateStatus.Text = $"доступна версия {manifest.Version}";
+                ApplyAdminUpdateButton.IsEnabled = true;
+            }
+            else
+            {
+                _pendingUpdate = null;
+                AdminUpdateStatus.Text = "обновлений нет";
+                ApplyAdminUpdateButton.IsEnabled = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            AdminUpdateStatus.Text = "error: " + ex.Message;
+        }
+        finally
+        {
+            CheckAdminUpdateButton.IsEnabled = true;
+        }
+    }
+
+    private async void ApplyAdminUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pendingUpdate is null || _updateService is null) return;
+        if (MessageBox.Show(this, $"Обновить админку до {_pendingUpdate.Version}? Приложение перезапустится.",
+                "KIBERKIT ADMIN", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+
+        CheckAdminUpdateButton.IsEnabled = false;
+        ApplyAdminUpdateButton.IsEnabled = false;
+        AdminUpdateProgress.Visibility = Visibility.Visible;
+        AdminUpdateProgress.Value = 0;
+        try
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "kk-admin-update");
+            Directory.CreateDirectory(dir);
+            var zip = Path.Combine(dir, $"admin-{_pendingUpdate.Version}.zip");
+            var progress = new Progress<double>(value =>
+            {
+                AdminUpdateProgress.Value = value;
+                AdminUpdateStatus.Text = $"скачивание {value:P0}";
+            });
+            await _updateService.DownloadAsync(_pendingUpdate, zip, progress);
+            AdminUpdateProgress.Value = 1;
+            AdminUpdateStatus.Text = "запускаю обновление...";
+
+            var exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Kiberkit.Admin.Wpf.exe");
+            var helperDir = Path.Combine(dir, "helper");
+            if (Directory.Exists(helperDir)) Directory.Delete(helperDir, true);
+            Directory.CreateDirectory(helperDir);
+            foreach (var file in Directory.GetFiles(AppContext.BaseDirectory))
+                File.Copy(file, Path.Combine(helperDir, Path.GetFileName(file)), true);
+
+            var startInfo = new ProcessStartInfo(Path.Combine(helperDir, Path.GetFileName(exe))) { UseShellExecute = false };
+            startInfo.ArgumentList.Add("--apply-update");
+            startInfo.ArgumentList.Add(zip);
+            startInfo.ArgumentList.Add("--target");
+            startInfo.ArgumentList.Add(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
+            startInfo.ArgumentList.Add("--wait-pid");
+            startInfo.ArgumentList.Add(Environment.ProcessId.ToString());
+            startInfo.ArgumentList.Add("--restart");
+            Process.Start(startInfo);
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            AdminUpdateProgress.Visibility = Visibility.Collapsed;
+            AdminUpdateStatus.Text = "error: " + ex.Message;
+            CheckAdminUpdateButton.IsEnabled = true;
+            ApplyAdminUpdateButton.IsEnabled = true;
+        }
     }
 
     private void ShowPanel(string key)

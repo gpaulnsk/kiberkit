@@ -1,8 +1,10 @@
-﻿using System.IO;
+﻿using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Kiberkit.Core.Update;
 
 namespace Kiberkit.Admin.Wpf;
 
@@ -10,6 +12,24 @@ public partial class App : Application
 {
     protected override void OnStartup(StartupEventArgs e)
     {
+        var applyIndex = Array.IndexOf(e.Args, "--apply-update");
+        if (applyIndex >= 0 && applyIndex + 1 < e.Args.Length)
+        {
+            var zip = e.Args[applyIndex + 1];
+            var targetIndex = Array.IndexOf(e.Args, "--target");
+            var target = targetIndex >= 0 && targetIndex + 1 < e.Args.Length
+                ? e.Args[targetIndex + 1]
+                : AppContext.BaseDirectory;
+
+            var pidIndex = Array.IndexOf(e.Args, "--wait-pid");
+            var waitPid = pidIndex >= 0 && pidIndex + 1 < e.Args.Length && int.TryParse(e.Args[pidIndex + 1], out var value)
+                ? value
+                : 0;
+
+            ApplyUpdate(zip, target, waitPid, e.Args.Contains("--restart"));
+            return;
+        }
+
         var index = Array.IndexOf(e.Args, "--screenshot");
         if (index >= 0 && index + 1 < e.Args.Length)
         {
@@ -21,6 +41,45 @@ public partial class App : Application
         }
 
         base.OnStartup(e);
+    }
+
+    private void ApplyUpdate(string zip, string target, int waitPid, bool restart)
+    {
+        try
+        {
+            if (waitPid > 0)
+            {
+                try
+                {
+                    using var process = Process.GetProcessById(waitPid);
+                    process.WaitForExit(60000);
+                }
+                catch (ArgumentException)
+                {
+                }
+            }
+
+            Thread.Sleep(1200);
+            var result = new UpdateApplier().Apply(zip, target, "Kiberkit.Admin.Wpf.exe");
+            File.AppendAllText(Path.Combine(target, "update.log"),
+                $"{DateTime.Now:o} updated {result.Version} files={result.FilesCopied} backup={result.BackupDirectory}{Environment.NewLine}");
+
+            if (restart)
+                Process.Start(new ProcessStartInfo(Path.Combine(target, "Kiberkit.Admin.Wpf.exe")) { UseShellExecute = true });
+            Shutdown(0);
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                File.AppendAllText(Path.Combine(target, "update.log"),
+                    $"{DateTime.Now:o} FAILED {ex.Message}{Environment.NewLine}");
+            }
+            catch (IOException)
+            {
+            }
+            Shutdown(1);
+        }
     }
 
     private static void RenderScreenshot(string path, string page)
