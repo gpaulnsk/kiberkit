@@ -37,6 +37,12 @@
 - Пилот: Redmi Note 8 Pro (слот 23, `10.8.2.23`) и ПК владельца
   (слот 24, `10.8.2.24`). YouTube/Telegram идут через VPS; Speedtest и
   российские приложения — напрямую, если не отмечены в allowlist.
+- **Аудит маршрутов 14.12.2026**: 2020 доменов правил/списков, direct vs
+  proxy; отчёт `docs/ROUTING-AUDIT-20261214.md`, сырые данные
+  `artifacts/mini_route_audit.csv`. Вывод: DIRECT для RU-списков, VPS для
+  YouTube/Telegram/AI, WARP для остального — текущие правила совпадают
+  с замерами, менять не нужно. Списки содержат мёртвые домены (whitelist
+  35%, geoblock 18%) — почистить отдельной задачей.
 - Версии синхронизированы: `Version`/`VersionCode` в
   `Directory.Build.props`; Android `ApplicationDisplayVersion` берёт
   `$(Version)`.
