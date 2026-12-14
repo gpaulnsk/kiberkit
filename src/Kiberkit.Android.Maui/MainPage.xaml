@@ -9,7 +9,7 @@
         <VerticalStackLayout Padding="16" Spacing="10">
             <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,2">
                 <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
-                    <Label Text="KIBERKIT MINI" FontSize="18" FontAttributes="Bold" />
+                    <Label Text="KIBERKIT" FontSize="18" FontAttributes="Bold" />
                     <Label x:Name="VersionLabel" Text="v—" Style="{StaticResource KkCaption}" VerticalOptions="End" Margin="0,0,0,3" />
                 </HorizontalStackLayout>
                 <HorizontalStackLayout Grid.Column="1" Spacing="6" HorizontalOptions="End" VerticalOptions="Center">

@@ -1,7 +1,7 @@
 <Window x:Class="Kiberkit.Windows.Wpf.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="KIBERKIT MINI"
+        Title="KIBERKIT"
         Width="440" Height="480" MinWidth="420" MinHeight="420"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource CanvasBrush}">
@@ -15,7 +15,7 @@
 
         <Grid Grid.Row="0" Margin="12,10,12,8">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="KIBERKIT MINI" FontSize="15" FontWeight="Bold" />
+                <TextBlock Text="KIBERKIT" FontSize="15" FontWeight="Bold" />
                 <TextBlock x:Name="HeaderVersion" Text="v—" Style="{StaticResource Caption}" Margin="6,3,0,0" />
             </StackPanel>
             <TextBlock x:Name="HeaderHint" Style="{StaticResource Caption}" HorizontalAlignment="Right"

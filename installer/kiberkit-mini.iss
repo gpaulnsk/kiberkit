@@ -7,7 +7,7 @@
   #define SourceDir "..\out\mini"
 #endif
 
-#define AppName "Kiberkit Mini"
+#define AppName "Kiberkit"
 #define AppPublisher "Kiberkit"
 #define AppExeName "Kiberkit.Windows.Wpf.exe"
 

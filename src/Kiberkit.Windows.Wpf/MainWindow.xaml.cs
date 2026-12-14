@@ -257,7 +257,7 @@ public partial class MainWindow : Window
         _tray = new WinForms.NotifyIcon
         {
             Icon = LoadTrayIcon(),
-            Text = "Kiberkit Mini",
+            Text = "Kiberkit",
             Visible = true,
         };
 
@@ -529,7 +529,7 @@ public partial class MainWindow : Window
         ConnectButton.IsEnabled = !_busy && !status.Running;
         DisconnectButton.IsEnabled = !_busy && status.Running;
 
-        if (_tray is not null) _tray.Text = $"Kiberkit Mini — {(status.Running ? "connected" : "stopped")}";
+        if (_tray is not null) _tray.Text = $"Kiberkit — {(status.Running ? "connected" : "stopped")}";
     }
 
     private void RefreshLogs()
