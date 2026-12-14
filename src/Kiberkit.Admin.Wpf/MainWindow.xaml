@@ -16,21 +16,24 @@
                 BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,1,0">
             <DockPanel Margin="14">
                 <StackPanel DockPanel.Dock="Top">
-                    <TextBlock Text="KIBERKIT" FontSize="18" FontWeight="Bold" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="KIBERKIT" FontSize="15" FontWeight="Bold" />
+                        <TextBlock x:Name="HeaderVersion" Text="v—" Style="{StaticResource Caption}" Margin="6,3,0,0" />
+                    </StackPanel>
                     <TextBlock Text="ADMIN // X" Style="{StaticResource Caption}" Margin="0,2,0,0" />
                     <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,14" />
 
-                    <RadioButton x:Name="NavOverview" Content="[+] ОБЗОР" Style="{StaticResource NavItem}"
+                    <RadioButton x:Name="NavOverview" Content="ОБЗОР" Style="{StaticResource NavItem}"
                                  Tag="overview" IsChecked="True" Checked="Nav_Checked" />
-                    <RadioButton x:Name="NavRequests" Content="[+] ЗАЯВКИ" Style="{StaticResource NavItem}"
+                    <RadioButton x:Name="NavRequests" Content="ЗАЯВКИ" Style="{StaticResource NavItem}"
                                  Tag="requests" Checked="Nav_Checked" />
-                    <RadioButton x:Name="NavClients" Content="[+] КЛИЕНТЫ" Style="{StaticResource NavItem}"
+                    <RadioButton x:Name="NavClients" Content="КЛИЕНТЫ" Style="{StaticResource NavItem}"
                                  Tag="clients" Checked="Nav_Checked" />
-                    <RadioButton x:Name="NavServer" Content="[+] СЕРВЕР" Style="{StaticResource NavItem}"
+                    <RadioButton x:Name="NavServer" Content="СЕРВЕР" Style="{StaticResource NavItem}"
                                  Tag="server" Checked="Nav_Checked" />
-                    <RadioButton x:Name="NavReports" Content="[+] ОТЧЁТЫ" Style="{StaticResource NavItem}"
+                    <RadioButton x:Name="NavReports" Content="ОТЧЁТЫ" Style="{StaticResource NavItem}"
                                  Tag="reports" Checked="Nav_Checked" />
-                    <RadioButton x:Name="NavCheck" Content="[+] ПРОВЕРКА" Style="{StaticResource NavItem}"
+                    <RadioButton x:Name="NavCheck" Content="ПРОВЕРКА" Style="{StaticResource NavItem}"
                                  Tag="check" Checked="Nav_Checked" />
                 </StackPanel>
 

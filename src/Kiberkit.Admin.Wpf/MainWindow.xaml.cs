@@ -30,12 +30,16 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        HeaderVersion.Text = "v" + CurrentVersion;
         RequestsGrid.ItemsSource = _requests;
         ClientsGrid.ItemsSource = _clients;
         ReportsGrid.ItemsSource = _reports;
         CheckGrid.ItemsSource = _checks;
         Loaded += OnLoaded;
     }
+
+    private static string CurrentVersion =>
+        (typeof(MainWindow).Assembly.GetName().Version ?? new Version(0, 0, 0)).ToString(3);
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
