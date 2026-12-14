@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <ApplicationIcon>..\..\assets\kit-logo.ico</ApplicationIcon>
+    <ApplicationIcon>..\..\assets\kit-admin.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
