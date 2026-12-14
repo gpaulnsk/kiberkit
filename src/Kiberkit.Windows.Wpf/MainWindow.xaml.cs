@@ -165,7 +165,7 @@ public partial class MainWindow : Window
             ["autostart"] = (BodyAutostart, "АВТОЗАПУСК"),
             ["settings"] = (BodySettings, "СОСТОЯНИЕ"),
             ["update"] = (BodyUpdate, "ОБНОВЛЕНИЕ"),
-            ["enroll"] = (BodyEnroll, "РЕГИСТРАЦИЯ"),
+            ["enroll"] = (BodyEnroll, "РЕГИСТРАЦИЯ НА СЕРВЕРЕ"),
             ["report"] = (BodyReport, "ОТПРАВКА ССЫЛОК"),
         };
         if (!map.TryGetValue(key, out var item)) return;

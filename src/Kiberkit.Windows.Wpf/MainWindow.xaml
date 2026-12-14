@@ -122,7 +122,7 @@
                     <StackPanel>
                         <Border Style="{StaticResource Card}" Padding="12">
                             <StackPanel>
-                                <Button x:Name="HdrEnroll" Content="[+] РЕГИСТРАЦИЯ" Tag="enroll" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
+                                <Button x:Name="HdrEnroll" Content="[+] РЕГИСТРАЦИЯ НА СЕРВЕРЕ" Tag="enroll" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
                                 <StackPanel x:Name="BodyEnroll" Margin="0,8,0,0" Visibility="Collapsed">
                                     <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
                                     <TextBlock Text="ПРОФИЛЬ" Style="{StaticResource CardTitle}" />
