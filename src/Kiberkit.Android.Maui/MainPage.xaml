@@ -18,24 +18,22 @@
                 <Label x:Name="StatusLabel" Text="Отключено" FontSize="13" VerticalOptions="Center" />
             </HorizontalStackLayout>
 
-            <Border Style="{StaticResource KkCard}">
-                <VerticalStackLayout Spacing="8">
-                    <Grid ClassId="connect" HeightRequest="34" BackgroundColor="{StaticResource KkSurface}">
-                        <Grid.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="Header_Tapped" />
-                        </Grid.GestureRecognizers>
-                        <Label x:Name="HdrConnectLabel" Text="[+]   ПОДКЛЮЧЕНИЕ" Style="{StaticResource KkSectionTitle}" VerticalOptions="Center" />
-                    </Grid>
-                    <VerticalStackLayout x:Name="BodyConnect" IsVisible="False" Spacing="8">
-                        <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
-                        <Button x:Name="ConnectButton" Text="ПОДКЛЮЧИТЬ" Style="{StaticResource KkPrimary}" Clicked="Connect_Clicked" />
-                        <Button x:Name="DisconnectButton" Text="ОТКЛЮЧИТЬ" Style="{StaticResource KkSecondary}" Clicked="Disconnect_Clicked" />
-                        <Label Text="Постоянная VPN включается в настройках Android." Style="{StaticResource KkCaption}" />
-                        <Button x:Name="OpenVpnSettingsButton" Text="ОТКРЫТЬ НАСТРОЙКИ VPN" Style="{StaticResource KkSecondary}"
-                                Clicked="OpenVpnSettings_Clicked" />
-                    </VerticalStackLayout>
-                </VerticalStackLayout>
-            </Border>
+            <VerticalStackLayout Spacing="4" Margin="0,6,0,6" HorizontalOptions="Center">
+                <Grid x:Name="PowerButton" WidthRequest="164" HeightRequest="164" HorizontalOptions="Center">
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="Power_Tapped" />
+                    </Grid.GestureRecognizers>
+                    <Ellipse Stroke="{StaticResource KkHairline}" StrokeThickness="1" StrokeDashArray="1,3" />
+                    <Ellipse x:Name="PowerRing" Margin="12" Stroke="{StaticResource KkAccent}" StrokeThickness="2" />
+                    <Path x:Name="PowerIcon" Fill="{StaticResource KkAccent}" Aspect="Uniform"
+                          WidthRequest="56" HeightRequest="56" HorizontalOptions="Center" VerticalOptions="Center"
+                          Data="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z" />
+                </Grid>
+                <Label x:Name="PowerHintLabel" Text="нажмите, чтобы подключить" Style="{StaticResource KkCaption}"
+                       HorizontalTextAlignment="Center" />
+                <Button x:Name="OpenVpnSettingsButton" Text="ОТКРЫТЬ НАСТРОЙКИ VPN" Style="{StaticResource KkHeader}"
+                        HorizontalOptions="Center" Padding="8,6" Clicked="OpenVpnSettings_Clicked" />
+            </VerticalStackLayout>
 
             <Border Style="{StaticResource KkCard}">
                 <VerticalStackLayout Spacing="8">

@@ -100,7 +100,6 @@ public partial class MainPage : ContentPage
         if (sender is not Grid { ClassId: string key }) return;
         var (body, label, title) = key switch
         {
-            "connect" => (BodyConnect, HdrConnectLabel, "ПОДКЛЮЧЕНИЕ"),
             "enroll" => (BodyEnroll, HdrEnrollLabel, "РЕГИСТРАЦИЯ"),
             "update" => (BodyUpdate, HdrUpdateLabel, "ОБНОВЛЕНИЕ"),
             "apps" => (BodyApps, HdrAppsLabel, "ПРИЛОЖЕНИЯ"),
@@ -111,6 +110,24 @@ public partial class MainPage : ContentPage
         var open = !body.IsVisible;
         body.IsVisible = open;
         label.Text = (open ? "[-]   " : "[+]   ") + title;
+    }
+
+    private async void Power_Tapped(object? sender, TappedEventArgs e)
+    {
+        var state = KkVpnService.CurrentState;
+        if (state.StartsWith("starting", StringComparison.OrdinalIgnoreCase)) return;
+        if (state.StartsWith("connected", StringComparison.OrdinalIgnoreCase))
+            Disconnect();
+        else
+            await ConnectAsync();
+    }
+
+    private void SetPowerVisual(string color, string hint)
+    {
+        var c = Color.FromArgb(color);
+        PowerRing.Stroke = c;
+        PowerIcon.Fill = c;
+        PowerHintLabel.Text = hint;
     }
 
     private void OpenVpnSettings_Clicked(object? sender, EventArgs e)
@@ -145,6 +162,7 @@ public partial class MainPage : ContentPage
             {
                 StatusLabel.Text = "Подключено";
                 StatusDot.Color = Color.FromArgb("#30D158");
+                SetPowerVisual("#30D158", "нажмите, чтобы отключить");
             });
         }
         else if (state.StartsWith("starting", StringComparison.OrdinalIgnoreCase))
@@ -153,6 +171,7 @@ public partial class MainPage : ContentPage
             {
                 StatusLabel.Text = "Подключение...";
                 StatusDot.Color = Color.FromArgb("#FF9F0A");
+                SetPowerVisual("#FF9F0A", "подключение...");
             });
         }
         else if (state.StartsWith("stopped", StringComparison.OrdinalIgnoreCase))
@@ -162,6 +181,7 @@ public partial class MainPage : ContentPage
                 if (StatusLabel.Text is "Подключено" or "Подключение..." or "Отключено")
                     StatusLabel.Text = "Отключено";
                 StatusDot.Color = Color.FromArgb("#FF3B30");
+                SetPowerVisual("#007AFF", "нажмите, чтобы подключить");
             });
         }
     }
@@ -253,8 +273,6 @@ public partial class MainPage : ContentPage
             : "ожидает одобрения: " + state.Name;
     }
 
-    private async void Connect_Clicked(object? sender, EventArgs e) => await ConnectAsync();
-
     private async Task ConnectAsync()
     {
         try
@@ -343,13 +361,15 @@ public partial class MainPage : ContentPage
         _ = WaitForMihomoAsync();
     }
 
-    private void Disconnect_Clicked(object? sender, EventArgs e)
+    private void Disconnect()
     {
         var context = Platform.AppContext;
         var intent = new global::Android.Content.Intent(context, typeof(KkVpnService));
         intent.SetAction(KkVpnService.ActionStop);
         context.StartService(intent);
         StatusLabel.Text = "отключено";
+        StatusDot.Color = Color.FromArgb("#FF3B30");
+        SetPowerVisual("#007AFF", "нажмите, чтобы подключить");
     }
 
     private async Task WaitForMihomoAsync()
