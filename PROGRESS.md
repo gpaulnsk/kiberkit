@@ -7,6 +7,8 @@
 
 ## 0.5.17 — проверка ссылок и рабочий маршрут
 
+- Релиз **v0.5.17**: `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.5.17`
+  (Windows/Android/Admin, манифесты обновлены на сайте).
 - Сервер: `POST /api/v2/report` (`route=client-link`) и `POST /api/v2/admin/report`
   (через `kkctl.py report <b64url> [<b64probes>]`) проверяют ссылку с VPS и по
   пробам direct/proxy/warp выбирают рабочий путь: DIRECT → VPS → WARP →
