@@ -625,7 +625,8 @@ public partial class MainWindow : Window
         if (_polling) return;
 
         var state = _enrollmentState.Load();
-        if (state is null || state.Status == "approved") return;
+        if (state is null) return;
+        if (state.Status == "approved" && _profilePath is not null) return;
 
         _polling = true;
         try

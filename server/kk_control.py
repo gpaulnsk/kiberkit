@@ -688,7 +688,13 @@ class Handler(BaseHTTPRequestHandler):
                             pass
                         sys.stderr.write("auto-approve failed for %s: %s\n" % (rid, e))
                 conn.close()
-            self.send_json(201, {"request_id": rid, "pending_token": pending, "status": status, "expires_at": expires})
+            # Always answer "pending": clients poll GET /api/v2/request/<id>
+            # to download the profile and device token, even when the request
+            # was already auto-approved on the server.
+            body = {"request_id": rid, "pending_token": pending, "status": "pending", "expires_at": expires}
+            if status == "approved":
+                body["auto_approved"] = True
+            self.send_json(201, body)
             return
         m = re.match(r"^/api/v2/admin/requests/([A-Za-z0-9_]+)/(approve|reject|reprofile)$", path)
         if m:
@@ -966,6 +972,10 @@ class Handler(BaseHTTPRequestHandler):
         if not admin_ok(self):
             self.send_json(401, {"error": "admin token required"})
             return
+        try:
+            self.read_json()
+        except Exception:
+            pass
         with LOCK:
             conn = db()
             row = conn.execute("SELECT * FROM clients WHERE id=?", (cid,)).fetchone()
