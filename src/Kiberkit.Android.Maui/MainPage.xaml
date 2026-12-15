@@ -59,11 +59,11 @@
                         <Label Text="Настройки VPN" FontAttributes="Bold" FontSize="15" />
                         <Button x:Name="OpenVpnSettingsButton" Text="ОТКРЫТЬ НАСТРОЙКИ VPN" Style="{StaticResource KkSecondary}"
                                 Clicked="OpenVpnSettings_Clicked" />
-                        <Label Text="Отправка ссылок" FontAttributes="Bold" FontSize="15" />
+                        <Label Text="Проверка ссылок" FontAttributes="Bold" FontSize="15" />
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" />
-                        <Label Text="если сайт не открывается — отправьте ссылку разработчику" Style="{StaticResource KkCaption}" />
+                        <Label Text="если сайт не открывается — проверьте ссылку: сервер подберёт рабочий маршрут" Style="{StaticResource KkCaption}" />
                         <Entry x:Name="ReportUrlEntry" Placeholder="https://..." Keyboard="Url" Style="{StaticResource KkEntry}" />
-                        <Button x:Name="ReportButton" Text="ОТПРАВИТЬ" Style="{StaticResource KkPrimary}" Clicked="Report_Clicked" />
+                        <Button x:Name="ReportButton" Text="ПРОВЕРИТЬ" Style="{StaticResource KkPrimary}" Clicked="Report_Clicked" />
                         <Label x:Name="ReportStatusLabel" Text="" Style="{StaticResource KkCaption}" />
                     </VerticalStackLayout>
                 </VerticalStackLayout>

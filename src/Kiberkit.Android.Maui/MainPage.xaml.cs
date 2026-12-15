@@ -208,13 +208,15 @@ public partial class MainPage : ContentPage
         try
         {
             var token = (await File.ReadAllTextAsync(tokenPath)).Trim();
-            await _enrollment.SendReportAsync(token, new DiagnosticReport
+            var ack = await _enrollment.SendReportAsync(token, new DiagnosticReport
             {
                 Url = url,
                 Route = "client-link",
                 ClientVersion = AppInfo.Current.VersionString,
             });
-            ReportStatusLabel.Text = "ссылка отправлена";
+            ReportStatusLabel.Text = string.IsNullOrWhiteSpace(ack.Result)
+                ? "ссылка отправлена"
+                : "отправлено · " + ack.Result;
             ReportUrlEntry.Text = "";
         }
         catch (Exception ex)

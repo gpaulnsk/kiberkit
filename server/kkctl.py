@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local admin CLI for kk_control. Run only on the VPS loopback."""
 
+import base64
 import json
 import sys
 import urllib.error
@@ -21,7 +22,7 @@ def request(method, path, body=None):
     if data is not None:
         req.add_header("Content-Type", "application/json")
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
+        with urllib.request.urlopen(req, timeout=30) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         print(e.read().decode("utf-8", "replace"))
@@ -31,7 +32,7 @@ def request(method, path, body=None):
 def main():
     args = sys.argv[1:]
     if not args:
-        print("usage: kkctl requests|clients|reports|approve <id> [slot]|reject <id>|revoke <id>", file=sys.stderr)
+        print("usage: kkctl requests|clients|reports|report <base64-url> [<base64-probes>]|approve <id> [slot]|reject <id>|reprofile <id>|revoke <id>", file=sys.stderr)
         return 2
     cmd = args[0]
     if cmd == "requests":
@@ -40,6 +41,23 @@ def main():
         return print(json.dumps(request("GET", "/api/v2/admin/clients"), ensure_ascii=False))
     if cmd == "reports":
         return print(json.dumps(request("GET", "/api/v2/admin/reports"), ensure_ascii=False))
+    if cmd == "report":
+        if len(args) < 2:
+            raise SystemExit("report requires base64-encoded URL")
+        try:
+            url = base64.b64decode(args[1], validate=True).decode("utf-8")
+        except Exception:
+            raise SystemExit("invalid base64 URL")
+        body = {"url": url, "client_version": "admin"}
+        if len(args) >= 3 and args[2]:
+            try:
+                probes = json.loads(base64.b64decode(args[2], validate=True).decode("utf-8"))
+            except Exception:
+                raise SystemExit("invalid base64 probes")
+            if not isinstance(probes, dict):
+                raise SystemExit("probes must be a JSON object")
+            body["probes"] = probes
+        return print(json.dumps(request("POST", "/api/v2/admin/report", body), ensure_ascii=False))
     if cmd == "approve":
         if len(args) < 2:
             raise SystemExit("approve requires request id")

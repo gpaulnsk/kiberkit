@@ -10,6 +10,7 @@ using System.Windows.Media;
 using System.Reflection;
 using Kiberkit.Core.Admin;
 using Kiberkit.Core.Diagnostics;
+using Kiberkit.Core.Enrollment;
 using Kiberkit.Core.Update;
 using Kiberkit.Core.Windows.Startup;
 using Drawing = System.Drawing;
@@ -18,7 +19,7 @@ using WinForms = System.Windows.Forms;
 namespace Kiberkit.Admin.Wpf;
 
 public sealed record ReportRow(string Time, string Client, string Kind, string Version, string Url, string Result);
-public sealed record CheckRow(string Url, string Mode, int Code, double Time, string Error);
+public sealed record CheckRow(string Url, string Route, int Code, double Time, string Result);
 
 public partial class MainWindow : Window
 {
@@ -186,7 +187,7 @@ public partial class MainWindow : Window
             url = ReadString(payload, "url") ?? string.Empty;
             if (payload.TryGetProperty("summary", out var summary) && summary.ValueKind == JsonValueKind.Object)
                 result = ReadString(summary, "result") ?? string.Empty;
-            if (result.Length == 0) result = ReadString(payload, "degraded") ?? string.Empty;
+            if (result.Length == 0) result = ReadString(payload, "working_route") ?? ReadString(payload, "degraded") ?? string.Empty;
         }
 
         return new ReportRow(item.Created ?? string.Empty, item.ClientId ?? item.RequestId ?? string.Empty, kind, version, url, result);
@@ -234,7 +235,7 @@ public partial class MainWindow : Window
             ["clients"] = (ClientsBody, "КЛИЕНТЫ"),
             ["server"] = (ServerBody, "VPS · AMNEZIAWG"),
             ["reports"] = (ReportsBody, "ОТЧЁТЫ"),
-            ["check"] = (CheckBody, "ОТПРАВКА ССЫЛОК"),
+            ["check"] = (CheckBody, "ПРОВЕРКА ССЫЛОК"),
             ["adminUpdate"] = (AdminUpdateBody, "ОБНОВЛЕНИЕ"),
             ["adminAutostart"] = (AdminAutostartBody, "АВТОЗАГРУЗКА"),
         };
@@ -551,11 +552,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void CheckProxy_Click(object sender, RoutedEventArgs e) => await RunCheckAsync(proxyMode: true);
-
-    private async void CheckDirect_Click(object sender, RoutedEventArgs e) => await RunCheckAsync(proxyMode: false);
-
-    private async Task RunCheckAsync(bool proxyMode)
+    private async void CheckRun_Click(object sender, RoutedEventArgs e)
     {
         var text = CheckUrl.Text.Trim();
         if (!Uri.TryCreate(text, UriKind.Absolute, out var uri) ||
@@ -564,24 +561,92 @@ public partial class MainWindow : Window
             CheckStatus.Text = "нужен http(s) URL";
             return;
         }
+        if (_client is null)
+        {
+            CheckStatus.Text = "нет подключения к control API";
+            return;
+        }
 
+        CheckRunButton.IsEnabled = false;
         CheckStatus.Text = "проверка...";
         try
         {
-            using var handler = proxyMode
-                ? new HttpClientHandler { Proxy = new WebProxy($"http://127.0.0.1:{_settings.ProxyPort}"), UseProxy = true }
-                : new HttpClientHandler { UseProxy = false };
-            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
+            var directTask = ProbeLocalAsync(uri, proxyPort: null);
+            var proxyTask = ProbeLocalAsync(uri, _settings.ProxyPort);
+            var warpTask = ResourceRuleApplier.ProbeViaGroupAsync("WARP", text, 8000);
+            await Task.WhenAll(directTask, proxyTask, warpTask);
 
-            var probe = await HttpProbe.ProbeAsync(client, uri);
-            _checks.Insert(0, new CheckRow(uri.ToString(), proxyMode ? "proxy" : "direct", probe.Http, probe.Time, probe.Error ?? string.Empty));
-            CheckStatus.Text = $"{(proxyMode ? "proxy" : "direct")}: HTTP {probe.Http}  {probe.Time:0.000}s  {DateTime.Now:HH:mm:ss}";
+            var probes = new AdminReportProbes
+            {
+                Direct = directTask.Result,
+                Proxy = proxyTask.Result,
+                Warp = warpTask.Result,
+            };
+            var result = await _client.SendReportAsync(text, probes);
+            var route = (result.Route ?? string.Empty).ToUpperInvariant();
+            var label = RouteLabel(route);
+
+            var ruleNote = route switch
+            {
+                "DIRECT" or "VPS" or "WARP" => await ApplyLocalRuleAsync(text, route),
+                "CURRENT" => "текущий маршрут работает, правило не требуется",
+                _ => "рабочий маршрут не найден, правило не добавлено",
+            };
+
+            _checks.Insert(0, new CheckRow(text, label, result.Http, result.Time, ruleNote));
+            var summary = string.IsNullOrWhiteSpace(result.Result) ? label : result.Result;
+            CheckStatus.Text = $"{summary}  ·  {ruleNote}  ·  {DateTime.Now:HH:mm:ss}";
+            StatusLine.Text = "проверка ссылки: " + label;
         }
         catch (Exception ex)
         {
             CheckStatus.Text = "error: " + ex.Message;
+            StatusLine.Text = "error: " + ex.Message;
+        }
+        finally
+        {
+            CheckRunButton.IsEnabled = true;
         }
     }
+
+    private async Task<string> ApplyLocalRuleAsync(string url, string route)
+    {
+        try
+        {
+            var apply = await new ResourceRuleApplier().ApplyAsync(url, route, _settings);
+            if (apply.Changed.Count > 0)
+            {
+                return apply.Reloaded
+                    ? $"{apply.Rule}: добавлено, кит перезагружен"
+                    : $"{apply.Rule}: добавлено, кит не перезагружен ({apply.Detail})";
+            }
+            if (apply.Unchanged.Count > 0) return $"{apply.Rule}: уже в списке";
+            return $"{apply.Rule}: не применено ({string.Join("; ", apply.Skipped)})";
+        }
+        catch (Exception ex)
+        {
+            return "локальное правило: error: " + ex.Message;
+        }
+    }
+
+    private static async Task<ProbeResult> ProbeLocalAsync(Uri uri, int? proxyPort)
+    {
+        using var handler = proxyPort is int port
+            ? new HttpClientHandler { Proxy = new WebProxy($"http://127.0.0.1:{port}"), UseProxy = true }
+            : new HttpClientHandler { UseProxy = false };
+        using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(10) };
+        return await HttpProbe.ProbeAsync(client, uri);
+    }
+
+    private static string RouteLabel(string route) => route switch
+    {
+        "DIRECT" => "НАПРЯМУЮ",
+        "VPS" => "VPS",
+        "WARP" => "WARP",
+        "CURRENT" => "ТЕКУЩИЙ",
+        "UNREACHABLE" => "НЕТ ПУТИ",
+        _ => route,
+    };
 
     private void ReportsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {

@@ -39,12 +39,25 @@ handle /api/v2/report   { reverse_proxy 127.0.0.1:8098 }
 python3 /opt/kiberkit-control/kkctl.py requests
 python3 /opt/kiberkit-control/kkctl.py clients
 python3 /opt/kiberkit-control/kkctl.py reports
+python3 /opt/kiberkit-control/kkctl.py report <base64-url> [<base64-json-probes>]
 python3 /opt/kiberkit-control/kkctl.py approve <request_id> [slot]
 python3 /opt/kiberkit-control/kkctl.py reject <request_id>
 python3 /opt/kiberkit-control/kkctl.py revoke <client_id>
 ```
 
 Локальная админка вызывает его по SSH; токен не покидает VPS.
+
+## Проверка ссылок
+
+`POST /api/v2/report` с `route=client-link` (токен устройства) и
+`POST /api/v2/admin/report` (admin-токен) принимают `url` и необязательные
+пробы `direct`/`proxy`/`warp` (HTTP-код, время, ошибка). Сервер сам проверяет
+ссылку с VPS и выбирает рабочий маршрут: `DIRECT` → `VPS` → `WARP` →
+`CURRENT` (текущий работает) → `UNREACHABLE`. Для `DIRECT`/`VPS`/`WARP`
+правило `DOMAIN-SUFFIX,<host>,<DIRECT|ChatGPT-Швеция|WARP>` вносится в
+`profile.full.template.yaml` (бэкап `.bak-rule-*`), а отчёт сохраняет
+`working_route`, `rule`, `rule_status`, `server_check` и пробы. Ответ
+содержит `route`, `result`, `rule`, `rule_status`.
 
 ## Тест
 

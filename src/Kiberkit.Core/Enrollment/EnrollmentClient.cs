@@ -69,10 +69,29 @@ public sealed class EnrollmentClient
     }
 
     /// <summary>Sends a diagnostics payload with the device token (POST /api/v2/report).</summary>
-    public Task SendReportAsync(string deviceToken, DiagnosticReport report, CancellationToken ct = default)
+    public async Task<ReportResponse> SendReportAsync(string deviceToken, DiagnosticReport report, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(report);
-        return PostAuthorizedAsync("api/v2/report", deviceToken, report, "diagnostic report failed", ct);
+        if (string.IsNullOrWhiteSpace(deviceToken)) throw new ArgumentException("device token is required", nameof(deviceToken));
+
+        using var message = new HttpRequestMessage(HttpMethod.Post, new Uri(_baseUri, "api/v2/report"))
+        {
+            Content = JsonBody(report),
+        };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", deviceToken);
+
+        using var response = await _http.SendAsync(message, ct).ConfigureAwait(false);
+        var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode) throw Error(response, body, "diagnostic report failed");
+        if (string.IsNullOrWhiteSpace(body)) return new ReportResponse { Ok = true };
+        try
+        {
+            return JsonSerializer.Deserialize<ReportResponse>(body, KkJson.Options) ?? new ReportResponse { Ok = true };
+        }
+        catch (JsonException)
+        {
+            return new ReportResponse { Ok = true };
+        }
     }
 
     private async Task PostAuthorizedAsync<T>(string path, string deviceToken, T payload, string errorMessage, CancellationToken ct)

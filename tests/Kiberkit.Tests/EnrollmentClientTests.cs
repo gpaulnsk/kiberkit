@@ -109,13 +109,14 @@ public sealed class EnrollmentClientTests
     }
 
     [Fact]
-    public async Task SendReportAsync_posts_probe_results()
+    public async Task SendReportAsync_posts_probe_results_and_reads_route()
     {
-        var handler = new StubHandler(_ => Json(HttpStatusCode.OK, """{"ok":true}"""));
+        var handler = new StubHandler(_ => Json(HttpStatusCode.OK,
+            """{"ok":true,"route":"VPS","result":"VPS · HTTP 200  0.13s","rule":"DOMAIN-SUFFIX,example.com,ChatGPT-Швеция","rule_status":"added"}"""));
         using var http = new HttpClient(handler);
         var client = new EnrollmentClient(http, new Uri("https://example.test"));
 
-        await client.SendReportAsync("dtok", new DiagnosticReport
+        var ack = await client.SendReportAsync("dtok", new DiagnosticReport
         {
             Url = "https://example.com/",
             Proxy = new ProbeResult { Http = 200, Time = 0.42 },
@@ -131,6 +132,9 @@ public sealed class EnrollmentClientTests
         Assert.Contains("\"http\":200", handler.Body);
         Assert.Contains("\"time\":0.42", handler.Body);
         Assert.Contains("\"dns_ms\":120", handler.Body);
+        Assert.Equal("VPS", ack.Route);
+        Assert.Equal("added", ack.RuleStatus);
+        Assert.Contains("HTTP 200", ack.Result);
     }
 
     [Fact]

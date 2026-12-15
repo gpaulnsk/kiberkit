@@ -21,15 +21,20 @@ __KK_LOCAL_KEY__ for the client-side runtime.
 import base64
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 import re
 import secrets
+import shutil
 import sqlite3
 import subprocess
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
+from urllib.parse import urlparse
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -151,6 +156,227 @@ def admin_ok(handler):
     except Exception:
         return False
     return bool(value) and hmac.compare_digest(value, expected)
+
+
+def probe_url(url, timeout=8):
+    started = time.monotonic()
+    req = urllib.request.Request(url, headers={"User-Agent": "Kiberkit/1.0"}, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return {
+                "http": int(getattr(resp, "status", 0) or 0),
+                "time": round(time.monotonic() - started, 3),
+                "error": "",
+            }
+    except urllib.error.HTTPError as e:
+        return {
+            "http": int(e.code),
+            "time": round(time.monotonic() - started, 3),
+            "error": "",
+        }
+    except Exception as e:
+        return {
+            "http": 0,
+            "time": round(time.monotonic() - started, 3),
+            "error": str(e)[:200],
+        }
+
+
+def format_probe(probe):
+    if probe.get("http"):
+        return "HTTP %d  %.3fs" % (probe["http"], probe["time"])
+    return "error: " + (probe.get("error") or "no response")
+
+
+def valid_link(url):
+    return isinstance(url, str) and (
+        url.strip().startswith("http://") or url.strip().startswith("https://")
+    )
+
+
+ROUTE_TARGETS = {
+    "DIRECT": "DIRECT",
+    "VPS": "ChatGPT-\u0428\u0432\u0435\u0446\u0438\u044f",
+    "WARP": "WARP",
+}
+ROUTE_LABELS = {
+    "DIRECT": "DIRECT",
+    "VPS": "VPS",
+    "WARP": "WARP",
+    "CURRENT": "\u0422\u0415\u041a\u0423\u0429\u0418\u0419",
+    "UNREACHABLE": "\u041d\u0415\u0422 \u0414\u041e\u0421\u0422\u0423\u041f\u0410",
+}
+
+
+def clean_probe(value):
+    if not isinstance(value, dict):
+        return None
+    try:
+        http_code = int(value.get("http") or 0)
+    except Exception:
+        http_code = 0
+    try:
+        elapsed = round(float(value.get("time") or 0), 3)
+    except Exception:
+        elapsed = 0.0
+    error = str(value.get("error") or "")[:200]
+    return {"http": http_code, "time": elapsed, "error": error}
+
+
+def probe_reachable(probe):
+    return isinstance(probe, dict) and int(probe.get("http") or 0) > 0
+
+
+def decide_route(probes, server_probe):
+    if probe_reachable(probes.get("direct")):
+        return "DIRECT"
+    if probe_reachable(server_probe):
+        return "VPS"
+    if probe_reachable(probes.get("warp")):
+        return "WARP"
+    if probe_reachable(probes.get("proxy")):
+        return "CURRENT"
+    return "UNREACHABLE"
+
+
+def resource_domain(url):
+    host = (urlparse(url).hostname or "").strip(".").lower()
+    if host.startswith("www."):
+        host = host[4:]
+    return host
+
+
+def build_resource_rule(url, route):
+    target = ROUTE_TARGETS.get(route)
+    host = resource_domain(url)
+    if not target or not host:
+        return None, host
+    try:
+        address = ipaddress.ip_address(host)
+        suffix = "/128" if address.version == 6 else "/32"
+        return "IP-CIDR," + host + suffix + "," + target + ",no-resolve", host
+    except ValueError:
+        return "DOMAIN-SUFFIX," + host + "," + target, host
+
+
+def upsert_rule_line(text, rule):
+    """Insert or update an explicit rule in the `rules:` list near the top.
+
+    Returns (new_text, status) where status is added|updated|exists|no-rules.
+    """
+    bom = "\ufeff" if text.startswith("\ufeff") else ""
+    body = text[1:] if bom else text
+    newline = "\r\n" if "\r\n" in body else "\n"
+    lines = body.splitlines()
+    head = ",".join(rule.split(",")[:2]) + ","
+    rules_idx = next((i for i, line in enumerate(lines) if line.strip() == "rules:"), None)
+    if rules_idx is None:
+        return text, "no-rules"
+    first_rule_set = len(lines)
+    for i in range(rules_idx + 1, len(lines)):
+        s = lines[i].strip()
+        if s.startswith("- ") and "RULE-SET," in s:
+            first_rule_set = i
+            break
+    existing_idx = None
+    for i, line in enumerate(lines):
+        s = line.strip()
+        if s.startswith("- " + head):
+            existing_idx = i
+            break
+    updated = False
+    if existing_idx is not None:
+        current = lines[existing_idx].strip()[2:].strip()
+        if current == rule and existing_idx < first_rule_set:
+            return text, "exists"
+        if existing_idx < first_rule_set:
+            indent = lines[existing_idx][: len(lines[existing_idx]) - len(lines[existing_idx].lstrip())]
+            lines[existing_idx] = indent + "- " + rule
+            updated = True
+        else:
+            del lines[existing_idx]
+            if existing_idx < rules_idx:
+                rules_idx -= 1
+            updated = True
+    if not updated:
+        anchor = next(
+            (i for i, line in enumerate(lines)
+             if line.strip().startswith("- ") and "DOMAIN-SUFFIX,models.dev," in line),
+            None,
+        )
+        if anchor is None or anchor < rules_idx:
+            insert_at = rules_idx + 1
+            indent = "  "
+        else:
+            insert_at = anchor + 1
+            line = lines[anchor]
+            indent = line[: len(line) - len(line.lstrip())]
+        lines.insert(insert_at, indent + "- " + rule)
+    result = bom + newline.join(lines) + newline
+    return result, ("updated" if updated else "added")
+
+
+def apply_template_rule(rule):
+    path = CONFIG.get("profile_template")
+    if not path or not os.path.isfile(path):
+        return "template-missing"
+    try:
+        with open(path, "r", encoding="utf-8", newline="") as f:
+            text = f.read()
+        new_text, status = upsert_rule_line(text, rule)
+        if status == "no-rules":
+            return status
+        if new_text != text:
+            backup = path + ".bak-rule-" + time.strftime("%Y%m%d-%H%M%S")
+            try:
+                shutil.copy2(path, backup)
+            except Exception:
+                pass
+            tmp = path + ".tmp"
+            with open(tmp, "w", encoding="utf-8", newline="") as f:
+                f.write(new_text)
+            os.replace(tmp, path)
+        return status
+    except Exception as e:
+        return "error: " + str(e)[:120]
+
+
+def evaluate_link(url, probes):
+    server_probe = probe_url(url)
+    clean = {}
+    for key in ("direct", "proxy", "warp"):
+        clean[key] = clean_probe((probes or {}).get(key))
+    route = decide_route(clean, server_probe)
+    rule = None
+    rule_status = "not-needed"
+    if route in ROUTE_TARGETS:
+        rule, _ = build_resource_rule(url, route)
+        if rule:
+            rule_status = apply_template_rule(rule)
+    chosen = {
+        "DIRECT": clean.get("direct"),
+        "VPS": server_probe,
+        "WARP": clean.get("warp"),
+        "CURRENT": clean.get("proxy"),
+    }.get(route) or server_probe
+    result = ROUTE_LABELS.get(route, route) + " \u00b7 " + format_probe(chosen)
+    if rule_status == "added":
+        result += " \u00b7 \u043f\u0440\u0430\u0432\u0438\u043b\u043e \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e"
+    elif rule_status == "updated":
+        result += " \u00b7 \u043f\u0440\u0430\u0432\u0438\u043b\u043e \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u043e"
+    return {
+        "url": url,
+        "route": route,
+        "target": ROUTE_TARGETS.get(route, ""),
+        "rule": rule or "",
+        "rule_status": rule_status,
+        "server_check": server_probe,
+        "probes": clean,
+        "result": result,
+        "http": chosen.get("http", 0),
+        "time": chosen.get("time", 0),
+        "error": chosen.get("error", ""),
+    }
 
 
 def request_auth(handler, row, pending=False):
@@ -374,6 +600,56 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             self.admin_revoke(m.group(1))
             return
+        if path == "/api/v2/admin/report":
+            if not admin_ok(self):
+                self.send_json(401, {"error": "admin token required"})
+                return
+            body = self.read_json()
+            if not isinstance(body, dict):
+                self.send_json(400, {"error": "invalid json"})
+                return
+            url = body.get("url")
+            if not valid_link(url):
+                self.send_json(400, {"error": "only http(s) URLs are allowed"})
+                return
+            url = url.strip()
+            probes_in = body.get("probes") if isinstance(body.get("probes"), dict) else body
+            verdict = evaluate_link(url, probes_in)
+            payload = {
+                "url": url,
+                "route": "admin-link",
+                "kind": "admin-link",
+                "client_version": str(body.get("client_version") or "admin")[:64],
+                "server_check": verdict["server_check"],
+                "probes": verdict["probes"],
+                "working_route": verdict["route"],
+                "target": verdict["target"],
+                "rule": verdict["rule"],
+                "rule_status": verdict["rule_status"],
+                "summary": {"result": verdict["result"]},
+            }
+            with LOCK:
+                conn = db()
+                conn.execute(
+                    "INSERT INTO reports(request_id,client_id,created,payload) VALUES(?,?,?,?)",
+                    (None, "admin", now_iso(), json.dumps(payload, ensure_ascii=False)[:200000]),
+                )
+                conn.commit()
+                conn.close()
+            self.send_json(200, {
+                "ok": True,
+                "url": url,
+                "http": verdict["http"],
+                "time": verdict["time"],
+                "error": verdict["error"],
+                "result": verdict["result"],
+                "route": verdict["route"],
+                "target": verdict["target"],
+                "rule": verdict["rule"],
+                "rule_status": verdict["rule_status"],
+                "server_check": verdict["server_check"],
+            })
+            return
         if path == "/api/v2/state":
             body = self.read_json() or {}
             auth = self.headers.get("Authorization", "")
@@ -400,7 +676,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/v2/report":
             body = self.read_json()
-            if body is None:
+            if not isinstance(body, dict):
                 self.send_json(400, {"error": "invalid json"})
                 return
             auth = self.headers.get("Authorization", "")
@@ -408,6 +684,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(401, {"error": "missing token"})
                 return
             supplied = auth[7:].strip()
+            is_link = body.get("route") == "client-link"
+            if is_link and not valid_link(body.get("url")):
+                self.send_json(400, {"error": "only http(s) URLs are allowed"})
+                return
             with LOCK:
                 conn = db()
                 row = conn.execute("SELECT * FROM requests WHERE pending_hash=? OR device_hash=?", (sha256(supplied), sha256(supplied))).fetchone()
@@ -427,15 +707,35 @@ class Handler(BaseHTTPRequestHandler):
                     c = conn.execute("SELECT id FROM clients WHERE request_id=? AND status='active'", (row["id"],)).fetchone()
                     if c:
                         seen_id = c["id"]
+                request_id = row["id"] if row else None
+                conn.close()
+            response = {"ok": True}
+            if is_link:
+                url = body["url"].strip()
+                probes_in = body.get("probes") if isinstance(body.get("probes"), dict) else body
+                verdict = evaluate_link(url, probes_in)
+                body["url"] = url
+                body["server_check"] = verdict["server_check"]
+                body["probes"] = verdict["probes"]
+                body["working_route"] = verdict["route"]
+                body["target"] = verdict["target"]
+                body["rule"] = verdict["rule"]
+                body["rule_status"] = verdict["rule_status"]
+                body["summary"] = {"result": verdict["result"]}
+                body.setdefault("kind", "client-link")
+                for key in ("http", "time", "error", "result", "route", "target", "rule", "rule_status", "server_check"):
+                    response[key] = verdict[key]
+            with LOCK:
+                conn = db()
                 conn.execute(
                     "INSERT INTO reports(request_id,client_id,created,payload) VALUES(?,?,?,?)",
-                    (row["id"] if row else None, seen_id, now_iso(), json.dumps(body, ensure_ascii=False)[:200000]),
+                    (request_id, seen_id, now_iso(), json.dumps(body, ensure_ascii=False)[:200000]),
                 )
                 if seen_id:
                     conn.execute("UPDATE clients SET last_seen=? WHERE id=?", (now_iso(), seen_id))
                 conn.commit()
                 conn.close()
-            self.send_json(200, {"ok": True})
+            self.send_json(200, response)
             return
         self.send_json(404, {"error": "not found"})
 

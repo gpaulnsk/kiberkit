@@ -3,7 +3,30 @@
 > Для новой сессии сначала прочитать `HANDOFF.md` (статус + план P0/P1/P2),
 > затем этот файл и `git log --oneline -6`.
 
-Обновлено: 15.12.2026. Текущая версия: **0.5.16** (Windows/Android, VersionCode 516).
+Обновлено: 15.12.2026. Текущая версия: **0.5.17** (Windows/Android, VersionCode 517).
+
+## 0.5.17 — проверка ссылок и рабочий маршрут
+
+- Сервер: `POST /api/v2/report` (`route=client-link`) и `POST /api/v2/admin/report`
+  (через `kkctl.py report <b64url> [<b64probes>]`) проверяют ссылку с VPS и по
+  пробам direct/proxy/warp выбирают рабочий путь: DIRECT → VPS → WARP →
+  текущий; при пути DIRECT/VPS/WARP правило `DOMAIN-SUFFIX,<host>,<group>`
+  вносится в `/opt/kiberkit-control/profile.full.template.yaml` (бэкап
+  `.bak-rule-*`); ответ и отчёт содержат `route`, `rule`, `rule_status`,
+  `server_check`. Обновление сервера выложено на VPS и проверено.
+- Админка: «ДИАГНОСТИКА» → «ПРОВЕРКА ССЫЛОК» — одно поле и одна кнопка
+  «ПРОВЕРИТЬ»; локальные пробы (напрямую, через кит, WARP через API mihomo) +
+  проверка с VPS; найденное правило вносится в `rules/base.yaml`,
+  `server/profile.full.template.yaml`, живой профиль и `runtime.yaml`, mihomo
+  перезагружается через API `PUT /configs?force=true`.
+- Windows: карточка «ПРОВЕРКА ССЫЛОК», одна кнопка «ПРОВЕРИТЬ»; клиент шлёт
+  пробы direct/proxy, показывает результат `route` и вносит правило в живой
+  профиль/runtime с перезагрузкой кита. Android: карточка «Проверка ссылок»,
+  кнопка «ПРОВЕРИТЬ», показывает результат сервера.
+- Проверки: VM-сборка всех проектов PASS, 80 тестов PASS; E2E админки
+  (`--screenshot` + UI Automation на `https://example.com/`): DIRECT, правило
+  добавлено во все списки, mihomo перезагружен, отчёт сохранён; тестовые
+  правила и отчёты удалены.
 
 ## Текущее состояние (handoff)
 

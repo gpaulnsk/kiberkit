@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Kiberkit.Core.Enrollment;
 
 namespace Kiberkit.Core.Admin;
 
@@ -15,6 +16,7 @@ public sealed class AdminSettings
     public string Registry { get; set; } = string.Empty;
     public string ReportsDir { get; set; } = string.Empty;
     public string PendingFile { get; set; } = string.Empty;
+    public string RepoPath { get; set; } = string.Empty;
     public int ProxyPort { get; set; } = 7890;
 
     public static AdminSettings Normalize(AdminSettings? settings)
@@ -26,9 +28,32 @@ public sealed class AdminSettings
         settings.Registry = settings.Registry?.Trim() ?? string.Empty;
         settings.ReportsDir = settings.ReportsDir?.Trim() ?? string.Empty;
         settings.PendingFile = settings.PendingFile?.Trim() ?? string.Empty;
+        settings.RepoPath = settings.RepoPath?.Trim() ?? string.Empty;
         if (settings.ProxyPort is < 1 or > 65535) settings.ProxyPort = 7890;
         return settings;
     }
+}
+
+public sealed class AdminReportProbes
+{
+    [JsonPropertyName("direct")] public ProbeResult? Direct { get; set; }
+    [JsonPropertyName("proxy")] public ProbeResult? Proxy { get; set; }
+    [JsonPropertyName("warp")] public ProbeResult? Warp { get; set; }
+}
+
+public sealed class AdminReportResult
+{
+    [JsonPropertyName("ok")] public bool Ok { get; set; }
+    [JsonPropertyName("url")] public string? Url { get; set; }
+    [JsonPropertyName("http")] public int Http { get; set; }
+    [JsonPropertyName("time")] public double Time { get; set; }
+    [JsonPropertyName("error")] public string? Error { get; set; }
+    [JsonPropertyName("result")] public string? Result { get; set; }
+    [JsonPropertyName("route")] public string? Route { get; set; }
+    [JsonPropertyName("target")] public string? Target { get; set; }
+    [JsonPropertyName("rule")] public string? Rule { get; set; }
+    [JsonPropertyName("rule_status")] public string? RuleStatus { get; set; }
+    [JsonPropertyName("server_check")] public ProbeResult? ServerCheck { get; set; }
 }
 
 public sealed class AdminRequestItem

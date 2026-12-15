@@ -78,6 +78,22 @@ public sealed class DiagnosticReport
     [JsonPropertyName("client_version")] public string? ClientVersion { get; set; }
 }
 
+/// <summary>200 response of POST /api/v2/report for a reported link.</summary>
+public sealed class ReportResponse
+{
+    [JsonPropertyName("ok")] public bool Ok { get; set; }
+    [JsonPropertyName("url")] public string? Url { get; set; }
+    [JsonPropertyName("http")] public int Http { get; set; }
+    [JsonPropertyName("time")] public double Time { get; set; }
+    [JsonPropertyName("error")] public string? Error { get; set; }
+    [JsonPropertyName("result")] public string? Result { get; set; }
+    [JsonPropertyName("route")] public string? Route { get; set; }
+    [JsonPropertyName("target")] public string? Target { get; set; }
+    [JsonPropertyName("rule")] public string? Rule { get; set; }
+    [JsonPropertyName("rule_status")] public string? RuleStatus { get; set; }
+    [JsonPropertyName("server_check")] public ProbeResult? ServerCheck { get; set; }
+}
+
 public sealed class EnrollmentException : Exception
 {
     public HttpStatusCode? StatusCode { get; }

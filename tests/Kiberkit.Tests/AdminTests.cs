@@ -1,4 +1,6 @@
+using System.Text;
 using Kiberkit.Core.Admin;
+using Kiberkit.Core.Enrollment;
 
 namespace Kiberkit.Tests;
 
@@ -131,6 +133,123 @@ public sealed class AdminTests : IDisposable
 
         Assert.False(status.Reachable);
         Assert.Equal("timeout", status.Error);
+    }
+
+    [Fact]
+    public async Task SendReport_passes_probes_and_reads_route()
+    {
+        var runner = new FakeRunner
+        {
+            Result = new CommandResult(0, """{"ok":true,"route":"VPS","rule":"DOMAIN-SUFFIX,example.com,ChatGPT-Швеция","rule_status":"added","result":"VPS · HTTP 200"}""", ""),
+        };
+        var client = new KkctlClient(runner, new AdminSettings());
+
+        var result = await client.SendReportAsync("https://example.com/", new AdminReportProbes
+        {
+            Direct = new ProbeResult { Http = 0, Time = 1.0, Error = "TaskCanceledException" },
+            Proxy = new ProbeResult { Http = 200, Time = 0.2 },
+            Warp = new ProbeResult { Http = 200, Time = 0.3 },
+        });
+
+        var command = runner.Arguments[^1];
+        Assert.StartsWith("python3 /opt/kiberkit-control/kkctl.py report ", command);
+        var parts = command.Split(' ');
+        Assert.Equal(5, parts.Length);
+        var probesJson = Encoding.UTF8.GetString(Convert.FromBase64String(parts[4]));
+        Assert.Contains("\"direct\"", probesJson);
+        Assert.Contains("\"warp\"", probesJson);
+        Assert.Equal("VPS", result.Route);
+        Assert.Equal("added", result.RuleStatus);
+    }
+
+    [Theory]
+    [InlineData("https://www.example.com/path", "example.com")]
+    [InlineData("http://Example.com:8080/", "example.com")]
+    public void ResourceRuleApplier_extracts_domain(string url, string expected)
+    {
+        Assert.Equal(expected, ResourceRuleApplier.ExtractDomain(url));
+    }
+
+    [Fact]
+    public void ResourceRuleApplier_builds_route_rules()
+    {
+        Assert.Equal("DOMAIN-SUFFIX,example.com,DIRECT", ResourceRuleApplier.BuildRule("example.com", "DIRECT"));
+        Assert.Equal("DOMAIN-SUFFIX,example.com,ChatGPT-Швеция", ResourceRuleApplier.BuildRule("example.com", "VPS"));
+        Assert.Equal("DOMAIN-SUFFIX,example.com,WARP", ResourceRuleApplier.BuildRule("example.com", "WARP"));
+        Assert.Equal("IP-CIDR,192.0.2.10/32,ChatGPT-Швеция,no-resolve", ResourceRuleApplier.BuildRule("192.0.2.10", "VPS"));
+    }
+
+    [Fact]
+    public void ResourceRuleApplier_upserts_rule_after_anchor_and_updates_existing()
+    {
+        const string yaml = "rules:\n  - DOMAIN-SUFFIX,opencode.ai,ChatGPT-Швеция\n  - DOMAIN-SUFFIX,models.dev,ChatGPT-Швеция\n  - MATCH,WARP\n";
+        const string rule = "DOMAIN-SUFFIX,example.com,DIRECT";
+
+        var added = ResourceRuleApplier.UpsertRule(yaml, rule);
+        Assert.Equal("added", added.Status);
+        var lines = added.Text.Split('\n');
+        Assert.Equal("  - DOMAIN-SUFFIX,example.com,DIRECT", lines[3]);
+
+        var again = ResourceRuleApplier.UpsertRule(added.Text, rule);
+        Assert.Equal("exists", again.Status);
+
+        var updated = ResourceRuleApplier.UpsertRule(added.Text, "DOMAIN-SUFFIX,example.com,WARP");
+        Assert.Equal("updated", updated.Status);
+        Assert.Contains("- DOMAIN-SUFFIX,example.com,WARP", updated.Text);
+        Assert.DoesNotContain("- DOMAIN-SUFFIX,example.com,DIRECT", updated.Text);
+    }
+
+    [Fact]
+    public void ResourceRuleApplier_upsert_preserves_crlf_and_bom()
+    {
+        const string yaml = "\uFEFFrules:\r\n  - DOMAIN-SUFFIX,models.dev,ChatGPT-Швеция\r\n  - MATCH,WARP\r\n";
+        var result = ResourceRuleApplier.UpsertRule(yaml, "DOMAIN-SUFFIX,example.com,WARP");
+
+        Assert.Equal("added", result.Status);
+        Assert.StartsWith("\uFEFF", result.Text);
+        Assert.Contains("\r\n  - DOMAIN-SUFFIX,example.com,WARP\r\n", result.Text);
+        Assert.DoesNotContain("\n", result.Text.Replace("\r\n", ""));
+    }
+
+    [Fact]
+    public async Task ResourceRuleApplier_updates_repo_and_live_files()
+    {
+        var repo = Path.Combine(_dir, "repo");
+        var live = Path.Combine(_dir, "live");
+        Directory.CreateDirectory(Path.Combine(repo, "rules"));
+        Directory.CreateDirectory(Path.Combine(repo, "server"));
+        Directory.CreateDirectory(Path.Combine(live, "configs", "client1", "profiles"));
+        Directory.CreateDirectory(Path.Combine(live, "data"));
+
+        const string yaml = "rules:\n  - DOMAIN-SUFFIX,models.dev,ChatGPT-Швеция\n  - MATCH,WARP\n";
+        File.WriteAllText(Path.Combine(repo, "rules", "base.yaml"), yaml);
+        File.WriteAllText(Path.Combine(repo, "server", "profile.full.template.yaml"), yaml);
+        File.WriteAllText(Path.Combine(live, "configs", "client1", "profiles", "client1.yaml"), yaml);
+        File.WriteAllText(Path.Combine(live, "data", "runtime.yaml"), "mixed-port: 7890\n" + yaml);
+        File.WriteAllText(Path.Combine(live, "settings.json"), """{"profile":"client1","apiPort":9090}""");
+
+        var result = await new ResourceRuleApplier().ApplyAsync(
+            "https://www.example.org/page", "VPS", new AdminSettings(), repo, live);
+
+        Assert.Equal("example.org", result.Domain);
+        Assert.Equal("DOMAIN-SUFFIX,example.org,ChatGPT-Швеция", result.Rule);
+        Assert.Equal(4, result.Changed.Count);
+        Assert.False(result.Reloaded);
+        foreach (var path in new[]
+                 {
+                     Path.Combine(repo, "rules", "base.yaml"),
+                     Path.Combine(repo, "server", "profile.full.template.yaml"),
+                     Path.Combine(live, "configs", "client1", "profiles", "client1.yaml"),
+                     Path.Combine(live, "data", "runtime.yaml"),
+                 })
+        {
+            Assert.Contains(result.Rule, File.ReadAllText(path, Encoding.UTF8));
+        }
+
+        var second = await new ResourceRuleApplier().ApplyAsync(
+            "https://example.org", "VPS", new AdminSettings(), repo, live);
+        Assert.Empty(second.Changed);
+        Assert.Equal(4, second.Unchanged.Count);
     }
 
     private sealed class FakeRunner : ICommandRunner

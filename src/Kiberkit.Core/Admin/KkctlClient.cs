@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Kiberkit.Core.Json;
@@ -37,6 +38,16 @@ public sealed partial class KkctlClient
     {
         var response = await CallAsync<AdminReportsResponse>("reports", ct).ConfigureAwait(false);
         return response.Reports;
+    }
+
+    public Task<AdminReportResult> SendReportAsync(string url, AdminReportProbes? probes = null, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(url)) throw new ArgumentException("url is required", nameof(url));
+        var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(url.Trim()));
+        if (probes is null) return CallAsync<AdminReportResult>($"report {encoded}", ct);
+        var probeJson = JsonSerializer.Serialize(probes, KkJson.Options);
+        var encodedProbes = Convert.ToBase64String(Encoding.UTF8.GetBytes(probeJson));
+        return CallAsync<AdminReportResult>($"report {encoded} {encodedProbes}", ct);
     }
 
     public Task<ControlActionResult> ApproveAsync(string id, int? slot = null, CancellationToken ct = default)

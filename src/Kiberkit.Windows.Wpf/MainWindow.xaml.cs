@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using Drawing = System.Drawing;
 using WinForms = System.Windows.Forms;
+using Kiberkit.Core.Admin;
 using Kiberkit.Core.Crypto;
 using Kiberkit.Core.Diagnostics;
 using Kiberkit.Core.Enrollment;
@@ -166,7 +167,7 @@ public partial class MainWindow : Window
             ["settings"] = (BodySettings, "СОСТОЯНИЕ"),
             ["update"] = (BodyUpdate, "ОБНОВЛЕНИЕ"),
             ["enroll"] = (BodyEnroll, "РЕГИСТРАЦИЯ НА СЕРВЕРЕ"),
-            ["report"] = (BodyReport, "ОТПРАВКА ССЫЛОК"),
+            ["report"] = (BodyReport, "ПРОВЕРКА ССЫЛОК"),
         };
         if (!map.TryGetValue(key, out var item)) return;
 
@@ -231,14 +232,38 @@ public partial class MainWindow : Window
         ReportButton.IsEnabled = false;
         try
         {
+            var directTask = ProbeLocalAsync(uri, proxyPort: null);
+            var proxyTask = ProbeLocalAsync(uri, _settings.ProxyPort);
+            await Task.WhenAll(directTask, proxyTask);
+
             var token = (await File.ReadAllTextAsync(tokenPath)).Trim();
-            await _enrollment.SendReportAsync(token, new DiagnosticReport
+            var ack = await _enrollment.SendReportAsync(token, new DiagnosticReport
             {
                 Url = url,
+                Proxy = proxyTask.Result,
+                Direct = directTask.Result,
                 Route = "client-link",
                 ClientVersion = CurrentVersion,
             });
-            ReportStatus.Text = "ссылка отправлена";
+
+            var route = (ack.Route ?? string.Empty).ToUpperInvariant();
+            var note = string.Empty;
+            if (ResourceRuleApplier.TargetForRoute(route) is not null)
+            {
+                try
+                {
+                    var apply = await new ResourceRuleApplier().ApplyAsync(url, route, new AdminSettings(), liveRootOverride: _root);
+                    if (apply.Changed.Count > 0) note = apply.Reloaded ? " · правило внесено" : " · правило внесено (перезапустите кит)";
+                    else if (apply.Unchanged.Count > 0) note = " · правило уже в списке";
+                }
+                catch (Exception)
+                {
+                }
+            }
+
+            ReportStatus.Text = string.IsNullOrWhiteSpace(ack.Result)
+                ? "ссылка отправлена"
+                : "отправлено · " + ack.Result + note;
             ReportUrlBox.Text = "";
             ReportUrlHint.Visibility = Visibility.Visible;
         }
@@ -250,6 +275,15 @@ public partial class MainWindow : Window
         {
             ReportButton.IsEnabled = true;
         }
+    }
+
+    private static async Task<ProbeResult> ProbeLocalAsync(Uri uri, int? proxyPort)
+    {
+        using var handler = proxyPort is int port
+            ? new HttpClientHandler { Proxy = new WebProxy($"http://127.0.0.1:{port}"), UseProxy = true }
+            : new HttpClientHandler { UseProxy = false };
+        using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(10) };
+        return await HttpProbe.ProbeAsync(client, uri);
     }
 
     private void InitializeTray()
