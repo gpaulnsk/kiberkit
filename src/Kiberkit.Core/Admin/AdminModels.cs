@@ -93,6 +93,18 @@ public sealed class AdminReportItem
     [JsonPropertyName("payload")] public JsonElement? Payload { get; set; }
 }
 
+public sealed class AdminServerStatus
+{
+    [JsonPropertyName("ok")] public bool Ok { get; set; }
+    [JsonPropertyName("hostname")] public string Hostname { get; set; } = string.Empty;
+    [JsonPropertyName("container")] public string Container { get; set; } = string.Empty;
+    [JsonPropertyName("peers")] public string Peers { get; set; } = string.Empty;
+    [JsonPropertyName("awg")] public string Awg { get; set; } = string.Empty;
+    [JsonPropertyName("go")] public string Go { get; set; } = string.Empty;
+    [JsonPropertyName("auto_approve")] public bool AutoApprove { get; set; }
+    [JsonPropertyName("auto_approve_until")] public string? AutoApproveUntil { get; set; }
+}
+
 public sealed class AdminRequestsResponse
 {
     [JsonPropertyName("requests")] public List<AdminRequestItem> Requests { get; set; } = [];

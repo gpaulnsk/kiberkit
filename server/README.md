@@ -28,8 +28,18 @@ handle /api/v2/state    { reverse_proxy 127.0.0.1:8098 }
 handle /api/v2/report   { reverse_proxy 127.0.0.1:8098 }
 ```
 
-Админские `/api/v2/admin/*` в Caddy не публикуются. Старый
-`reverse_proxy /api/* 127.0.0.1:8099` остаётся для старых endpoint'ов.
+Админские `/api/v2/admin/*` требуют заголовок `X-Admin-Token` (файл
+`admin.token` на VPS) и проксируются Caddy по HTTPS для «Киберкит Админ»
+(Windows — через SSH/`kkctl.py`, Android — через `AdminApiClient`).
+Старый `reverse_proxy /api/* 127.0.0.1:8099` остаётся для старых endpoint'ов,
+пока старые клиенты ещё используются.
+
+Временное автоодобрение заявок: `auto_approve_until` в `config.json`
+(ISO-время с зоной, например `2026-12-15T23:59:59+07:00`). Пока время не
+истекло, `POST /api/v2/request` сразу одобряет заявку (слот выдаётся
+автоматически, пир добавляется в `wg0`), после срока — обычное ожидание
+админа. `GET /api/v2/admin/status` возвращает состояние сервера и флаг
+автоодобрения.
 
 ## Админский CLI
 

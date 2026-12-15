@@ -252,6 +252,71 @@ public sealed class AdminTests : IDisposable
         Assert.Equal(4, second.Unchanged.Count);
     }
 
+    [Fact]
+    public async Task AdminApiClient_gets_status_with_token()
+    {
+        var handler = new StubHttpHandler(_ => new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+        {
+            Content = new StringContent("""{"ok":true,"hostname":"vps","container":"amnezia-wg=Up","peers":"25","auto_approve":true,"auto_approve_until":"2026-12-15T23:59:59+07:00"}""", Encoding.UTF8, "application/json"),
+        });
+        using var http = new HttpClient(handler);
+        var client = new AdminApiClient(http, "https://example.test", "secret-token");
+
+        var status = await client.GetStatusAsync();
+
+        Assert.Equal("vps", status.Hostname);
+        Assert.Equal("25", status.Peers);
+        Assert.True(status.AutoApprove);
+        Assert.Equal(HttpMethod.Get, handler.Request!.Method);
+        Assert.Equal("/api/v2/admin/status", handler.Request.RequestUri!.AbsolutePath);
+        Assert.Equal("secret-token", handler.Request.Headers.GetValues("X-Admin-Token").Single());
+    }
+
+    [Fact]
+    public async Task AdminApiClient_approves_and_surfaces_error()
+    {
+        var calls = 0;
+        var handler = new StubHttpHandler(_ =>
+        {
+            calls++;
+            return calls == 1
+                ? new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                {
+                    Content = new StringContent("""{"status":"approved","client_id":"client_1","ip":"10.8.2.10","slot":10}""", Encoding.UTF8, "application/json"),
+                }
+                : new HttpResponseMessage(System.Net.HttpStatusCode.Unauthorized)
+                {
+                    Content = new StringContent("""{"error":"admin token required"}""", Encoding.UTF8, "application/json"),
+                };
+        });
+        using var http = new HttpClient(handler);
+        var client = new AdminApiClient(http, "https://example.test", "bad");
+
+        var result = await client.ApproveAsync("req_1");
+        Assert.Equal("approved", result.Status);
+        Assert.Equal(10, result.Slot);
+        Assert.Equal("/api/v2/admin/requests/req_1/approve", handler.LastRequest!.RequestUri!.AbsolutePath);
+        Assert.Equal("{}", handler.LastBody);
+
+        var ex = await Assert.ThrowsAsync<AdminControlException>(() => client.ApproveAsync("req_2"));
+        Assert.Equal(401, ex.ExitCode);
+        Assert.Contains("admin token required", ex.Message);
+    }
+
+    private sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
+    {
+        public HttpRequestMessage? Request { get; private set; }
+        public HttpRequestMessage? LastRequest => Request;
+        public string? LastBody { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Request = request;
+            LastBody = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            return responder(request);
+        }
+    }
+
     private sealed class FakeRunner : ICommandRunner
     {
         public CommandResult Result { get; set; } = new(0, "{}", "");

@@ -24,10 +24,26 @@
   «КИБЕРКИТ СЕРВЕР»; артефакты Windows переименованы (`kiberkit-win.zip`,
   `kiberkit-setup.exe`, установщик `installer/kiberkit.iss`, каталог
   `Programs\Kiberkit`), добавлен `kiberkit-server.zip`.
-- Проверки: VM-сборка и 80 тестов PASS; CI windows/android PASS; хэши
+- Проверки: VM-сборка и 82 теста PASS; CI windows/android PASS; хэши
   `/downloads/*` совпадают с манифестами; `/`, `/latest.json`, `/updates/*`,
   `/rules/*` = 200; старые архивы и манифесты = 404; `/api/profile` = 401
   (legacy API жив). Админка 0.5.18 установлена локально.
+- **Автоодобрение заявок на 15.12**: `auto_approve_until` =
+  `2026-12-15T23:59:59+07:00`; `POST /api/v2/request` сразу одобряет заявку
+  (пир + профиль + токен), клиент получает профиль при опросе; после срока
+  автоматически возвращается ручное одобрение. Проверено тестовой заявкой
+  (слот 25, профиль и токен получены, клиент отозван для очистки).
+- **Киберкит Админ для Android** (`src/Kiberkit.Admin.Android`, `org.kiberkit.admin`):
+  MAUI-приложение с тем же стилем; подключение по HTTPS к `/api/v2/admin/*`
+  с токеном (SecureStorage), карточки «Киберкит Сервер» (статус, peers,
+  автоодобрение), «Заявки» (одобрить/отклонить), «Клиенты» (отозвать),
+  «Отчёты», «Проверка ссылок». Серверный `AdminApiClient` и `GET
+  /api/v2/admin/status` добавлены в ядро; Caddy публикует `/api/v2/admin/*`
+  с проверкой `X-Admin-Token`. APK 0.5.18 подписан, выложен в
+  `/downloads/kiberkit-admin-android.apk` (sha256 `50b5f747…c819`),
+  GitHub-релиз v0.5.18 и манифест `/updates/admin-android/latest.json`;
+  проверен на эмуляторе Android 15: подключение, статус, заявки, отчёты,
+  проверка ссылок `opencode.ai` → VPS-правило существует.
 
 ## 0.5.17 — проверка ссылок и рабочий маршрут
 

@@ -82,9 +82,10 @@ ol, ul {{ padding-left:22px; line-height:1.85; color:#d6dbe6; }}
 
   <div class="card">
     <h2>Киберкит Админ</h2>
-    <p class="sub">Управление сервером и клиентами: заявки, одобрение, отзыв, отчёты и диагностика ссылок. Windows, x64.</p>
+    <p class="sub">Управление сервером и клиентами: заявки, одобрение, отзыв, отчёты и диагностика ссылок. Windows x64 и Android.</p>
     <div class="actions">
-      <a class="btn" href="{admin_url}">Скачать Киберкит Админ ({admin_mb} МБ)</a>
+      <a class="btn" href="{admin_url}">Киберкит Админ для Windows ({admin_mb} МБ)</a>
+      {admin_android_btn}
     </div>
   </div>
 
@@ -119,6 +120,7 @@ ol, ul {{ padding-left:22px; line-height:1.85; color:#d6dbe6; }}
     <li><a href="/updates/windows/latest.json">updates/windows/latest.json</a></li>
     <li><a href="/updates/android/latest.json">updates/android/latest.json</a></li>
     <li><a href="/updates/admin/latest.json">updates/admin/latest.json</a></li>
+    <li><a href="/updates/admin-android/latest.json">updates/admin-android/latest.json</a></li>
   </ul>
 
   <div class="foot">
@@ -149,6 +151,11 @@ def main() -> int:
     android = downloads.get("android", {})
     version = str(manifest.get("version", "?"))
     published = str(manifest.get("published_at", ""))[:10]
+    admin_android = admin.get("android") or {}
+    admin_android_btn = (
+        f'<a class="btn alt" href="{admin_android.get("url", "#")}">Киберкит Админ для Android — APK ({mb(admin_android.get("size"))} МБ)</a>'
+        if admin_android.get("url") else ""
+    )
     html = HTML.format(
         version=version,
         published=published,
@@ -160,6 +167,7 @@ def main() -> int:
         apk_mb=mb(android.get("size")),
         admin_url=admin.get("url", "#"),
         admin_mb=mb(admin.get("size")),
+        admin_android_btn=admin_android_btn,
         server_url=server.get("url", "#"),
         server_mb=mb(server.get("size")),
     )

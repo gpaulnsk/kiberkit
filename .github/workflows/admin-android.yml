@@ -1,0 +1,75 @@
+name: admin-android
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android --skip-manifest-update
+
+      - name: Build APK
+        shell: pwsh
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          $proj = "src/Kiberkit.Admin.Android/Kiberkit.Admin.Android.csproj"
+          $sign = @()
+          if ($env:KS_B64) {
+            New-Item -ItemType Directory -Force C:\keys | Out-Null
+            [IO.File]::WriteAllBytes("C:\keys\release.keystore", [Convert]::FromBase64String($env:KS_B64))
+            $alias = if ($env:KS_ALIAS) { $env:KS_ALIAS } else { "kiberkit" }
+            $sign = @(
+              "-p:AndroidKeyStore=true",
+              "-p:AndroidSigningKeyStore=C:\keys\release.keystore",
+              "-p:AndroidSigningKeyAlias=$alias",
+              "-p:AndroidSigningKeyPass=$env:KS_PASS",
+              "-p:AndroidSigningStorePass=$env:KS_PASS"
+            )
+          }
+          dotnet publish $proj -f net11.0-android -c Release -p:AndroidPackageFormats=apk --nologo @sign
+          if ($LASTEXITCODE -ne 0) { throw "APK publish failed" }
+
+      - name: Pack artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          $apk = Get-ChildItem src/Kiberkit.Admin.Android/bin/Release/net11.0-android -Recurse -Filter "*-Signed.apk" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $apk) { throw "APK not found" }
+          Copy-Item $apk.FullName out/kiberkit-admin-android.apk -Force
+          $h = (Get-FileHash out/kiberkit-admin-android.apk -Algorithm SHA256).Hash.ToLower()
+          "$h  kiberkit-admin-android.apk" | Set-Content out/SHA256SUMS -Encoding ASCII
+
+      - name: Verify APK signature
+        shell: pwsh
+        run: |
+          $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { $env:ANDROID_SDK_ROOT }
+          $apksigner = Get-ChildItem (Join-Path $sdk "build-tools") -Recurse -Filter "apksigner.bat" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $apksigner) { throw "apksigner not found" }
+          & $apksigner.FullName verify --print-certs out/kiberkit-admin-android.apk
+          if ($LASTEXITCODE -ne 0) { throw "APK signature verification failed" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: admin-android
+          path: |
+            out/kiberkit-admin-android.apk
+            out/SHA256SUMS

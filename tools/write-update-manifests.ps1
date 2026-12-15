@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory = $true)][string]$AdminZipPath,
     [string]$SetupPath = "",
     [string]$ServerZipPath = "",
+    [string]$AdminAndroidApkPath = "",
     [string]$BaseUrl = "https://kiberkit.duckdns.org/downloads"
 )
 
@@ -31,6 +32,8 @@ $setupHash = $null
 if (-not [string]::IsNullOrWhiteSpace($SetupPath) -and (Test-Path $SetupPath)) { $setupHash = Sha $SetupPath }
 $serverHash = $null
 if (-not [string]::IsNullOrWhiteSpace($ServerZipPath) -and (Test-Path $ServerZipPath)) { $serverHash = Sha $ServerZipPath }
+$adminAndroidHash = $null
+if (-not [string]::IsNullOrWhiteSpace($AdminAndroidApkPath) -and (Test-Path $AdminAndroidApkPath)) { $adminAndroidHash = Sha $AdminAndroidApkPath }
 
 Write-Json (Join-Path $root 'updates\android\latest.json') ([ordered]@{
     version = $Version
@@ -84,6 +87,18 @@ if ($serverHash) {
         sha256 = $serverHash
     }
 }
+if ($adminAndroidHash) {
+    Write-Json (Join-Path $root 'updates\admin-android\latest.json') ([ordered]@{
+        version = $Version
+        url     = "$base/kiberkit-admin-android.apk"
+        sha256  = $adminAndroidHash
+    }) | Out-Null
+    $downloads.admin["android"] = [ordered]@{
+        url    = "$base/kiberkit-admin-android.apk"
+        size   = SizeOf $AdminAndroidApkPath
+        sha256 = $adminAndroidHash
+    }
+}
 
 Write-Json (Join-Path $root 'updates\latest.json') ([ordered]@{
     schema       = 2
@@ -103,3 +118,4 @@ Write-Json (Join-Path $root 'updates\latest.json') ([ordered]@{
 "admin=$adminHash"
 if ($setupHash) { "setup=$setupHash" }
 if ($serverHash) { "server=$serverHash" }
+if ($adminAndroidHash) { "admin_android=$adminAndroidHash" }

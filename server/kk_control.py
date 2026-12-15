@@ -54,6 +54,7 @@ DEFAULT_CONFIG = {
                       23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
                       41, 42, 98],
     "request_ttl_seconds": 604800,
+    "auto_approve_until": "",
 }
 
 LOCK = threading.Lock()
@@ -73,6 +74,55 @@ DB_PATH = CONFIG["db"]
 
 def now_iso():
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def auto_approve_active():
+    value = str(CONFIG.get("auto_approve_until") or "").strip()
+    if not value:
+        return False
+    try:
+        if value.endswith("Z"):
+            value = value[:-1] + "+00:00"
+        until = datetime.fromisoformat(value)
+        if until.tzinfo is None:
+            until = until.replace(tzinfo=timezone.utc)
+        return datetime.now(timezone.utc) < until.astimezone(timezone.utc)
+    except Exception:
+        return False
+
+
+def run_cmd(args, timeout=10):
+    try:
+        proc = subprocess.run(
+            args,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=timeout,
+            text=True,
+        )
+        return (proc.stdout or "").strip()
+    except Exception as e:
+        return str(e)
+
+
+def server_status():
+    host = run_cmd(["hostname"])
+    cont_raw = run_cmd(["docker", "ps", "--format", "{{.Names}}={{.Status}}"])
+    cont = next((line for line in cont_raw.splitlines() if CONFIG["container"] in line), "")
+    peer_out = run_cmd(["docker", "exec", CONFIG["container"], "awg", "show", CONFIG["interface"]])
+    peers = sum(1 for line in peer_out.splitlines() if line.strip().startswith("peer:"))
+    awg = run_cmd(["docker", "exec", CONFIG["container"], "awg", "--version"])
+    go = run_cmd(["docker", "exec", CONFIG["container"], "amneziawg-go", "--version"])
+    return {
+        "ok": True,
+        "hostname": host,
+        "container": cont,
+        "peers": str(peers),
+        "awg": awg[:160],
+        "go": go[:160],
+        "auto_approve": auto_approve_active(),
+        "auto_approve_until": str(CONFIG.get("auto_approve_until") or ""),
+    }
 
 
 def sha256(value):
@@ -526,6 +576,38 @@ def allocate_slot(conn, requested):
     raise RuntimeError("no free slots")
 
 
+def approve_request_locked(conn, row, requested_slot=None):
+    """Approve a pending request; caller holds LOCK and owns conn."""
+    slot = allocate_slot(conn, requested_slot)
+    ip = slot_ip(slot)
+    profile = profile_for(ip)
+    add_peer(row["public_key"], ip)
+    try:
+        device = token()
+        now = now_iso()
+        conn.execute(
+            "UPDATE requests SET status='approved', slot=?, ip=?, profile=?, device_hash=?, device_plain=?, approved_at=? WHERE id=?",
+            (slot, ip, profile, sha256(device), device, now, row["id"]),
+        )
+        cid = "client_" + secrets.token_hex(8)
+        conn.execute(
+            "INSERT INTO clients(id,request_id,name,public_key,ip,slot,status,created) VALUES(?,?,?,?,?,?,?,?)",
+            (cid, row["id"], row["name"], row["public_key"], ip, slot, "active", now),
+        )
+        conn.commit()
+        return {"status": "approved", "client_id": cid, "ip": ip, "slot": slot}
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        try:
+            remove_peer(row["public_key"])
+        except Exception:
+            pass
+        raise
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "KiberkitControl/1"
     protocol_version = "HTTP/1.1"
@@ -589,8 +671,20 @@ class Handler(BaseHTTPRequestHandler):
                     (rid, name, machine, public_key, "pending", sha256(pending), created, expires),
                 )
                 conn.commit()
+                status = "pending"
+                if auto_approve_active():
+                    pending_row = conn.execute("SELECT * FROM requests WHERE id=?", (rid,)).fetchone()
+                    try:
+                        approve_request_locked(conn, pending_row, None)
+                        status = "approved"
+                    except Exception as e:
+                        try:
+                            conn.rollback()
+                        except Exception:
+                            pass
+                        sys.stderr.write("auto-approve failed for %s: %s\n" % (rid, e))
                 conn.close()
-            self.send_json(201, {"request_id": rid, "pending_token": pending, "status": "pending", "expires_at": expires})
+            self.send_json(201, {"request_id": rid, "pending_token": pending, "status": status, "expires_at": expires})
             return
         m = re.match(r"^/api/v2/admin/requests/([A-Za-z0-9_]+)/(approve|reject|reprofile)$", path)
         if m:
@@ -776,6 +870,9 @@ class Handler(BaseHTTPRequestHandler):
         if not admin_ok(self):
             self.send_json(401, {"error": "admin token required"})
             return
+        if path == "/api/v2/admin/status":
+            self.send_json(200, server_status())
+            return
         conn = db()
         if path == "/api/v2/admin/requests":
             rows = conn.execute("SELECT id,name,machine_id,public_key,status,created,expires,slot,ip,approved_at,rejected_at FROM requests ORDER BY created DESC LIMIT 200").fetchall()
@@ -837,33 +934,11 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(200, {"status": "rejected"})
                 return
             try:
-                slot = allocate_slot(conn, body.get("slot"))
-                ip = slot_ip(slot)
-                profile = profile_for(ip)
-                peer_added = False
-                add_peer(row["public_key"], ip)
-                peer_added = True
-                device = token()
-                conn.execute(
-                    "UPDATE requests SET status='approved', slot=?, ip=?, profile=?, device_hash=?, device_plain=?, approved_at=? WHERE id=?",
-                    (slot, ip, profile, sha256(device), device, now_iso(), rid),
-                )
-                cid = "client_" + secrets.token_hex(8)
-                conn.execute(
-                    "INSERT INTO clients(id,request_id,name,public_key,ip,slot,status,created) VALUES(?,?,?,?,?,?,?,?)",
-                    (cid, rid, row["name"], row["public_key"], ip, slot, "active", now_iso()),
-                )
-                conn.commit()
+                result = approve_request_locked(conn, row, body.get("slot"))
                 conn.close()
-                peer_added = False
-                self.send_json(200, {"status": "approved", "client_id": cid, "ip": ip, "slot": slot})
+                self.send_json(200, result)
             except Exception as e:
                 conn.close()
-                if 'peer_added' in locals() and peer_added:
-                    try:
-                        remove_peer(row["public_key"])
-                    except Exception:
-                        pass
                 self.send_json(400, {"error": str(e)})
 
     def admin_revoke(self, cid):
