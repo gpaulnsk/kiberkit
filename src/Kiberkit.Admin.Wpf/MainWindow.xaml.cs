@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Reflection;
 using Kiberkit.Core.Admin;
@@ -153,13 +154,13 @@ public partial class MainWindow : Window
     {
         if (status is null)
         {
-            SrvStatus.Text = "недоступен";
+            SrvStatus.Text = "НЕДОСТУПЕН";
             SrvStatus.Foreground = ResolveBrush("DangerBrush");
             SrvHost.Text = _settings.VpsHost;
             return;
         }
 
-        SrvStatus.Text = status.Reachable ? "доступен" : "недоступен";
+        SrvStatus.Text = status.Reachable ? "ДОСТУПЕН" : "НЕДОСТУПЕН";
         SrvStatus.Foreground = ResolveBrush(status.Reachable ? "SuccessBrush" : "DangerBrush");
         SrvStatus.ToolTip = status.Reachable
             ? $"{status.Hostname}  {status.Container}  peers={status.Peers}  {status.Awg}  {status.Go}"
@@ -201,10 +202,7 @@ public partial class MainWindow : Window
         ShowPanel(key);
         var nav = key switch
         {
-            "requests" => NavRequests,
-            "clients" => NavClients,
-            "server" => NavServer,
-            "reports" => NavReports,
+            "clients" or "requests" or "reports" => NavClients,
             "check" => NavCheck,
             _ => NavServer,
         };
@@ -231,7 +229,7 @@ public partial class MainWindow : Window
         if (sender is not Button { Tag: string key }) return;
         var map = new Dictionary<string, (FrameworkElement Body, string Title)>
         {
-            ["requests"] = (RequestsBody, "ЗАЯВКИ"),
+            ["requests"] = (RequestsBody, "ЗАЯВКИ НА РЕГИСТРАЦИЮ"),
             ["clients"] = (ClientsBody, "КЛИЕНТЫ"),
             ["server"] = (ServerBody, "VPS · AMNEZIAWG"),
             ["reports"] = (ReportsBody, "ОТЧЁТЫ"),
@@ -282,8 +280,8 @@ public partial class MainWindow : Window
     private async void ApplyAdminUpdate_Click(object sender, RoutedEventArgs e)
     {
         if (_pendingUpdate is null || _updateService is null) return;
-        if (MessageBox.Show(this, $"Обновить админку до {_pendingUpdate.Version}? Приложение перезапустится.",
-                "KIBERKIT ADMIN", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (MessageBox.Show(this, $"Обновить Киберкит Админ до {_pendingUpdate.Version}? Приложение перезапустится.",
+                "КИБЕРКИТ АДМИН", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
         CheckAdminUpdateButton.IsEnabled = false;
@@ -357,8 +355,8 @@ public partial class MainWindow : Window
                 Autostart.Remove(AdminAutostartName);
 
             StatusLine.Text = ChkAdminAutostart.IsChecked == true
-                ? "автозапуск админки включён"
-                : "автозапуск админки выключен";
+                ? "автозапуск Киберкит Админ включён"
+                : "автозапуск Киберкит Админ выключен";
         }
         catch (Exception ex)
         {
@@ -383,7 +381,7 @@ public partial class MainWindow : Window
         _tray = new WinForms.NotifyIcon
         {
             Icon = LoadTrayIcon(),
-            Text = "Kiberkit Admin v" + CurrentVersion,
+            Text = "Киберкит Админ v" + CurrentVersion,
             Visible = true,
         };
 
@@ -438,12 +436,11 @@ public partial class MainWindow : Window
 
     private void ShowPanel(string key)
     {
+        if (key is "requests" or "reports") key = "clients";
         var panels = new (string Key, UIElement Panel, string Title, string Subtitle)[]
         {
             ("server", ServerPanel, "КИБЕРКИТ СЕРВЕР", "ssh / amneziawg"),
-            ("requests", RequestsPanel, "ЗАЯВКИ", "enrollment / approve / reject"),
-            ("clients", ClientsPanel, "КЛИЕНТЫ", "active peers / control API"),
-            ("reports", ReportsPanel, "ОТЧЁТЫ", "diagnostics"),
+            ("clients", ClientsPanel, "КЛИЕНТЫ", "clients / requests / reports"),
             ("check", CheckPanel, "ДИАГНОСТИКА", "routes / sites"),
         };
 
@@ -475,7 +472,13 @@ public partial class MainWindow : Window
         RevokeButton.IsEnabled = write && client?.Status == "active";
         SlotBox.IsReadOnly = !(write && request?.Status == "pending");
 
-        RailStatus.Text = $"{_settings.SshUser}@{_settings.VpsHost}\nизменения: {(write ? "on" : "off")}";
+        RailStatus.Inlines.Clear();
+        RailStatus.Inlines.Add(new Run($"{_settings.SshUser}@{_settings.VpsHost}\nизменения: "));
+        RailStatus.Inlines.Add(new Run(write ? "вкл" : "выкл")
+        {
+            Foreground = ResolveBrush(write ? "SuccessBrush" : "DangerBrush"),
+            FontWeight = FontWeights.SemiBold,
+        });
     }
 
     private bool EnsureWrite()
@@ -486,7 +489,7 @@ public partial class MainWindow : Window
     }
 
     private bool Confirm(string message) =>
-        MessageBox.Show(this, message, "KIBERKIT ADMIN", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+        MessageBox.Show(this, message, "КИБЕРКИТ АДМИН", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
 
     private async void Approve_Click(object sender, RoutedEventArgs e)
     {
