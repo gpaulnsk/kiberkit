@@ -252,7 +252,7 @@ public partial class MainWindow : Window
         try
         {
             var server = Environment.GetEnvironmentVariable("KK_ADMIN_UPDATE_SERVER");
-            if (string.IsNullOrWhiteSpace(server)) server = "https://kiberkit.duckdns.org/mini/updates/admin";
+            if (string.IsNullOrWhiteSpace(server)) server = "https://kiberkit.duckdns.org/updates/admin";
             _updateService = UpdateService.FromServer(new HttpClient { Timeout = TimeSpan.FromSeconds(15) }, server);
             AdminUpdateStatus.Text = "проверка...";
             var manifest = await _updateService.FetchManifestAsync();
@@ -440,7 +440,7 @@ public partial class MainWindow : Window
     {
         var panels = new (string Key, UIElement Panel, string Title, string Subtitle)[]
         {
-            ("server", ServerPanel, "СЕРВЕР", "ssh / amneziawg"),
+            ("server", ServerPanel, "КИБЕРКИТ СЕРВЕР", "ssh / amneziawg"),
             ("requests", RequestsPanel, "ЗАЯВКИ", "enrollment / approve / reject"),
             ("clients", ClientsPanel, "КЛИЕНТЫ", "active peers / control API"),
             ("reports", ReportsPanel, "ОТЧЁТЫ", "diagnostics"),

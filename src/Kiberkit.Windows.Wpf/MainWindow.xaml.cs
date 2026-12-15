@@ -683,7 +683,7 @@ public partial class MainWindow : Window
         {
             SetBusy(true, "проверка обновлений...");
             var server = Environment.GetEnvironmentVariable("KK_UPDATE_SERVER");
-            if (string.IsNullOrWhiteSpace(server)) server = "https://kiberkit.duckdns.org/mini/updates/windows";
+            if (string.IsNullOrWhiteSpace(server)) server = "https://kiberkit.duckdns.org/updates/windows";
             _updateService = UpdateService.FromServer(new HttpClient { Timeout = TimeSpan.FromSeconds(10) }, server);
 
             var manifest = await _updateService.FetchManifestAsync();

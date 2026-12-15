@@ -37,7 +37,7 @@ public partial class MainPage : ContentPage
     ];
 
     private const string UpdateManifestUrl =
-        "https://kiberkit.duckdns.org/mini/updates/android/latest.json";
+        "https://kiberkit.duckdns.org/updates/android/latest.json";
 
     public MainPage()
     {

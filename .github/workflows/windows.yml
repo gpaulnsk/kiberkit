@@ -25,8 +25,8 @@ jobs:
       - name: Test Core
         run: dotnet test tests/Kiberkit.Tests/Kiberkit.Tests.csproj -c Release --nologo
 
-      - name: Publish WPF Mini
-        run: dotnet publish src/Kiberkit.Windows.Wpf/Kiberkit.Windows.Wpf.csproj -c Release -r win-x64 --self-contained true -o out/mini --nologo
+      - name: Publish WPF Client
+        run: dotnet publish src/Kiberkit.Windows.Wpf/Kiberkit.Windows.Wpf.csproj -c Release -r win-x64 --self-contained true -o out/client --nologo
 
       - name: Publish WPF Admin
         run: dotnet publish src/Kiberkit.Admin.Wpf/Kiberkit.Admin.Wpf.csproj -c Release -r win-x64 --self-contained true -o out/admin --nologo
@@ -36,13 +36,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $dir = "out/mini/core"
+          $dir = "out/client/core"
           New-Item -ItemType Directory -Force $dir | Out-Null
           foreach ($asset in "mihomo.exe", "LICENSE", "SOURCE-OFFER.txt", "mihomo.exe.sha256") {
             gh release download $env:CORE_WIN_RELEASE --pattern $asset --dir $dir --clobber
           }
-          $expected = (Get-Content out/mini/core/mihomo.exe.sha256 -Raw).Trim().Split(" ")[0].ToLower()
-          $actual = (Get-FileHash out/mini/core/mihomo.exe -Algorithm SHA256).Hash.ToLower()
+          $expected = (Get-Content out/client/core/mihomo.exe.sha256 -Raw).Trim().Split(" ")[0].ToLower()
+          $actual = (Get-FileHash out/client/core/mihomo.exe -Algorithm SHA256).Hash.ToLower()
           if ($expected -ne $actual) { throw "mihomo.exe sha256 mismatch" }
 
       - name: Pack artifacts
@@ -50,13 +50,19 @@ jobs:
         run: |
           $version = ([regex]::Match((Get-Content Directory.Build.props -Raw), '<Version>([^<]+)</Version>')).Groups[1].Value
           if (-not $version) { throw "version not found" }
-          $version | Set-Content out/mini/VERSION -Encoding ASCII
-          Compress-Archive -Path out/mini/* -DestinationPath out/kiberkit-mini-win.zip -Force
+          $version | Set-Content out/client/VERSION -Encoding ASCII
+          Compress-Archive -Path out/client/* -DestinationPath out/kiberkit-win.zip -Force
           Compress-Archive -Path out/admin/* -DestinationPath out/kiberkit-admin-win.zip -Force
-          $h1 = (Get-FileHash out/kiberkit-mini-win.zip -Algorithm SHA256).Hash.ToLower()
+          New-Item -ItemType Directory -Force out/server | Out-Null
+          Copy-Item server/* out/server -Recurse -Force
+          $version | Set-Content out/server/VERSION -Encoding ASCII
+          Compress-Archive -Path out/server/* -DestinationPath out/kiberkit-server.zip -Force
+          $h1 = (Get-FileHash out/kiberkit-win.zip -Algorithm SHA256).Hash.ToLower()
           $h2 = (Get-FileHash out/kiberkit-admin-win.zip -Algorithm SHA256).Hash.ToLower()
-          "$h1  kiberkit-mini-win.zip" | Set-Content out/SHA256SUMS -Encoding ASCII
+          $h4 = (Get-FileHash out/kiberkit-server.zip -Algorithm SHA256).Hash.ToLower()
+          "$h1  kiberkit-win.zip" | Set-Content out/SHA256SUMS -Encoding ASCII
           "$h2  kiberkit-admin-win.zip" | Add-Content out/SHA256SUMS -Encoding ASCII
+          "$h4  kiberkit-server.zip" | Add-Content out/SHA256SUMS -Encoding ASCII
 
       - name: Build installer
         shell: pwsh
@@ -64,19 +70,20 @@ jobs:
           choco install innosetup --no-progress -y
           $version = ([regex]::Match((Get-Content Directory.Build.props -Raw), '<Version>([^<]+)</Version>')).Groups[1].Value
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
-          & $iscc "installer\kiberkit-mini.iss" "/DAppVersion=$version" "/DSourceDir=$PWD\out\mini"
+          & $iscc "installer\kiberkit.iss" "/DAppVersion=$version" "/DSourceDir=$PWD\out\client"
           if ($LASTEXITCODE -ne 0) { throw "iscc failed: $LASTEXITCODE" }
-          $setup = "out\kiberkit-mini-setup.exe"
+          $setup = "out\kiberkit-setup.exe"
           if (-not (Test-Path $setup)) { throw "setup not built" }
           $h3 = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
-          "$h3  kiberkit-mini-setup.exe" | Add-Content out/SHA256SUMS -Encoding ASCII
+          "$h3  kiberkit-setup.exe" | Add-Content out/SHA256SUMS -Encoding ASCII
 
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           path: |
-            out/kiberkit-mini-win.zip
-            out/kiberkit-mini-setup.exe
+            out/kiberkit-win.zip
+            out/kiberkit-setup.exe
             out/kiberkit-admin-win.zip
+            out/kiberkit-server.zip
             out/SHA256SUMS
 

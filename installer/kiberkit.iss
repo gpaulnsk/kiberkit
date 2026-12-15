@@ -16,12 +16,13 @@ AppId={{6F1C2A54-9B3E-4C7D-8E21-5A0D4B7C9E31}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
-DefaultDirName={localappdata}\Programs\KiberkitMini
+DefaultDirName={localappdata}\Programs\Kiberkit
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
+UsePreviousAppDir=no
 PrivilegesRequired=lowest
 OutputDir=..\out
-OutputBaseFilename=kiberkit-mini-setup
+OutputBaseFilename=kiberkit-setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -33,7 +34,7 @@ RestartApplications=no
 MinVersion=10.0
 VersionInfoCompany={#AppPublisher}
 VersionInfoProductName={#AppName}
-VersionInfoDescription=Kiberkit Mini setup
+VersionInfoDescription=Kiberkit setup
 
 [Languages]
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"

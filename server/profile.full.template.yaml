@@ -166,133 +166,133 @@ rule-providers:
     type: http
     behavior: classical
     format: yaml
-    url: https://kiberkit.duckdns.org/mini/rules/telegram.yaml
+    url: https://kiberkit.duckdns.org/rules/telegram.yaml
     path: ./ruleset/telegram.yaml
     interval: 86400
   discord:
     type: http
     behavior: classical
     format: yaml
-    url: https://kiberkit.duckdns.org/mini/rules/discord.yaml
+    url: https://kiberkit.duckdns.org/rules/discord.yaml
     path: ./ruleset/discord.yaml
     interval: 86400
   discord-ip:
     type: http
     behavior: classical
     format: yaml
-    url: https://kiberkit.duckdns.org/mini/rules/discord-cidr.yaml
+    url: https://kiberkit.duckdns.org/rules/discord-cidr.yaml
     path: ./ruleset/discord-cidr.yaml
     interval: 86400
   youtube:
     type: http
     behavior: classical
     format: yaml
-    url: https://kiberkit.duckdns.org/mini/rules/youtube.yaml
+    url: https://kiberkit.duckdns.org/rules/youtube.yaml
     path: ./ruleset/youtube.yaml
     interval: 86400
   ai:
     type: http
     behavior: classical
     format: yaml
-    url: https://kiberkit.duckdns.org/mini/rules/ai_list.yaml
+    url: https://kiberkit.duckdns.org/rules/ai_list.yaml
     path: ./ruleset/ai_list.yaml
     interval: 86400
   meta:
     type: http
     behavior: classical
     format: yaml
-    url: https://kiberkit.duckdns.org/mini/rules/meta.yaml
+    url: https://kiberkit.duckdns.org/rules/meta.yaml
     path: ./ruleset/meta.yaml
     interval: 86400
   twitter:
     type: http
     behavior: classical
     format: yaml
-    url: https://kiberkit.duckdns.org/mini/rules/twitter.yaml
+    url: https://kiberkit.duckdns.org/rules/twitter.yaml
     path: ./ruleset/twitter.yaml
     interval: 86400
   netflix:
     type: http
     behavior: classical
     format: yaml
-    url: https://kiberkit.duckdns.org/mini/rules/netflix.yaml
+    url: https://kiberkit.duckdns.org/rules/netflix.yaml
     path: ./ruleset/netflix.yaml
     interval: 86400
   tiktok:
     type: http
     behavior: classical
     format: yaml
-    url: https://kiberkit.duckdns.org/mini/rules/tiktok.yaml
+    url: https://kiberkit.duckdns.org/rules/tiktok.yaml
     path: ./ruleset/tiktok.yaml
     interval: 86400
   torrent:
     type: http
     behavior: classical
     format: yaml
-    url: https://kiberkit.duckdns.org/mini/rules/torrent.yaml
+    url: https://kiberkit.duckdns.org/rules/torrent.yaml
     path: ./ruleset/torrent.yaml
     interval: 86400
   games:
     type: http
     behavior: classical
     format: yaml
-    url: https://kiberkit.duckdns.org/mini/rules/games.yaml
+    url: https://kiberkit.duckdns.org/rules/games.yaml
     path: ./ruleset/games.yaml
     interval: 86400
   HODCA:
     type: http
     behavior: domain
     format: text
-    url: https://kiberkit.duckdns.org/mini/rules/hodca.lst
+    url: https://kiberkit.duckdns.org/rules/hodca.lst
     path: ./ruleset/hodca.lst
     interval: 86400
   category-ru:
     type: http
     behavior: domain
     format: mrs
-    url: https://kiberkit.duckdns.org/mini/rules/category-ru.mrs
+    url: https://kiberkit.duckdns.org/rules/category-ru.mrs
     path: ./ruleset/category-ru.mrs
     interval: 86400
   whitelist:
     type: http
     behavior: domain
     format: mrs
-    url: https://kiberkit.duckdns.org/mini/rules/whitelist.mrs
+    url: https://kiberkit.duckdns.org/rules/whitelist.mrs
     path: ./ruleset/whitelist.mrs
     interval: 86400
   category-geoblock-ru:
     type: http
     behavior: domain
     format: mrs
-    url: https://kiberkit.duckdns.org/mini/rules/category-geoblock-ru.mrs
+    url: https://kiberkit.duckdns.org/rules/category-geoblock-ru.mrs
     path: ./ruleset/category-geoblock-ru.mrs
     interval: 86400
   private-domains:
     type: http
     behavior: domain
     format: mrs
-    url: https://kiberkit.duckdns.org/mini/rules/geosite-private.mrs
+    url: https://kiberkit.duckdns.org/rules/geosite-private.mrs
     path: ./ruleset/geosite-private.mrs
     interval: 86400
   private-ips:
     type: http
     behavior: ipcidr
     format: mrs
-    url: https://kiberkit.duckdns.org/mini/rules/geoip-private.mrs
+    url: https://kiberkit.duckdns.org/rules/geoip-private.mrs
     path: ./ruleset/geoip-private.mrs
     interval: 2592000
   direct-ips:
     type: http
     behavior: ipcidr
     format: mrs
-    url: https://kiberkit.duckdns.org/mini/rules/direct-ips.mrs
+    url: https://kiberkit.duckdns.org/rules/direct-ips.mrs
     path: ./ruleset/direct-ips.mrs
     interval: 86400
   ru-apps:
     type: http
     behavior: classical
     format: yaml
-    url: https://kiberkit.duckdns.org/mini/rules/ru-apps.yaml
+    url: https://kiberkit.duckdns.org/rules/ru-apps.yaml
     path: ./ruleset/ru-apps.yaml
     interval: 86400
 
