@@ -50,9 +50,8 @@ DEFAULT_CONFIG = {
     "interface": "wg0",
     "server_public_key": "",
     "profile_template": os.path.join(BASE, "profile.template.yaml"),
-    "allowed_slots": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
-                      23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
-                      41, 42, 98],
+    "allowed_slots": list(range(1, 101)),
+    "reserved_slots": [1, 2, 3, 4, 5],
     "request_ttl_seconds": 604800,
     "auto_approve_until": "",
 }
@@ -563,14 +562,19 @@ def allocate_slot(conn, requested):
     except Exception:
         pass
     allowed = [int(x) for x in CONFIG["allowed_slots"]]
+    reserved = {int(x) for x in CONFIG.get("reserved_slots", [])}
     if requested is not None:
         slot = int(requested)
         if slot not in allowed:
             raise RuntimeError("slot is not allowed")
+        if slot == 2:
+            raise RuntimeError("slot 2 is reserved for the server (10.8.2.2)")
         if slot in used:
             raise RuntimeError("slot is already used")
         return slot
-    for slot in allowed:
+    for slot in sorted(allowed):
+        if slot in reserved:
+            continue
         if slot not in used:
             return slot
     raise RuntimeError("no free slots")
