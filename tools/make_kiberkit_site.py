@@ -134,7 +134,8 @@ ol, ul {{ padding-left:22px; line-height:1.85; color:#d6dbe6; }}
 
 def mb(value) -> str:
     try:
-        return f"{int(value) / 1048576:.1f}"
+        size = int(value)
+        return f"{size / 1048576:.1f}" if size >= 10 * 1048576 else f"{size / 1048576:.2f}"
     except Exception:
         return "?"
 

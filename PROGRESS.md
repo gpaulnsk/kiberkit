@@ -3,7 +3,31 @@
 > Для новой сессии сначала прочитать `HANDOFF.md` (статус + план P0/P1/P2),
 > затем этот файл и `git log --oneline -6`.
 
-Обновлено: 15.12.2026. Текущая версия: **0.5.17** (Windows/Android, VersionCode 517).
+Обновлено: 15.12.2026. Текущая версия: **0.5.18** (Windows/Android/Admin/Server, VersionCode 518).
+
+## 0.5.18 — единый Киберкит на сайте (без Mini)
+
+- Релиз **v0.5.18**: `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.5.18`.
+- Сайт `https://kiberkit.duckdns.org/` — только новые компоненты: **Киберкит**
+  (Windows `kiberkit-setup.exe` / `kiberkit-win.zip`, Android
+  `kiberkit-android.apk`), **Киберкит Админ** (`kiberkit-admin-win.zip`),
+  **Киберкит Сервер** (`kiberkit-server.zip`). Раздача с VPS:
+  `/downloads/`, манифесты `/updates/{windows,android,admin,server}/latest.json`
+  и общий `/latest.json`, правила `/rules/` (19 файлов), инструкция `/guide.md`.
+- Старые 3.10.86 и 0.1.4 убраны с сайта (404), их архивы, `latest.json`
+  старого формата и `latest-mini.json` больше не раздаются. Для уже
+  установленных 0.5.x оставлены копии `/mini/rules/*` и `/mini/updates/*`.
+  Legacy `kit-api` (`/api/*`, `/p/*`, профили, `/opt/kit-*`) не тронут —
+  старые профили и клиенты продолжают работать.
+- Код: URL обновлений клиентов/админки → `/updates/...`; шаблон профиля
+  `profile.full.template.yaml` → `/rules/...`; в админке раздел
+  «КИБЕРКИТ СЕРВЕР»; артефакты Windows переименованы (`kiberkit-win.zip`,
+  `kiberkit-setup.exe`, установщик `installer/kiberkit.iss`, каталог
+  `Programs\Kiberkit`), добавлен `kiberkit-server.zip`.
+- Проверки: VM-сборка и 80 тестов PASS; CI windows/android PASS; хэши
+  `/downloads/*` совпадают с манифестами; `/`, `/latest.json`, `/updates/*`,
+  `/rules/*` = 200; старые архивы и манифесты = 404; `/api/profile` = 401
+  (legacy API жив). Админка 0.5.18 установлена локально.
 
 ## 0.5.17 — проверка ссылок и рабочий маршрут
 

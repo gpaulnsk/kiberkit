@@ -1,0 +1,36 @@
+{
+    "schema":  2,
+    "product":  "Kiberkit",
+    "version":  "0.5.18",
+    "published_at":  "2026-12-15T06:17:39Z",
+    "downloads":  {
+                      "windows":  {
+                                      "zip":  "https://kiberkit.duckdns.org/downloads/kiberkit-win.zip",
+                                      "zip_size":  104816450,
+                                      "zip_sha256":  "bc54fabd99058ca10052311cb9041b746665bfbe01d05999e1c711568dc2d561",
+                                      "setup":  "https://kiberkit.duckdns.org/downloads/kiberkit-setup.exe",
+                                      "setup_size":  73332189,
+                                      "setup_sha256":  "da612364e5da1d207ee81ea1a8d5e6a4b060c98443a58d451fde39f31e76d24c"
+                                  },
+                      "android":  {
+                                      "url":  "https://kiberkit.duckdns.org/downloads/kiberkit-android.apk",
+                                      "size":  124813979,
+                                      "sha256":  "58973d0f513725479564d425f79158ad6fcf387a66802557e0e247b73b7ac256"
+                                  },
+                      "admin":  {
+                                    "url":  "https://kiberkit.duckdns.org/downloads/kiberkit-admin-win.zip",
+                                    "size":  82006202,
+                                    "sha256":  "90c6e522066e4d8b717385ada6cd1fcbc6993a15c51f37fa386f574d4da09977"
+                                },
+                      "server":  {
+                                     "url":  "https://kiberkit.duckdns.org/downloads/kiberkit-server.zip",
+                                     "size":  20158,
+                                     "sha256":  "e93240c02c095eb92abb5d9d35f2f6b06801f4eab275ef47a0dfdc8c841b139e"
+                                 }
+                  },
+    "updates":  {
+                    "windows":  "https://kiberkit.duckdns.org/updates/windows/latest.json",
+                    "android":  "https://kiberkit.duckdns.org/updates/android/latest.json",
+                    "admin":  "https://kiberkit.duckdns.org/updates/admin/latest.json"
+                }
+}
