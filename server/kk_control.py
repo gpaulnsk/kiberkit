@@ -51,7 +51,7 @@ DEFAULT_CONFIG = {
     "server_public_key": "",
     "profile_template": os.path.join(BASE, "profile.template.yaml"),
     "allowed_slots": list(range(1, 101)),
-    "reserved_slots": [1, 2, 3, 4, 5],
+    "reserved_slots": [1, 2, 3, 4, 5, 25, 26],
     "request_ttl_seconds": 604800,
     "auto_approve_until": "",
 }
@@ -886,7 +886,24 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/v2/admin/clients":
             rows = conn.execute("SELECT id,request_id,name,public_key,ip,slot,status,created,last_seen FROM clients ORDER BY slot").fetchall()
             conn.close()
-            self.send_json(200, {"clients": [dict(r) for r in rows]})
+            out = [dict(r) for r in rows]
+            active_slots = {int(r["slot"]) for r in out if r.get("slot") is not None and r.get("status") == "active"}
+            for slot in sorted({int(x) for x in CONFIG.get("reserved_slots", [])}):
+                if slot in active_slots:
+                    continue
+                out.append({
+                    "id": "",
+                    "request_id": None,
+                    "name": "\u0421\u0415\u0420\u0412\u0415\u0420" if slot == 2 else "\u0420\u0415\u0417\u0415\u0420\u0412 (\u0430\u0434\u043c\u0438\u043d/\u0442\u0435\u0441\u0442\u044b)",
+                    "public_key": None,
+                    "ip": slot_ip(slot),
+                    "slot": slot,
+                    "status": "\u0437\u0430\u043d\u044f\u0442\u043e",
+                    "created": "",
+                    "last_seen": "",
+                })
+            out.sort(key=lambda r: int(r["slot"]) if r.get("slot") is not None else 9999)
+            self.send_json(200, {"clients": out})
             return
         if path == "/api/v2/admin/reports":
             rows = conn.execute("SELECT id,request_id,client_id,created,payload FROM reports ORDER BY id DESC LIMIT 200").fetchall()
