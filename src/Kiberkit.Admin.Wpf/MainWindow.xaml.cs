@@ -1,9 +1,11 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
+using System.Windows.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -64,6 +66,11 @@ public partial class MainWindow : Window
         ClientsGrid.ItemsSource = _clients;
         ReportsGrid.ItemsSource = _reports;
         CheckGrid.ItemsSource = _checks;
+        foreach (var grid in new[] { RequestsGrid, ClientsGrid, ReportsGrid, CheckGrid })
+            foreach (var column in grid.Columns)
+                column.Width = DataGridLength.Auto;
+        SizeChanged += (_, _) => ScheduleTableLayout();
+        Loaded += (_, _) => ScheduleTableLayout();
         Loaded += OnLoaded;
     }
 
@@ -138,6 +145,7 @@ public partial class MainWindow : Window
 
             RequestsStatus.Text = requestsTask.Result is null ? "control API: error" : $"control API: {_requests.Count} заявок";
             ClientsStatus.Text = clientsTask.Result is null ? "control API: error" : $"control API: {_clients.Count} клиентов";
+            ScheduleTableLayout();
 
             StatusLine.Text = errors.Count == 0
                 ? $"ok  {DateTime.Now:HH:mm:ss}  {stopwatch.ElapsedMilliseconds} ms"
@@ -597,6 +605,7 @@ public partial class MainWindow : Window
             };
 
             _checks.Insert(0, new CheckRow(text, label, result.Http, result.Time, ruleNote));
+            ScheduleTableLayout();
             var summary = string.IsNullOrWhiteSpace(result.Result) ? label : result.Result;
             CheckStatus.Text = $"{summary}  ·  {ruleNote}  ·  {DateTime.Now:HH:mm:ss}";
             StatusLine.Text = "проверка ссылки: " + label;
@@ -656,6 +665,103 @@ public partial class MainWindow : Window
         ReportDetail.Text = ReportsGrid.SelectedItem is ReportRow row
             ? $"{row.Time}  {row.Client}  [{row.Kind}]  {row.Version}  {row.Url}  {row.Result}"
             : string.Empty;
+    }
+
+    private void CheckUrl_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (CheckUrlHint is null) return;
+        CheckUrlHint.Visibility = string.IsNullOrWhiteSpace(CheckUrl.Text)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private void ScheduleTableLayout()
+    {
+        if (!IsLoaded) return;
+        Dispatcher.BeginInvoke(new Action(ApplyTableLayout), DispatcherPriority.ContextIdle);
+    }
+
+    private void ApplyTableLayout()
+    {
+        if (!IsLoaded) return;
+        var fontFamily = (FontFamily)FindResource("UiFont");
+        var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+
+        double Measure(string? text, double fontSize, FontWeight weight)
+        {
+            if (string.IsNullOrEmpty(text)) return 0;
+            var formatted = new FormattedText(
+                text,
+                CultureInfo.CurrentCulture,
+                FlowDirection.LeftToRight,
+                new Typeface(fontFamily, FontStyles.Normal, weight, FontStretches.Normal),
+                fontSize,
+                Brushes.White,
+                dpi);
+            return formatted.WidthIncludingTrailingWhitespace;
+        }
+
+        var grids = new[] { ClientsGrid, RequestsGrid, ReportsGrid, CheckGrid };
+        var naturalWidths = new List<double[]>();
+        var verticalScroll = new List<bool>();
+        var scrollbar = SystemParameters.VerticalScrollBarWidth;
+        double maxDesired = 0;
+
+        foreach (var grid in grids)
+        {
+            var items = grid.ItemsSource?.Cast<object>().ToList() ?? new List<object>();
+            var widths = new double[grid.Columns.Count];
+            for (var i = 0; i < grid.Columns.Count; i++)
+            {
+                var column = grid.Columns[i];
+                var width = Measure(column.Header?.ToString(), 10, FontWeights.Bold) + 20;
+                if (column is DataGridBoundColumn boundColumn &&
+                    boundColumn.Binding is System.Windows.Data.Binding binding &&
+                    binding.Path?.Path is { Length: > 0 } path)
+                {
+                    var format = binding.StringFormat;
+                    foreach (var item in items)
+                    {
+                        var value = item.GetType().GetProperty(path)?.GetValue(item);
+                        string? text;
+                        if (value is null) text = string.Empty;
+                        else if (!string.IsNullOrEmpty(format))
+                        {
+                            try { text = string.Format(CultureInfo.CurrentCulture, format, value); }
+                            catch (FormatException) { text = value.ToString(); }
+                        }
+                        else text = value.ToString();
+                        width = Math.Max(width, Measure(text, 11, FontWeights.Normal) + 20);
+                    }
+                }
+                widths[i] = Math.Ceiling(Math.Max(36, width));
+            }
+
+            var gridHeight = grid.ActualHeight;
+            if (double.IsNaN(gridHeight) || gridHeight <= 0) gridHeight = 400;
+            var needsScroll = items.Count * grid.RowHeight + grid.ColumnHeaderHeight + 2 > gridHeight;
+            verticalScroll.Add(needsScroll);
+            naturalWidths.Add(widths);
+            var desired = widths.Sum() + 2 + (needsScroll ? scrollbar : 0) + 1;
+            maxDesired = Math.Max(maxDesired, desired);
+        }
+
+        var available = ContentHost.ActualWidth - 26; // card padding 12*2 + border 1*2
+        if (double.IsNaN(available) || available < 200) available = 700;
+        var commonWidth = Math.Max(200, Math.Ceiling(Math.Min(maxDesired, available)));
+
+        for (var g = 0; g < grids.Length; g++)
+        {
+            var grid = grids[g];
+            var widths = naturalWidths[g];
+            var inner = commonWidth - 2 - (verticalScroll[g] ? scrollbar : 0) - 1;
+            var used = widths.Sum();
+            if (widths.Length > 0 && inner > used) widths[^1] += inner - used;
+            for (var i = 0; i < grid.Columns.Count; i++)
+                grid.Columns[i].Width = new DataGridLength(Math.Max(20, Math.Floor(widths[i])));
+            grid.Width = commonWidth;
+            grid.HorizontalAlignment = HorizontalAlignment.Left;
+        }
     }
 
     private System.Windows.Media.Brush ResolveBrush(string key) => (System.Windows.Media.Brush)FindResource(key);

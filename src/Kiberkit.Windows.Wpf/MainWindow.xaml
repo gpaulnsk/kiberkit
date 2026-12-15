@@ -163,7 +163,7 @@
                                         <Grid>
                                             <TextBox x:Name="ReportUrlBox" BorderThickness="0" Background="{StaticResource CanvasBrush}"
                                                      Padding="8" TextChanged="ReportUrl_Changed" />
-                                            <TextBlock x:Name="ReportUrlHint" Text="Вставьте сюда неработающую ссылку"
+                                            <TextBlock x:Name="ReportUrlHint" Text="Вставьте сюда неработающую ссылку " xml:space="preserve"
                                                        Foreground="{StaticResource MuteBrush}" FontSize="11"
                                                        Margin="10,9,0,0" IsHitTestVisible="False" />
                                         </Grid>
