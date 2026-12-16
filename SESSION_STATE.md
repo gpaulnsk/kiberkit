@@ -266,7 +266,7 @@ egress Cloudflare). Это значит, что сайты категории «
 ## ФИКС 14.10 ~20:00 — ЛОКДАУН ИНТЕРФЕЙСА И ФИКСАЦИЯ НАСТРОЕК ДЛЯ КЛИЕНТА
 ### Зачем
 Пользователь: «меньше ткнёт — меньше проблем». Переподключение/работа автоматизированы
-(autoRun/autoLaunch/smartReconnect уже стояли), поэтому интерфейс свёрнут до минимума,
+(autoRun/autoLaunch/smartReconnect уже стояли), поэтому интерфейс свёрнут до Киберкитмума,
 режим и профиль зафиксированы, авто-обновления отключены (пин на 2.0.1 — 2.0.4 отвергнут).
 ### Что сделано (скрипт `tools/lockdown_ui.ps1`, бэкап `settings-backup-1410/`)
 Один прогон по трём файлам: `%APPDATA%\KiberportalX\config.json`,
@@ -728,7 +728,7 @@ BIOS-SVM включён пользователем — фазы 7–10 прош�
   vtb/alfabank = SEC_E_UNTRUSTED_ROOT на ОБОИХ (корень/сертификат) — НЕ маршрутные.
 - **Итог:** массового класса «WARP душит ресурсы РУ-сайтов» НЕТ — все 44 не-.ru хоста (github, jsdelivr,
   yastatic, avatars.mds.yandex.net, habrastorage, 1tv.com, lenta.news…) здоровы через WARP 0.2-1.4 с.
-  Подтверждены 2 семейства (детерминизм ×2 прогонов): `*.1tv.ru` ВКЛЮЧАЯ www (SSL handshake fail 5 с
+  Подтверждены 2 семейства (детерКиберкитзм ×2 прогонов): `*.1tv.ru` ВКЛЮЧАЯ www (SSL handshake fail 5 с
   через прокси vs 200 0.5-0.9 с DIRECT; souz-spaseniya/veterani) и `corp.ivi.ru` (15 851/90 097 байт за
   18 с ×2 = точная копия mysku-симптома vs DIRECT 0.78 с).
 - Фикс: `DOMAIN-SUFFIX,1tv.ru,DIRECT` + `DOMAIN-SUFFIX,ivi.ru,DIRECT` — `tools/add_ru_audit.py`

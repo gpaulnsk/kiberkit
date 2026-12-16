@@ -6,6 +6,10 @@
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource CanvasBrush}">
 
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </Window.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -16,7 +20,7 @@
         <Grid Grid.Row="0" Margin="12,10,12,8">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="KIBERKIT" FontSize="15" FontWeight="Bold" />
-                <TextBlock x:Name="HeaderVersion" Text="v—" Style="{StaticResource Caption}" Margin="6,3,0,0" />
+                <TextBlock x:Name="HeaderVersion" Text="{Binding HeaderVersion}" Style="{StaticResource Caption}" Margin="6,3,0,0" />
             </StackPanel>
             <TextBlock x:Name="HeaderHint" Style="{StaticResource Caption}" HorizontalAlignment="Right"
                        VerticalAlignment="Center" Text="mihomo // local" />
@@ -29,57 +33,117 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                <Button x:Name="NavPower" Content="ПОДКЛЮЧЕНИЕ" Tag="power" Click="Nav_Click"
-                        Style="{StaticResource SecondaryButton}" HorizontalContentAlignment="Left"
-                        Padding="9,7" Margin="0,0,0,4" />
-                <Button x:Name="NavProfile" Content="ПРОФИЛЬ" Tag="profile" Click="Nav_Click"
-                        Style="{StaticResource SecondaryButton}" HorizontalContentAlignment="Left"
-                        Padding="9,7" Margin="0,0,0,4" />
-                <Button x:Name="NavSettings" Content="НАСТРОЙКИ" Tag="settings" Click="Nav_Click"
-                        Style="{StaticResource SecondaryButton}" HorizontalContentAlignment="Left"
-                        Padding="9,7" Margin="0,0,0,4" />
-                <Button x:Name="NavDiag" Content="ДИАГНОСТИКА" Tag="diag" Click="Nav_Click"
-                        Style="{StaticResource SecondaryButton}" HorizontalContentAlignment="Left"
-                        Padding="9,7" Margin="0,0,0,4" />
+                <Button x:Name="NavPower" Content="ПОДКЛЮЧЕНИЕ" Command="{Binding ShowPageCommand}" CommandParameter="power"
+                        HorizontalContentAlignment="Left" Padding="9,7" Margin="0,0,0,4">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ActivePage}" Value="power">
+                                    <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                                    <Setter Property="Foreground" Value="White" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button x:Name="NavProfile" Content="ПРОФИЛЬ" Command="{Binding ShowPageCommand}" CommandParameter="profile"
+                        HorizontalContentAlignment="Left" Padding="9,7" Margin="0,0,0,4">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ActivePage}" Value="profile">
+                                    <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                                    <Setter Property="Foreground" Value="White" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button x:Name="NavSettings" Content="НАСТРОЙКИ" Command="{Binding ShowPageCommand}" CommandParameter="settings"
+                        HorizontalContentAlignment="Left" Padding="9,7" Margin="0,0,0,4">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ActivePage}" Value="settings">
+                                    <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                                    <Setter Property="Foreground" Value="White" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button x:Name="NavDiag" Content="ДИАГНОСТИКА" Command="{Binding ShowPageCommand}" CommandParameter="diag"
+                        HorizontalContentAlignment="Left" Padding="9,7" Margin="0,0,0,4">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ActivePage}" Value="diag">
+                                    <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                                    <Setter Property="Foreground" Value="White" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
             </StackPanel>
 
             <Grid Grid.Column="1">
-                <ScrollViewer x:Name="PagePower" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer x:Name="PagePower" VerticalScrollBarVisibility="Auto"
+                              Visibility="{Binding IsPowerPage, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                         <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
                             <StackPanel>
-                                <Button x:Name="HdrConnect" Content="[-] ПОДКЛЮЧЕНИЕ" Tag="connect" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
-                                <StackPanel x:Name="BodyConnect" Margin="0,8,0,0" Visibility="Visible">
+                                <Button x:Name="HdrConnect" Content="{Binding ConnectHeader}" Command="{Binding ToggleCardCommand}"
+                                        CommandParameter="connect" Style="{StaticResource CardHeaderButton}" />
+                                <StackPanel x:Name="BodyConnect" Margin="0,8,0,0"
+                                            Visibility="{Binding IsConnectCardOpen, Converter={StaticResource BoolToVis}}">
                                     <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
                                     <Button x:Name="ConnectButton" Content="ПОДКЛЮЧИТЬ" Style="{StaticResource PrimaryButton}"
-                                            Click="Connect_Click" />
+                                            Command="{Binding ConnectCommand}" />
                                     <Button x:Name="DisconnectButton" Content="ОТКЛЮЧИТЬ" Style="{StaticResource DangerButton}"
-                                            Margin="0,8,0,0" Click="Disconnect_Click" />
+                                            Margin="0,8,0,0" Command="{Binding DisconnectCommand}" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
 
-                <ScrollViewer x:Name="PageConnect" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer x:Name="PageConnect" VerticalScrollBarVisibility="Auto"
+                              Visibility="{Binding IsSettingsPage, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                         <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
                             <StackPanel>
-                                <Button x:Name="HdrAutostart" Content="[+] АВТОЗАПУСК" Tag="autostart" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
-                                <StackPanel x:Name="BodyAutostart" Margin="0,8,0,0" Visibility="Collapsed">
+                                <Button x:Name="HdrAutostart" Content="{Binding AutostartHeader}" Command="{Binding ToggleCardCommand}"
+                                        CommandParameter="autostart" Style="{StaticResource CardHeaderButton}" />
+                                <StackPanel x:Name="BodyAutostart" Margin="0,8,0,0"
+                                            Visibility="{Binding IsAutostartCardOpen, Converter={StaticResource BoolToVis}}">
                                     <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
                                     <CheckBox x:Name="ChkAutostart" Content="Запускать при старте Windows"
-                                              Checked="Autostart_Changed" Unchecked="Autostart_Changed" />
+                                              IsChecked="{Binding AutostartEnabled, Mode=TwoWay}" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
 
                         <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
                             <StackPanel>
-                                <Button x:Name="HdrSettings" Content="[+] СОСТОЯНИЕ" Tag="settings" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
-                                <StackPanel x:Name="BodySettings" Margin="0,8,0,0" Visibility="Collapsed">
+                                <Button x:Name="HdrSettings" Content="{Binding SettingsHeader}" Command="{Binding ToggleCardCommand}"
+                                        CommandParameter="settings" Style="{StaticResource CardHeaderButton}" />
+                                <StackPanel x:Name="BodySettings" Margin="0,8,0,0"
+                                            Visibility="{Binding IsSettingsCardOpen, Converter={StaticResource BoolToVis}}">
                                     <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
-                                    <TextBlock x:Name="CoreState" Text="остановлено" FontSize="18" FontWeight="Bold" Margin="0,0,0,8" />
+                                    <TextBlock x:Name="CoreState" Text="{Binding CoreState}" FontSize="18" FontWeight="Bold"
+                                               FontFamily="{StaticResource UiFont}" Margin="0,0,0,8">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{StaticResource MuteBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsCoreRunning}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="110" />
@@ -91,70 +155,84 @@
                                             <RowDefinition Height="34" />
                                         </Grid.RowDefinitions>
                                         <TextBlock Grid.Row="0" Text="PROXY PORT" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                        <TextBox Grid.Row="0" Grid.Column="1" x:Name="ProxyPortBox" />
+                                        <TextBox Grid.Row="0" Grid.Column="1" x:Name="ProxyPortBox"
+                                                 Text="{Binding ProxyPortText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                         <TextBlock Grid.Row="1" Text="DNS PORT" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                        <TextBox Grid.Row="1" Grid.Column="1" x:Name="DnsPortBox" />
+                                        <TextBox Grid.Row="1" Grid.Column="1" x:Name="DnsPortBox"
+                                                 Text="{Binding DnsPortText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                         <TextBlock Grid.Row="2" Text="API PORT" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                        <TextBox Grid.Row="2" Grid.Column="1" x:Name="ApiPortBox" />
+                                        <TextBox Grid.Row="2" Grid.Column="1" x:Name="ApiPortBox"
+                                                 Text="{Binding ApiPortText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                     </Grid>
-                                    <CheckBox x:Name="ChkSystemProxy" Content="Включить системный прокси" Margin="0,8,0,0" />
-
+                                    <CheckBox x:Name="ChkSystemProxy" Content="Включить системный прокси" Margin="0,8,0,0"
+                                              IsChecked="{Binding SystemProxy, Mode=TwoWay}" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
 
                         <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
                             <StackPanel>
-                                <Button x:Name="HdrUpdate" Content="[+] ОБНОВЛЕНИЕ" Tag="update" Click="CardHeader_Click"
-                                        Style="{StaticResource CardHeaderButton}" />
-                                <StackPanel x:Name="BodyUpdate" Margin="0,8,0,0" Visibility="Collapsed">
+                                <Button x:Name="HdrUpdate" Content="{Binding UpdateHeader}" Command="{Binding ToggleCardCommand}"
+                                        CommandParameter="update" Style="{StaticResource CardHeaderButton}" />
+                                <StackPanel x:Name="BodyUpdate" Margin="0,8,0,0"
+                                            Visibility="{Binding IsUpdateCardOpen, Converter={StaticResource BoolToVis}}">
                                     <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
-                                    <TextBlock x:Name="VersionText" Style="{StaticResource Caption}" Margin="0,0,0,6" />
+                                    <TextBlock x:Name="VersionText" Text="{Binding VersionText}" Style="{StaticResource Caption}" Margin="0,0,0,6" />
                                     <StackPanel Orientation="Horizontal">
                                         <Button x:Name="CheckUpdateButton" Content="ПРОВЕРИТЬ" Style="{StaticResource SecondaryButton}"
-                                                Click="CheckUpdate_Click" />
+                                                Command="{Binding CheckUpdateCommand}" />
                                         <Button x:Name="ApplyUpdateButton" Content="ОБНОВИТЬ" Style="{StaticResource PrimaryButton}"
-                                                Margin="8,0,0,0" IsEnabled="False" Click="ApplyUpdate_Click" />
+                                                Margin="8,0,0,0" Command="{Binding ApplyUpdateCommand}" />
                                     </StackPanel>
                                     <TextBlock x:Name="UpdateStateText" Style="{StaticResource Caption}" Margin="0,8,0,0"
-                                               TextWrapping="Wrap" Text="не проверялось" />
-                                    <ProgressBar x:Name="UpdateProgress" Height="4" Minimum="0" Maximum="1" Value="0" Visibility="Collapsed" Margin="0,8,0,0" Foreground="{StaticResource AccentBrush}" Background="{StaticResource ElevatedBrush}" />
+                                               TextWrapping="Wrap" Text="{Binding UpdateStateText}" />
+                                    <ProgressBar x:Name="UpdateProgress" Height="4" Minimum="0" Maximum="1"
+                                                 Value="{Binding UpdateProgress, Mode=OneWay}"
+                                                 Visibility="{Binding IsUpdateProgressVisible, Converter={StaticResource BoolToVis}}"
+                                                 Margin="0,8,0,0" Foreground="{StaticResource AccentBrush}" Background="{StaticResource ElevatedBrush}" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
 
-                <ScrollViewer x:Name="PageEnroll" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer x:Name="PageEnroll" VerticalScrollBarVisibility="Auto"
+                              Visibility="{Binding IsProfilePage, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                         <Border Style="{StaticResource Card}" Padding="12">
                             <StackPanel>
-                                <Button x:Name="HdrEnroll" Content="[+] РЕГИСТРАЦИЯ НА СЕРВЕРЕ" Tag="enroll" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
-                                <StackPanel x:Name="BodyEnroll" Margin="0,8,0,0" Visibility="Collapsed">
+                                <Button x:Name="HdrEnroll" Content="{Binding EnrollHeader}" Command="{Binding ToggleCardCommand}"
+                                        CommandParameter="enroll" Style="{StaticResource CardHeaderButton}" />
+                                <StackPanel x:Name="BodyEnroll" Margin="0,8,0,0"
+                                            Visibility="{Binding IsEnrollCardOpen, Converter={StaticResource BoolToVis}}">
                                     <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
                                     <TextBlock Text="ПРОФИЛЬ" Style="{StaticResource CardTitle}" />
-                                    <TextBlock x:Name="ProfileName" TextWrapping="Wrap" Text="не найден" Margin="0,6,0,8" />
+                                    <TextBlock x:Name="ProfileName" TextWrapping="Wrap" Text="{Binding ProfileName}" Margin="0,6,0,8" />
                                     <Button x:Name="ReloadButton" Content="ОБНОВИТЬ ПРОФИЛЬ" Style="{StaticResource SecondaryButton}"
-                                            Click="Reload_Click" />
+                                            Command="{Binding ReloadProfileCommand}" />
                                     <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,12,0,12" />
                                     <TextBlock Text="ИМЯ КЛИЕНТА" Style="{StaticResource CardTitle}" />
-                                    <TextBox x:Name="EnrollNameBox" Width="200" HorizontalAlignment="Left" Margin="0,8,0,10" />
+                                    <TextBox x:Name="EnrollNameBox" Width="200" HorizontalAlignment="Left" Margin="0,8,0,10"
+                                             Text="{Binding EnrollName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                     <Button x:Name="EnrollButton" Content="ОТПРАВИТЬ ЗАЯВКУ" Style="{StaticResource PrimaryButton}"
-                                            HorizontalAlignment="Left" Click="Enroll_Click" />
+                                            HorizontalAlignment="Left" Command="{Binding EnrollCommand}" />
                                     <TextBlock x:Name="EnrollStatus" Style="{StaticResource Caption}" Margin="0,10,0,0"
-                                               TextWrapping="Wrap" Text="заявка не отправлена" />
+                                               TextWrapping="Wrap" Text="{Binding EnrollStatus}" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
 
-                <DockPanel x:Name="PageDiag" Visibility="Collapsed">
+                <DockPanel x:Name="PageDiag"
+                           Visibility="{Binding IsDiagPage, Converter={StaticResource BoolToVis}}">
                     <Border Style="{StaticResource Card}" Padding="12" VerticalAlignment="Top">
                         <StackPanel>
-                            <Button x:Name="HdrReport" Content="[+] ПРОВЕРКА ССЫЛОК" Tag="report" Click="CardHeader_Click" Style="{StaticResource CardHeaderButton}" />
-                            <StackPanel x:Name="BodyReport" Margin="0,8,0,0" Visibility="Collapsed">
-                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
+                            <Button x:Name="HdrReport" Content="{Binding ReportHeader}" Command="{Binding ToggleCardCommand}"
+                                    CommandParameter="report" Style="{StaticResource CardHeaderButton}" />
+                            <StackPanel x:Name="BodyReport" Margin="0,8,0,0"
+                                        Visibility="{Binding IsReportCardOpen, Converter={StaticResource BoolToVis}}">
+                                <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
                                 <Border BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1">
                                     <StackPanel>
                                         <Border Background="{StaticResource ElevatedBrush}" Padding="8,6">
@@ -162,24 +240,26 @@
                                         </Border>
                                         <Grid>
                                             <TextBox x:Name="ReportUrlBox" BorderThickness="0" Background="{StaticResource CanvasBrush}"
-                                                     Padding="8" TextChanged="ReportUrl_Changed" />
+                                                     Padding="8" Text="{Binding ReportUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                             <TextBlock x:Name="ReportUrlHint" Text="Вставьте сюда неработающую ссылку " xml:space="preserve"
                                                        Foreground="{StaticResource MuteBrush}" FontSize="11"
-                                                       Margin="10,9,0,0" IsHitTestVisible="False" />
+                                                       Margin="10,9,0,0" IsHitTestVisible="False"
+                                                       Visibility="{Binding IsReportUrlEmpty, Converter={StaticResource BoolToVis}}" />
                                         </Grid>
                                     </StackPanel>
                                 </Border>
                                 <Button x:Name="ReportButton" Content="ПРОВЕРИТЬ" Style="{StaticResource PrimaryButton}"
-                                        HorizontalAlignment="Left" Margin="0,10,0,0" Click="Report_Click" />
-                                <TextBlock x:Name="ReportStatus" Style="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                                        HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding ReportCommand}" />
+                                <TextBlock x:Name="ReportStatus" Style="{StaticResource Caption}" Margin="0,8,0,0"
+                                           TextWrapping="Wrap" Text="{Binding ReportStatus}" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
 
                     <Grid Visibility="Collapsed">
-                        <TextBox x:Name="UrlBox" Text="https://www.gstatic.com/generate_204" />
-                        <TextBlock x:Name="CheckStatus" Style="{StaticResource Caption}" />
-                        <DataGrid x:Name="CheckGrid">
+                        <TextBox x:Name="UrlBox" Text="{Binding CheckUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock x:Name="CheckStatus" Style="{StaticResource Caption}" Text="{Binding CheckStatus}" />
+                        <DataGrid x:Name="CheckGrid" ItemsSource="{Binding Checks}">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="URL" Binding="{Binding Url}" Width="*" />
                                 <DataGridTextColumn Header="РЕЖИМ" Binding="{Binding Mode}" Width="70" />
@@ -191,16 +271,31 @@
                 </DockPanel>
 
                 <Grid x:Name="LogHost" Visibility="Collapsed">
-                    <TextBox x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" />
+                    <TextBox x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                             Text="{Binding LogText, Mode=OneWay}" />
                 </Grid>
             </Grid>
         </Grid>
 
         <Border Grid.Row="2" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,1,0,0" Padding="12,6">
             <StackPanel Orientation="Horizontal">
-                <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{StaticResource DangerBrush}" VerticalAlignment="Center" />
-                <TextBlock x:Name="ConnectionStatusText" Text="Отключено" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" />
-                <TextBlock x:Name="StatusLine" Style="{StaticResource Caption}" Text="" Margin="8,0,0,0" VerticalAlignment="Center" />
+                <Ellipse x:Name="StatusDot" Width="8" Height="8" VerticalAlignment="Center">
+                    <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                            <Setter Property="Fill" Value="{StaticResource DangerBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                    <Setter Property="Fill" Value="{StaticResource WarningBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsCoreRunning}" Value="True">
+                                    <Setter Property="Fill" Value="{StaticResource SuccessBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Ellipse.Style>
+                </Ellipse>
+                <TextBlock x:Name="ConnectionStatusText" Text="{Binding ConnectionStatus}" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="StatusLine" Style="{StaticResource Caption}" Text="{Binding StatusLine}" Margin="8,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
         </Border>
     </Grid>

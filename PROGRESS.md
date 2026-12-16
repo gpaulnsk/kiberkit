@@ -23,7 +23,7 @@
 - Автоодобрение заявок `2026-12-15T23:59:59+07:00` истекло — новые заявки
   снова требуют одобрения в Киберкит Админ.
 
-## 0.5.18 — единый Киберкит на сайте (без Mini)
+## 0.5.18 — единый Киберкит на сайте (без Kiberkit)
 
 - Релиз **v0.5.18**: `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.5.18`.
 - Сайт `https://kiberkit.duckdns.org/` — только новые компоненты: **Киберкит**
@@ -33,8 +33,8 @@
   `/downloads/`, манифесты `/updates/{windows,android,admin,server}/latest.json`
   и общий `/latest.json`, правила `/rules/` (19 файлов), инструкция `/guide.md`.
 - Старые 3.10.86 и 0.1.4 убраны с сайта (404), их архивы, `latest.json`
-  старого формата и `latest-mini.json` больше не раздаются. Для уже
-  установленных 0.5.x оставлены копии `/mini/rules/*` и `/mini/updates/*`.
+  старого формата и `latest-Kiberkit.json` больше не раздаются. Для уже
+  установленных 0.5.x оставлены копии `/Kiberkit/rules/*` и `/Kiberkit/updates/*`.
   Legacy `kit-api` (`/api/*`, `/p/*`, профили, `/opt/kit-*`) не тронут —
   старые профили и клиенты продолжают работать.
 - Код: URL обновлений клиентов/админки → `/updates/...`; шаблон профиля
@@ -126,7 +126,7 @@
   зелёный статус «доступен» (12, как меню) и карточки «ОБНОВЛЕНИЕ»,
   «АВТОЗАГРУЗКА» (запуск админки при старте Windows скрыто в трее,
   `--tray`); обновление админки — манифест
-  `/mini/updates/admin/latest.json`, подтверждение, SHA256, помощник и
+  `/Kiberkit/updates/admin/latest.json`, подтверждение, SHA256, помощник и
   перезапуск; «Проверка» → «ДИАГНОСТИКА» / «ОТПРАВКА ССЫЛОК»; таблицы:
   строки 24, контент по центру, заголовки 26; в заголовке каждой
   карточки — серая кнопка «ОБНОВИТЬ»; все разделы сворачиваются `[+]/[-]`;
@@ -141,7 +141,7 @@
   статус-точка «Подключено/Отключено»; системный прокси ставится при
   подключении и снимается при отключении/выходе; апдейтер с прогресс-баром;
   «Отправка ссылок» в «Диагностике»; одиночный левый клик по значку в трее
-  открывает меню через нативный путь WinForms; «MINI» убрано из
+  открывает меню через нативный путь WinForms; «Kiberkit» убрано из
   заголовка окна, трея и установщика (KIBERKIT / Kiberkit).
 - **Android 0.5.16**: тёмная карточная тема; строка заголовка — слева
   «KIBERKIT vX», справа точка и статус «Подключено/Отключено»;
@@ -185,7 +185,7 @@
   российские приложения — напрямую, если не отмечены в allowlist.
 - **Аудит маршрутов 14.12.2026**: 2020 доменов правил/списков, direct vs
   proxy; отчёт `docs/ROUTING-AUDIT-20261214.md`, сырые данные
-  `artifacts/mini_route_audit.csv`. Вывод: DIRECT для RU-списков, VPS для
+  `artifacts/Kiberkit_route_audit.csv`. Вывод: DIRECT для RU-списков, VPS для
   YouTube/Telegram/AI, WARP для остального — текущие правила совпадают
   с замерами, менять не нужно. Списки содержат мёртвые домены (whitelist
   35%, geoblock 18%) — почистить отдельной задачей.
@@ -193,7 +193,7 @@
   `Directory.Build.props`; Android `ApplicationDisplayVersion` берёт
   `$(Version)`.
 - Апдейтеры используют манифесты **на сайте кита**:
-  `https://kiberkit.duckdns.org/mini/updates/windows/latest.json` и
+  `https://kiberkit.duckdns.org/Kiberkit/updates/windows/latest.json` и
   `.../android/latest.json` (без CDN-кэша, домен идёт DIRECT).
   GitHub raw не использовать: отдаёт закэшированный манифест.
 - TODO:
@@ -233,15 +233,15 @@
 - Ограничение MIUI: adb-нажатия и установка APK требуют Mi-аккаунта;
   обновления на телефоне ставятся вручную из «Загрузок».
 
-## Актуальный статус 10.12.2026 — Киберкит Мини
+## Актуальный статус 10.12.2026 — Киберкит
 
-- Киберкит разделён на клиент **Мини 0.2.0**, локальную админку и серверный
+- Киберкит разделён на клиент **Киберкит 0.2.0**, локальную админку и серверный
   control plane (`/opt/kiberkit-control`, `kit-control.service`).
 - Пилот client4: **PASS**. Peer `10.8.2.98` активен, старый `10.8.2.4`
   простаивает и сохранён как откат; после перезагрузки всё работает.
 - Полный профиль маршрутизации: **PASS** (VPS + WARP, AI/RU/YouTube/
-  Telegram, 19 rule-provider'ов на `kiberkit.duckdns.org/mini/rules/`).
-- Основной канал Mini пока 0.1.4; пилотный 0.2.0 — отдельно.
+  Telegram, 19 rule-provider'ов на `kiberkit.duckdns.org/Kiberkit/rules/`).
+- Основной канал Kiberkit пока 0.1.4; пилотный 0.2.0 — отдельно.
 - Миграция остальных клиентов отложена по решению владельца.
 - Публикация на GitHub: чек-лист `docs/GITHUB-PUBLISHING.md`
   (P0 — секреты/лицензии/scope/README, затем CI и релиз).
@@ -271,11 +271,11 @@
   Опасные действия — за гейтом «Разрешить изменения» + подтверждение.
   Проверено снимком окна на VM; боевая проверка на VPS — после настройки
   SSH-ключа и `%APPDATA%\Kiberkit\Admin\settings.json`.
-- Фаза 3 WPF-Мини (13.12.2026): Core — `RuntimeConfig` (порты, секрет,
+- Фаза 3 WPF-Киберкит (13.12.2026): Core — `RuntimeConfig` (порты, секрет,
   вырезание TUN и листенеров, подстановка ключа), `SecretStore`;
   Core.Windows — `WinInetProxy` (бэкап/восстановление системного прокси),
   `Autostart`, `MihomoProcess` (pid, ротация логов, ожидание API и портов),
-  ACL ключа через icacls. WPF-Мини: профиль, connect/disconnect, состояние,
+  ACL ключа через icacls. WPF-Киберкит: профиль, connect/disconnect, состояние,
   автозапуск, логи, диагностика, настройки; тема DESIGN, снимок окна
   проверен. Боевой self-test на VM (13.12.2026): mihomo v1.19.34,
   gstatic 204, deepl 200 через VPS, handshake на сервере (endpoint,
@@ -284,14 +284,14 @@
   WARP/MASQUE на этой VM нестабилен, поэтому runtime добавляет
   `kiberkit.duckdns.org → DIRECT` для загрузки rule-provider'ов.
   WireGuard-ключи генерируются в C# (BouncyCastle X25519, тест-вектор
-  RFC 7748); в Мини есть вкладка «Регистрация»: заявка, опрос статуса,
+  RFC 7748); в Киберкит есть вкладка «Регистрация»: заявка, опрос статуса,
   установка профиля с бэкапом.
-- Апдейтер Мини (13.12.2026): `UpdateService` (манифест, сравнение версий,
+- Апдейтер Киберкит (13.12.2026): `UpdateService` (манифест, сравнение версий,
   скачивание с SHA256, только https/loopback), `UpdateApplier` (бэкап,
   замена, откат, защита configs/data/logs/backups/settings/core).
   Self-update: helper из `%TEMP%`, ждёт PID, применяет и перезапускает.
   UI: «Проверить» / «Обновить» в настройках. Манифест
-  `https://kiberkit.duckdns.org/mini/wpf/latest.json` ещё не опубликован.
+  `https://kiberkit.duckdns.org/Kiberkit/wpf/latest.json` ещё не опубликован.
 - Фаза 4 Android (13.12.2026): собран AmneziaWG AAR
   (`android/awg-mobile`: amneziawg-go v3 + gomobile, arm64 + x86_64,
   5.7 МБ) — ядро для VpnService. Сборка — `build-aar.ps1` на VM
@@ -331,7 +331,7 @@
   официального исходника: Go 1.27.5, `with_gvisor`, `BUILD.txt` + GPL),
   `windows.yml` скачивает его и кладёт в `core\` zip; run 49100291209 —
   success. Windows теперь self-contained (win-x64) и с per-user
-  установщиком Inno Setup (`installer\kiberkit-mini.iss`): run
+  установщиком Inno Setup (`installer\Kiberkit.iss`): run
   49101615301 — success; установка/self-test/удаление на VM — PASS
   (269 файлов, 178 МБ, deepl 200, данные в `%APPDATA%` сохраняются).
   Распакованный релизный zip проверен self-test'ом на VM —
@@ -350,8 +350,8 @@
   эмулятор — Linux VM; сборка APK остаётся на server2025, установка —
   `adb install` в Linux VM.
 - План разработки и handoff: `docs/DEV-PLAN-WPF-MAUI.md`.
-- Подробности и следующие шаги: `docs/MINI-SPLIT-HANDOFF.md`,
-  `docs/MINI-PILOT-CLIENT4.md`.
+- Подробности и следующие шаги: `docs/Kiberkit-SPLIT-HANDOFF.md`,
+  `docs/Kiberkit-PILOT-CLIENT4.md`.
 
 ## Цель
 

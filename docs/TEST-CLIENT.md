@@ -1,6 +1,6 @@
 # Тестовый клиент `kk-wpf-test`
 
-Дата: 13.12.2026. Выделен для проверки WPF-Мини и нового клиента на VM 100.
+Дата: 13.12.2026. Выделен для проверки WPF-Киберкит и нового клиента на VM 100.
 
 ## Что создано
 
@@ -14,7 +14,7 @@
 
 ## Где лежит на VM 100 (`server2025`)
 
-`%APPDATA%\Kiberkit\Mini` (пользователь `OpenCode-Admin`):
+`%APPDATA%\Kiberkit\Kiberkit` (пользователь `OpenCode-Admin`):
 
 - `configs\kk-wpf-test\profiles\kk-wpf-test.yaml` — выданный профиль;
 - `configs\kk-wpf-test\device-token.txt` — токен устройства;

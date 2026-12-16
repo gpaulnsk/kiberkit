@@ -16,7 +16,7 @@ public partial class App : System.Windows.Application
         {
             try
             {
-                using var signal = EventWaitHandle.OpenExisting("KiberkitMini.Exit");
+                using var signal = EventWaitHandle.OpenExisting("Kiberkit.Exit");
                 signal.Set();
             }
             catch (Exception)

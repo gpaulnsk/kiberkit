@@ -5,12 +5,12 @@
 
 param(
     [string]$Vps = 'root@46.226.165.226',
-    [string]$LiveProfile = 'C:\OpenCode\KiberkitMini\configs\client1\profiles\client1.yaml',
+    [string]$LiveProfile = 'C:\OpenCode\Kiberkit\configs\client1\profiles\client1.yaml',
     [string]$RequestId = 'req_95ce5da1cb4d9a3e'
 )
 
 $ErrorActionPreference = 'Stop'
-$repo = 'C:\OpenCode\Kiberkit-Mini'
+$repo = 'C:\OpenCode\Kiberkit'
 $template = Join-Path $repo 'server\profile.full.template.yaml'
 $control = Join-Path $repo 'server\kk_control.py'
 $ctl = Join-Path $repo 'server\kkctl.py'

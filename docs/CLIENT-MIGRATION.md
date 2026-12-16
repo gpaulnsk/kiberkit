@@ -37,7 +37,7 @@
 1. Записать старый слот/имя (`clientN`) — он понадобится для уборки.
 2. Закрыть старый кит: трей → выход, снять автозапуск/watchdog.
    **Не удалять** старый кит и его профиль — пока это откат.
-3. Запустить `kiberkit-mini-setup.exe` 0.5.8 (per-user, без UAC),
+3. Запустить `Kiberkit-setup.exe` 0.5.8 (per-user, без UAC),
    открыть KIBERKIT.
 4. «РЕГИСТРАЦИЯ НА СЕРВЕРЕ» → имя `clientN` (латиница) → «ЗАЯВКА».
 
@@ -100,8 +100,8 @@
 
 ## Ссылки
 
-- Установщик Windows: `kiberkit-mini-setup.exe` из релиза 0.5.8.
-- Android APK: `https://kiberkit.duckdns.org/mini/updates/android/latest.json`
+- Установщик Windows: `Kiberkit-setup.exe` из релиза 0.5.8.
+- Android APK: `https://kiberkit.duckdns.org/Kiberkit/updates/android/latest.json`
   (или страница сайта кита).
 - Админка: `kiberkit-admin-win.zip` → `Kiberkit.Admin.Wpf.exe`.
 - CLI: `python3 /opt/kiberkit-control/kkctl.py requests|clients|approve <id> [slot]|revoke <id>`.

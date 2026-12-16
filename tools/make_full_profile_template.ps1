@@ -3,8 +3,8 @@
 # ASCII only.
 
 $ErrorActionPreference = 'Stop'
-$src = 'C:\OpenCode\KiberkitMini\configs\client1\profiles\client1.yaml'
-$out = 'C:\OpenCode\Kiberkit-Mini\server\profile.full.template.yaml'
+$src = 'C:\OpenCode\Kiberkit\configs\client1\profiles\client1.yaml'
+$out = 'C:\OpenCode\Kiberkit\server\profile.full.template.yaml'
 if (-not (Test-Path $src)) { throw ('source profile not found: ' + $src) }
 
 $text = [IO.File]::ReadAllText($src, [Text.Encoding]::UTF8)

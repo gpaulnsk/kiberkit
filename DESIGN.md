@@ -1,7 +1,7 @@
 # КИБЕРКИТ — DESIGN.md
 
 Адаптация terminal-native системы OpenCode (awesome-design-md) для
-in-product оболочек Киберкит: админки и Мини. Это не маркетинговый
+in-product оболочек Киберкит: админки и Киберкит. Это не маркетинговый
 cream-вариант, а тёмный TUI-слой: инструмент должен выглядеть как
 терминал, а не как лендинг.
 
@@ -56,7 +56,7 @@ cream-вариант, а тёмный TUI-слой: инструмент дол�
 
 - Base spacing 8 px; inner card padding 16 px; row height 27–30 px.
 - Admin width 900 px; content column follows the widest table (Reports).
-- Mini width 1000 px; cards align to an 8 px grid.
+- Kiberkit width 1000 px; cards align to an 8 px grid.
 - Section titles are plain text with `[+]`; separators are 1 px hairlines.
 - No decorative imagery, no shadows, no blur, no glow.
 
@@ -73,5 +73,5 @@ cream-вариант, а тёмный TUI-слой: инструмент дол�
 - Admin: `admin/KiberkitAdmin.ps1` tokens `$bg`, `$rail`, `$card`,
   `$card2`, `$line`, `$textColor`, `$muted`, `$accent`, `$accent2`,
   `$green`, `$red`.
-- Mini: `mini/bin/mini-window.ps1` uses the same token names.
+- Kiberkit: `Kiberkit/bin/Kiberkit-window.ps1` uses the same token names.
 - Fonts: all `New-Text` / `New-Button` / grid fonts use `$UiFont`.

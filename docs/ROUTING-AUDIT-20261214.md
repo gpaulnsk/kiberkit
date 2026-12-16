@@ -1,4 +1,4 @@
-# Аудит маршрутов Mini — 14.12.2026
+# Аудит маршрутов Kiberkit — 14.12.2026
 
 Сплошной замер по всем правилам и спискам текущего профиля (ПК, профиль `paul-pc`).
 Цель — понять, какие ресурсы держать на DIRECT, какие на WARP, какие на VPS,
@@ -27,9 +27,9 @@
     штатный путь проверен заново (ChatGPT 0.9 с, t.me 0.4 с,
     YouTube-домены 0.36–0.52 с).
 
-Сырые данные: `artifacts/mini_route_audit.csv` (домен, источники, target,
+Сырые данные: `artifacts/Kiberkit_route_audit.csv` (домен, источники, target,
 вердикт, коды и время direct/proxy). Отчёт генерируется
-`node tools/audit/mini_route_audit.mjs`; при необходимости — `--recheck`.
+`node tools/audit/Kiberkit_route_audit.mjs`; при необходимости — `--recheck`.
 
 ## Результаты (живые ответы и медиана времени)
 

@@ -107,5 +107,5 @@ domain:ru.ccb.com
 domain:bank131.com
 # РНКО АЗИЯПЭЙ ООО (Рег. № 3544)
 domain:asia-pay.ru
-# РНКО Люминис (АО) (Рег. № 3551)
+# РНКО ЛюКиберкитс (АО) (Рег. № 3551)
 domain:rncoluminis.ru

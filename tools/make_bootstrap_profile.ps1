@@ -1,9 +1,9 @@
 # make_bootstrap_profile.ps1 - build a DIRECT/WARP bootstrap profile from
-# an existing Mini profile. Output contains WARP keys and must stay gitignored.
+# an existing Kiberkit profile. Output contains WARP keys and must stay gitignored.
 
 param(
-    [string]$SourceProfile = 'C:\OpenCode\KiberkitMini\configs\client1\profiles\client1.yaml',
-    [string]$OutPath = 'C:\OpenCode\Kiberkit-Mini\mini\bootstrap\warp.yaml'
+    [string]$SourceProfile = 'C:\OpenCode\Kiberkit\configs\client1\profiles\client1.yaml',
+    [string]$OutPath = 'C:\OpenCode\Kiberkit\Kiberkit\bootstrap\warp.yaml'
 )
 
 $ErrorActionPreference = 'Stop'

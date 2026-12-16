@@ -72,7 +72,7 @@ FIELD SET for $name
 ГЛАВНОЕ: откройте CLIENT-GUIDE.md - там пошаговая инструкция для человека.
 
 Кратко:
-1. Запустить field.ps1 от администратора (кит без админа не работает).
+1. Запустить field.ps1 от адКиберкитстратора (кит без админа не работает).
 2. Работать в project\ (OpenCode CLI/TUI); правила - rules\base.yaml.
 3. Применить правило:  python tools\build_profiles.py --write
                         powershell -File tools\promote_profiles.ps1

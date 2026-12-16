@@ -9,7 +9,7 @@ Android-клиент, общая библиотека и серверный cont
 ## Статус
 
 - Версия: **0.1.1** (pre-release, идёт пилот).
-- Windows: WPF-Мини (подключение, трей, enrollment, обновление) и WPF-админка
+- Windows: WPF-Киберкит (подключение, трей, enrollment, обновление) и WPF-админка
   (заявки, клиенты, сервер, отчёты).
 - Android: MAUI-клиент на mihomo (gomobile AAR), VpnService, always-on,
   enrollment в приложении.
@@ -26,7 +26,7 @@ setup/zip и ядра (`mihomo.aar`, `mihomo.exe`) с контрольными �
 | `src/Kiberkit.Core` | общие модели, enrollment, профили, обновления |
 | `src/Kiberkit.Core.Windows` | WinInet-прокси, автозапуск, процесс mihomo |
 | `src/Kiberkit.Core.Android` | Android-специфичный код ядра |
-| `src/Kiberkit.Windows.Wpf` | WPF-Мини |
+| `src/Kiberkit.Windows.Wpf` | WPF-Киберкит |
 | `src/Kiberkit.Admin.Wpf` | WPF-админка |
 | `src/Kiberkit.Android.Maui` | Android-клиент (MAUI) |
 | `tests/Kiberkit.Tests` | xUnit-тесты |
@@ -42,7 +42,7 @@ setup/zip и ядра (`mihomo.aar`, `mihomo.exe`) с контрольными �
 
 ```powershell
 dotnet test tests/Kiberkit.Tests/Kiberkit.Tests.csproj -c Release
-dotnet publish src/Kiberkit.Windows.Wpf/Kiberkit.Windows.Wpf.csproj -c Release -r win-x64 --self-contained true -o out/mini
+dotnet publish src/Kiberkit.Windows.Wpf/Kiberkit.Windows.Wpf.csproj -c Release -r win-x64 --self-contained true -o out/Kiberkit
 dotnet publish src/Kiberkit.Admin.Wpf/Kiberkit.Admin.Wpf.csproj -c Release -o out/admin
 ```
 
@@ -54,7 +54,7 @@ dotnet workload install maui-android
 dotnet publish src/Kiberkit.Android.Maui/Kiberkit.Android.Maui.csproj -f net11.0-android -c Release -p:AndroidPackageFormats=apk
 ```
 
-Windows-установщик: Inno Setup 6, `installer/kiberkit-mini.iss`.
+Windows-установщик: Inno Setup 6, `installer/Kiberkit.iss`.
 
 CI: `.github/workflows/windows.yml` и `android.yml`; ядра не лежат в git,
 а скачиваются из Release-ассетов и проверяются по SHA256.

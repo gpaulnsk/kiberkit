@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-if (-not $PayloadZip) { $PayloadZip = Join-Path $root 'artifacts\mini-pilot\kiberkit-mini-0.2.0.zip' }
+if (-not $PayloadZip) { $PayloadZip = Join-Path $root 'artifacts\Kiberkit-pilot\Kiberkit-0.2.0.zip' }
 if (-not (Test-Path $PayloadZip)) { throw ('payload not found: ' + $PayloadZip) }
 if (-not $OutDir) { $OutDir = Split-Path $PayloadZip -Parent }
 $stage = Join-Path $env:TEMP ('kk-pilot-pkg-' + [guid]::NewGuid().ToString('N'))

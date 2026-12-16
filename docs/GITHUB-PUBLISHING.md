@@ -1,7 +1,7 @@
 # Публикация Киберкит на GitHub
 
 Черновик-чеклист от 12.12.2026. Цель — бесплатный open-source релиз
-Киберкит Мини/Админ/серверной части. Продажи нет, максимум — публичный
+Киберкит/Админ/серверной части. Продажи нет, максимум — публичный
 репозиторий и релизы. Code signing (SignPath Foundation) — позже, после
 стабилизации проекта.
 
@@ -14,7 +14,7 @@
 
 Публиковать:
 
-- `mini/` — клиент Мини (без `configs/`, `data/`, `logs/`, `backups/`,
+- `Kiberkit/` — клиент Киберкит (без `configs/`, `data/`, `logs/`, `backups/`,
   `core/*.exe`, `bin/kk-keygen.exe`, `bootstrap/warp.yaml`);
 - `admin/` — админка (без `settings.json`, `data/`, `logs/`);
 - `server/` — control plane и примеры конфигов (без `config.json`,
@@ -33,7 +33,7 @@
   `ROUTE-HANDOFF.md`, `.opencode/` — внутренние заметки и handoff;
 - `artifacts/` — рабочие выгрузки, отчёты, VPS-пробы;
 - `SECRETS.local.md`, `kiberkit/configs/`, `kiberkit/this-config/`,
-  `mini/configs/`, `mini/data/`, `mini/logs/`, `mini/backups/`;
+  `Kiberkit/configs/`, `Kiberkit/data/`, `Kiberkit/logs/`, `Kiberkit/backups/`;
 - `kiberkit/` — старый кит/легаси, если не хотите поддерживать его публично;
   лучше отдельный `legacy/`-архив или приватный репозиторий;
 - `poc/`, `sandbox_share/`, бэкапы, `*.log`, `*.exe`, `*.zip`, `*.db`,
@@ -45,31 +45,31 @@
 
 Уже хорошо:
 
-- `.gitignore` закрывает `SECRETS*.md`, `mini/bootstrap/warp.yaml`,
-  `mini/configs/`, `mini/data/`, `mini/logs/`, `mini/core/*.exe`,
-  `mini/bin/kk-keygen.exe`, `mini/settings.json`, `server/config.json`,
-  `server/control.db`, `server/admin.token`, `artifacts/mini*`;
+- `.gitignore` закрывает `SECRETS*.md`, `Kiberkit/bootstrap/warp.yaml`,
+  `Kiberkit/configs/`, `Kiberkit/data/`, `Kiberkit/logs/`, `Kiberkit/core/*.exe`,
+  `Kiberkit/bin/kk-keygen.exe`, `Kiberkit/settings.json`, `server/config.json`,
+  `server/control.db`, `server/admin.token`, `artifacts/Kiberkit*`;
 - `SECRETS.local.md` не в git и не встречается в истории;
-- `mini/bootstrap/warp.yaml` не в git и не встречается в истории;
+- `Kiberkit/bootstrap/warp.yaml` не в git и не встречается в истории;
 - крупных файлов >1 МБ в git нет;
-- для mihomo есть `mini/core/LICENSE` (GPL-3.0) и
-  `mini/core/SOURCE-OFFER.txt` с версией, ссылкой на исходники и SHA256.
+- для mihomo есть `Kiberkit/core/LICENSE` (GPL-3.0) и
+  `Kiberkit/core/SOURCE-OFFER.txt` с версией, ссылкой на исходники и SHA256.
 
 Требует внимания:
 
 - [ ] `kiberkit/bin/support-token.txt` — **в git**. Проверить, не живой ли
   это токен. Если да: отозвать/сменить, удалить из публичной ветки,
   при необходимости вычистить историю (`git filter-repo`).
-- [ ] `docs/MINI-TEST-TOKEN.md` — **в git**. Убедиться, что там только
+- [ ] `docs/Kiberkit-TEST-TOKEN.md` — **в git**. Убедиться, что там только
   тестовый/фиктивный токен; иначе санитизировать и почистить историю.
 - [ ] `artifacts/` — в git много внутренних файлов; убрать из публичного
   scope.
 - [ ] `shared/versions.json` содержит `host: 46.226.165.226` и image id.
   Решить, публиковать ли IP; лучше заменить на пример/переменную.
-- [ ] `mini/VERSION` = `0.2.0`, а `shared/versions.json` показывает
+- [ ] `Kiberkit/VERSION` = `0.2.0`, а `shared/versions.json` показывает
   client `0.1.4`. Синхронизировать версии.
 - [ ] Корневой `VERSION` = `2.6.0` (старый кит) может путать. Для нового
-  репозитория использовать версию Мини или убрать корневой VERSION.
+  репозитория использовать версию Киберкит или убрать корневой VERSION.
 - [ ] Нет корневого `README.md`, `LICENSE`, `SECURITY.md`,
   `CONTRIBUTING.md`, `.github/workflows/`.
 - [ ] Внутренние `AGENTS.md`, `SESSION_STATE.md`, `PROGRESS.md`,
@@ -84,9 +84,9 @@
 - [ ] Прогнать `gitleaks detect --source . --log-opts="--all"` или
   `trufflehog git file://. --only-verified`.
 - [ ] Проверить `git log --all -- <путь>` для:
-  `SECRETS.local.md`, `mini/bootstrap/warp.yaml`, `kiberkit/bin/support-token.txt`,
-  `docs/MINI-TEST-TOKEN.md`, `server/config.json`, `server/control.db`,
-  `server/admin.token`, `kiberkit/configs/`, `mini/configs/`.
+  `SECRETS.local.md`, `Kiberkit/bootstrap/warp.yaml`, `kiberkit/bin/support-token.txt`,
+  `docs/Kiberkit-TEST-TOKEN.md`, `server/config.json`, `server/control.db`,
+  `server/admin.token`, `kiberkit/configs/`, `Kiberkit/configs/`.
 - [ ] Если секрет найден в истории — **сначала отозвать/сменить**, потом
   чистить историю; иначе он останется в старых коммитах.
 - [ ] Убедиться, что в публичной ветке нет:
@@ -108,7 +108,7 @@
   - AmneziaWG/amneziawg-go/tools — лицензии upstream;
   - Caddy — Apache-2.0;
   - Python stdlib — PSF.
-- [ ] Сохранить `mini/core/LICENSE` и `mini/core/SOURCE-OFFER.txt` в
+- [ ] Сохранить `Kiberkit/core/LICENSE` и `Kiberkit/core/SOURCE-OFFER.txt` в
   релизе; не удалять при сборке.
 - [ ] Проверить, что WARP/MASQUE-ключи не являются частью «исходников»;
   они должны быть конфигом клиента, а не файлом в git.
@@ -117,7 +117,7 @@
 
 ### 3.3. Структура публичного репозитория
 
-- [ ] Создать чистую ветку/репозиторий `kiberkit` (или `kiberkit-mini`).
+- [ ] Создать чистую ветку/репозиторий `kiberkit` (или `Kiberkit`).
 - [ ] Перенести только публичный scope (см. раздел 1).
 - [ ] Добавить `.gitattributes`:
   - `*.cmd text eol=crlf` (cmd.exe требует CRLF);
@@ -148,11 +148,11 @@
 
 ### 3.5. Версии и артефакты
 
-- [ ] Синхронизировать `mini/VERSION`, `shared/versions.json`, тег релиза.
-- [ ] Определить SemVer: `0.2.0` для Мини, отдельные версии админки и
+- [ ] Синхронизировать `Kiberkit/VERSION`, `shared/versions.json`, тег релиза.
+- [ ] Определить SemVer: `0.2.0` для Киберкит, отдельные версии админки и
   серверного control plane.
 - [ ] Не публиковать персональные бандлы `client4` и т.п.; только
-  обезличенный `kiberkit-mini-<version>.zip`.
+  обезличенный `Kiberkit-<version>.zip`.
 - [ ] В релиз класть: программу, `README`, `LICENSE`, `SOURCE-OFFER`,
   `SHA256SUMS`, пример профиля без ключей.
 - [ ] Не класть в релиз `settings.json`, `configs/`, `data/`, логи,

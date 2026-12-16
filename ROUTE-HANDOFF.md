@@ -1,8 +1,8 @@
-# Маршруты Kiberkit Mini — передача заказчику
+# Маршруты Kiberkit — передача заказчику
 
 Дата: 08.12.2026. Прокси: `127.0.0.1:7890` (HTTP и SOCKS5), системный прокси включён.
-Рабочая копия: `C:\OpenCode\KiberkitMini`. Профиль:
-`C:\OpenCode\KiberkitMini\configs\client1\profiles\client1.yaml`.
+Рабочая копия: `C:\OpenCode\Kiberkit`. Профиль:
+`C:\OpenCode\Kiberkit\configs\client1\profiles\client1.yaml`.
 
 ## AMD
 
@@ -56,13 +56,13 @@ curl.exe -L --http1.1 `
 | `drivers.amd.com` | DIRECT |
 | `catalog.update.microsoft.com` | DIRECT |
 
-Telegram в клиенте: custom SOCKS5 `127.0.0.1:7890`. В окне Мини есть
+Telegram в клиенте: custom SOCKS5 `127.0.0.1:7890`. В окне Киберкит есть
 кнопка «Подключить ТГ».
 
 ## Проверка
 
 ```powershell
-powershell -File C:\OpenCode\KiberkitMini\KiberkitMini.ps1 -Status
+powershell -File C:\OpenCode\Kiberkit\Kiberkit.ps1 -Status
 ```
 
 Ожидается: `status=running`, `port=7890`, `proxy_listen=True`,

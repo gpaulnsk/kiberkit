@@ -1,6 +1,6 @@
 # План разработки WPF + MAUI и handoff
 
-Дата: 12.12.2026. Проект: `C:\OpenCode\Kiberkit-Mini`.
+Дата: 12.12.2026. Проект: `C:\OpenCode\Kiberkit`.
 Ветка: `feat/kiberkit-split` (HEAD — см. `git log`).
 
 Этот файл — точка входа для новой сессии DeepSeek v4.1 flash.
@@ -30,8 +30,8 @@
 
 ### Windows
 
-- Живой PowerShell-клиент `C:\OpenCode\KiberkitMini` — 0.1.4, client1.
-- PowerShell-Мини и админка — reference implementation поведения.
+- Живой PowerShell-клиент `C:\OpenCode\Kiberkit` — 0.1.4, client1.
+- PowerShell-Киберкит и админка — reference implementation поведения.
 - Не ломать их до PASS нового клиента.
 
 ### VM `server2025`
@@ -73,7 +73,7 @@
   CMFA/mihomo на AVD. Если AmneziaWG + MASQUE + rule-providers не
   работают — клиентский адаптер AmneziaWG/WireGuard, без изменения
   сервера.
-- **Порядок:** Core → WPF-админка → WPF-Мини → Android MAUI → CI → pilot.
+- **Порядок:** Core → WPF-админка → WPF-Киберкит → Android MAUI → CI → pilot.
 - **Два UI:** WPF XAML и MAUI XAML не разделяются; общая только логика.
 - **Никаких секретов** в git/логах; тестовые ключи только фиктивные.
 - **Не менять** `server/`, Proxmox, другие VM, client4 и старый кит.
@@ -90,7 +90,7 @@ src/Kiberkit.Android.Maui/  # MAUI Android
 tests/Kiberkit.Tests/       # xUnit
 ```
 
-Старые `mini/`, `admin/`, `shared/`, `server/` не перемещать до PASS.
+Старые `Kiberkit/`, `admin/`, `shared/`, `server/` не перемещать до PASS.
 `Core` не должен ссылаться на Windows/Android API; платформенное — в
 `Core.Windows`/`Core.Android`.
 
@@ -143,7 +143,7 @@ tests/Kiberkit.Tests/       # xUnit
 **Gate:** паритет с PowerShell-админкой; тестовая заявка проходит;
 боевые клиенты не затронуты.
 
-### Фаза 3. WPF-Мини
+### Фаза 3. WPF-Киберкит
 
 - [ ] Прокси WinINet, автозапуск, процесс mihomo, health/pid, runtime YAML,
       ACL ключа.
@@ -224,7 +224,7 @@ Kotlin/Compose.
 
 ```text
 Прочитай docs/DEV-PLAN-WPF-MAUI.md, docs/SETUP-WPF-MAUI.md и
-docs/MULTIPLATFORM-PROJECT.md. Работаем в C:\OpenCode\Kiberkit-Mini.
+docs/MULTIPLATFORM-PROJECT.md. Работаем в C:\OpenCode\Kiberkit.
 Начни с Фазы 0: проверь WinRM/toolchain/AVD, организуй синхронизацию
 кода с VM server2025, создай solution и пустые WPF/MAUI проекты,
 собери их и сделай commit skeleton. Сервер, Proxmox и client4 не трогай.

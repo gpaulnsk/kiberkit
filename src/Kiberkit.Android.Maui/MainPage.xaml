@@ -10,39 +10,39 @@
             <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,2">
                 <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
                     <Label Text="KIBERKIT" FontSize="18" FontAttributes="Bold" />
-                    <Label x:Name="VersionLabel" Text="v—" Style="{StaticResource KkCaption}" VerticalOptions="End" Margin="0,0,0,3" />
+                    <Label Text="{Binding VersionText}" Style="{StaticResource KkCaption}" VerticalOptions="End" Margin="0,0,0,3" />
                 </HorizontalStackLayout>
                 <HorizontalStackLayout Grid.Column="1" Spacing="6" HorizontalOptions="End" VerticalOptions="Center">
-                    <BoxView x:Name="StatusDot" WidthRequest="8" HeightRequest="8" CornerRadius="4"
-                             Color="{StaticResource KkDanger}" VerticalOptions="Center" />
-                    <Label x:Name="StatusLabel" Text="Отключено" FontSize="13" VerticalOptions="Center" />
+                    <BoxView WidthRequest="8" HeightRequest="8" CornerRadius="4"
+                             Color="{Binding StatusDotColor}" VerticalOptions="Center" />
+                    <Label Text="{Binding StatusText}" FontSize="13" VerticalOptions="Center" />
                 </HorizontalStackLayout>
             </Grid>
 
             <VerticalStackLayout Spacing="4" Margin="0,6,0,6" HorizontalOptions="Center">
-                <Grid x:Name="PowerButton" WidthRequest="164" HeightRequest="164" HorizontalOptions="Center">
+                <Grid WidthRequest="164" HeightRequest="164" HorizontalOptions="Center">
                     <Grid.GestureRecognizers>
-                        <TapGestureRecognizer Tapped="Power_Tapped" />
+                        <TapGestureRecognizer Command="{Binding TogglePowerCommand}" />
                     </Grid.GestureRecognizers>
                     <Ellipse Stroke="{StaticResource KkHairline}" StrokeThickness="1" StrokeDashArray="1,3" />
-                    <Ellipse x:Name="PowerRing" Margin="12" Stroke="{StaticResource KkAccent}" StrokeThickness="2" />
-                    <Path x:Name="PowerIcon" Fill="{StaticResource KkAccent}" Aspect="Uniform"
+                    <Ellipse Margin="12" Stroke="{Binding PowerBrush}" StrokeThickness="2" />
+                    <Path Fill="{Binding PowerBrush}" Aspect="Uniform"
                           WidthRequest="56" HeightRequest="56" HorizontalOptions="Center" VerticalOptions="Center"
                           Data="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z" />
                 </Grid>
-                <Label x:Name="PowerHintLabel" Text="нажмите, чтобы подключить" Style="{StaticResource KkCaption}"
+                <Label Text="{Binding PowerHintText}" Style="{StaticResource KkCaption}"
                        HorizontalTextAlignment="Center" />
             </VerticalStackLayout>
 
             <Border Style="{StaticResource KkCard}">
                 <VerticalStackLayout Spacing="8">
-                    <Grid ClassId="settings" HeightRequest="34" BackgroundColor="{StaticResource KkSurface}">
+                    <Grid HeightRequest="34" BackgroundColor="{StaticResource KkSurface}">
                         <Grid.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="Header_Tapped" />
+                            <TapGestureRecognizer Command="{Binding ToggleSettingsCommand}" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrSettingsLabel" Text="[+]   НАСТРОЙКИ" Style="{StaticResource KkSectionTitle}" VerticalOptions="Center" />
+                        <Label Text="{Binding SettingsHeaderText}" Style="{StaticResource KkSectionTitle}" VerticalOptions="Center" />
                     </Grid>
-                    <VerticalStackLayout x:Name="BodySettings" IsVisible="False" Spacing="10">
+                    <VerticalStackLayout IsVisible="{Binding IsSettingsExpanded}" Spacing="10">
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,2" />
                         <Grid ColumnDefinitions="*,Auto">
                             <VerticalStackLayout Spacing="2" VerticalOptions="Center">
@@ -50,60 +50,63 @@
                                 <Label Text="запускать кит при загрузке телефона" Style="{StaticResource KkCaption}" />
                                 <Label Text="на MIUI разрешите автозапуск в Безопасности" Style="{StaticResource KkCaption}" FontSize="11" />
                             </VerticalStackLayout>
-                            <Switch x:Name="AutostartSwitch" Grid.Column="1" OnColor="{StaticResource KkAccent}"
-                                    VerticalOptions="Center" Toggled="Autostart_Toggled" />
+                            <Switch Grid.Column="1" IsToggled="{Binding Autostart, Mode=TwoWay}" OnColor="{StaticResource KkAccent}"
+                                    VerticalOptions="Center" />
                         </Grid>
-                        <Button x:Name="OpenAutostartSettingsButton" Text="ОТКРЫТЬ НАСТРОЙКИ АВТОЗАПУСКА"
-                                Style="{StaticResource KkSecondary}" Clicked="OpenAutostartSettings_Clicked" />
+                        <Button Text="ОТКРЫТЬ НАСТРОЙКИ АВТОЗАПУСКА"
+                                Style="{StaticResource KkSecondary}" Command="{Binding OpenAutostartSettingsCommand}" />
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" />
                         <Label Text="Настройки VPN" FontAttributes="Bold" FontSize="15" />
-                        <Button x:Name="OpenVpnSettingsButton" Text="ОТКРЫТЬ НАСТРОЙКИ VPN" Style="{StaticResource KkSecondary}"
-                                Clicked="OpenVpnSettings_Clicked" />
+                        <Button Text="ОТКРЫТЬ НАСТРОЙКИ VPN" Style="{StaticResource KkSecondary}"
+                                Command="{Binding OpenVpnSettingsCommand}" />
                         <Label Text="Проверка ссылок" FontAttributes="Bold" FontSize="15" />
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" />
                         <Label Text="если сайт не открывается — проверьте ссылку: сервер подберёт рабочий маршрут" Style="{StaticResource KkCaption}" />
-                        <Entry x:Name="ReportUrlEntry" Placeholder="https://..." Keyboard="Url" Style="{StaticResource KkEntry}" />
-                        <Button x:Name="ReportButton" Text="ПРОВЕРИТЬ" Style="{StaticResource KkPrimary}" Clicked="Report_Clicked" />
-                        <Label x:Name="ReportStatusLabel" Text="" Style="{StaticResource KkCaption}" />
+                        <Entry Placeholder="https://..." Keyboard="Url" Style="{StaticResource KkEntry}"
+                               Text="{Binding ReportUrl, Mode=TwoWay}" />
+                        <Button Text="ПРОВЕРИТЬ" Style="{StaticResource KkPrimary}" Command="{Binding ReportCommand}" />
+                        <Label Text="{Binding ReportStatus}" Style="{StaticResource KkCaption}" />
                     </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>
 
             <Border Style="{StaticResource KkCard}">
                 <VerticalStackLayout Spacing="8">
-                    <Grid ClassId="enroll" HeightRequest="34" BackgroundColor="{StaticResource KkSurface}">
+                    <Grid HeightRequest="34" BackgroundColor="{StaticResource KkSurface}">
                         <Grid.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="Header_Tapped" />
+                            <TapGestureRecognizer Command="{Binding ToggleEnrollCommand}" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrEnrollLabel" Text="[+]   РЕГИСТРАЦИЯ НА СЕРВЕРЕ" Style="{StaticResource KkSectionTitle}" VerticalOptions="Center" />
+                        <Label Text="{Binding EnrollHeaderText}" Style="{StaticResource KkSectionTitle}" VerticalOptions="Center" />
                     </Grid>
-                    <VerticalStackLayout x:Name="BodyEnroll" IsVisible="False" Spacing="8">
+                    <VerticalStackLayout IsVisible="{Binding IsEnrollExpanded}" Spacing="8">
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
-                        <Entry x:Name="EnrollNameEntry" Placeholder="имя клиента" Style="{StaticResource KkEntry}" />
+                        <Entry Placeholder="имя клиента" Style="{StaticResource KkEntry}"
+                               Text="{Binding EnrollName, Mode=TwoWay}" />
                         <HorizontalStackLayout Spacing="8">
-                            <Button x:Name="EnrollButton" Text="ЗАЯВКА" Style="{StaticResource KkPrimary}" Clicked="Enroll_Clicked" />
-                            <Button x:Name="PollButton" Text="ПРОВЕРИТЬ" Style="{StaticResource KkSecondary}" Clicked="Poll_Clicked" />
+                            <Button Text="ЗАЯВКА" Style="{StaticResource KkPrimary}" Command="{Binding EnrollCommand}" />
+                            <Button Text="ПРОВЕРИТЬ" Style="{StaticResource KkSecondary}" Command="{Binding PollCommand}" />
                         </HorizontalStackLayout>
-                        <Label x:Name="EnrollStatusLabel" Text="—" Style="{StaticResource KkCaption}" />
+                        <Label Text="{Binding EnrollStatus}" Style="{StaticResource KkCaption}" />
                     </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>
 
             <Border Style="{StaticResource KkCard}">
                 <VerticalStackLayout Spacing="8">
-                    <Grid ClassId="update" HeightRequest="34" BackgroundColor="{StaticResource KkSurface}">
+                    <Grid HeightRequest="34" BackgroundColor="{StaticResource KkSurface}">
                         <Grid.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="Header_Tapped" />
+                            <TapGestureRecognizer Command="{Binding ToggleUpdateCommand}" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrUpdateLabel" Text="[+]   ОБНОВЛЕНИЕ" Style="{StaticResource KkSectionTitle}" VerticalOptions="Center" />
+                        <Label Text="{Binding UpdateHeaderText}" Style="{StaticResource KkSectionTitle}" VerticalOptions="Center" />
                     </Grid>
-                    <VerticalStackLayout x:Name="BodyUpdate" IsVisible="False" Spacing="8">
+                    <VerticalStackLayout IsVisible="{Binding IsUpdateExpanded}" Spacing="8">
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
-                        <Label x:Name="UpdateStatusLabel" Text="не проверялось" Style="{StaticResource KkCaption}" />
-                        <ProgressBar x:Name="UpdateProgress" IsVisible="False" Progress="0" ProgressColor="{StaticResource KkAccent}" Margin="0,4,0,4" />
+                        <Label Text="{Binding UpdateStatus}" Style="{StaticResource KkCaption}" />
+                        <ProgressBar IsVisible="{Binding IsUpdateProgressVisible}" Progress="{Binding UpdateProgressValue}"
+                                     ProgressColor="{StaticResource KkAccent}" Margin="0,4,0,4" />
                         <HorizontalStackLayout Spacing="8">
-                            <Button x:Name="CheckUpdateButton" Text="ПРОВЕРИТЬ" Style="{StaticResource KkSecondary}" Clicked="CheckUpdate_Click" />
-                            <Button x:Name="ApplyUpdateButton" Text="ОБНОВИТЬ" Style="{StaticResource KkPrimary}" IsEnabled="False" Clicked="ApplyUpdate_Click" />
+                            <Button Text="ПРОВЕРИТЬ" Style="{StaticResource KkSecondary}" Command="{Binding CheckUpdateCommand}" />
+                            <Button Text="ОБНОВИТЬ" Style="{StaticResource KkPrimary}" Command="{Binding ApplyUpdateCommand}" />
                         </HorizontalStackLayout>
                     </VerticalStackLayout>
                 </VerticalStackLayout>
@@ -111,17 +114,17 @@
 
             <Border Style="{StaticResource KkCard}">
                 <VerticalStackLayout Spacing="8">
-                    <Grid ClassId="apps" HeightRequest="34" BackgroundColor="{StaticResource KkSurface}">
+                    <Grid HeightRequest="34" BackgroundColor="{StaticResource KkSurface}">
                         <Grid.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="Header_Tapped" />
+                            <TapGestureRecognizer Command="{Binding ToggleAppsCommand}" />
                         </Grid.GestureRecognizers>
-                        <Label x:Name="HdrAppsLabel" Text="[+]   ПРИЛОЖЕНИЯ ЧЕРЕЗ VPN" Style="{StaticResource KkSectionTitle}" VerticalOptions="Center" />
+                        <Label Text="{Binding AppsHeaderText}" Style="{StaticResource KkSectionTitle}" VerticalOptions="Center" />
                     </Grid>
-                    <VerticalStackLayout x:Name="BodyApps" IsVisible="False" Spacing="8">
+                    <VerticalStackLayout IsVisible="{Binding IsAppsExpanded}" Spacing="8">
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" Margin="0,0,0,8" />
                         <Label Text="Отметьте приложения, которые пойдут через VPN" Style="{StaticResource KkCaption}" />
                         <Label Text="Изменения применятся после переподключения VPN." Style="{StaticResource KkCaption}" />
-                        <VerticalStackLayout x:Name="AppsList" Spacing="0">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Apps}" Spacing="0">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
                                     <Grid Padding="0,6" ColumnDefinitions="*,Auto">
@@ -131,7 +134,7 @@
                                         </VerticalStackLayout>
                                         <CheckBox Grid.Column="1" IsChecked="{Binding Included, Mode=TwoWay}"
                                                   Color="{StaticResource KkAccent}"
-                                                  CheckedChanged="Included_Changed" VerticalOptions="Center" />
+                                                  VerticalOptions="Center" />
                                     </Grid>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>

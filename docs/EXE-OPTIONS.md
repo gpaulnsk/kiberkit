@@ -1,7 +1,7 @@
 # Киберкит в формате EXE — варианты и анализ
 
 Дата: 12.12.2026. Это исследование вариантов, без начала переписывания.
-Текущий стек: PowerShell 5.1 + WinForms (Мини и Админ), Go-keygen,
+Текущий стек: PowerShell 5.1 + WinForms (Киберкит и Админ), Go-keygen,
 готовый `mihomo.exe` (Go), серверный control plane на Python.
 
 Сейчас на машине **нет** `dotnet` и Visual Studio, поэтому C#-варианты
@@ -26,7 +26,7 @@
 
 | Вариант | Скорость старта | Размер | UI/трей | Админ-таблицы | Трудозатраты | Итог |
 |---|---|---|---|---|---|---|
-| PowerShell + PS2EXE | как сейчас | малый | как сейчас | как сейчас | минимальные | не рекомендую |
+| PowerShell + PS2EXE | как сейчас | малый | как сейчас | как сейчас | Киберкитмальные | не рекомендую |
 | PowerShell + C#-лаунчер | лучше на 0.5–1 с | +5–20 МБ | как сейчас | как сейчас | низкие | компромисс |
 | **C# WinForms (.NET 10)** | быстрый | 60–150 МБ self-contained | нативный трей | DataGridView | средние/высокие | **рекомендую** |
 | C# WPF (.NET 10) | быстрый | 60–150 МБ | нужен пакет трея | DataGrid | выше | если нужен богатый UI |
@@ -50,7 +50,7 @@
 
 ### Как реализовать
 
-- `Invoke-ps2exe .\KiberkitMini.ps1 .\KiberkitMini.exe -noConsole`.
+- `Invoke-ps2exe .\Kiberkit.ps1 .\Kiberkit.exe -noConsole`.
 - Либо C#-лаунчер, который запускает `powershell.exe -File ...` скрыто.
 - Inno Setup собирает установщик, кладёт exe/скрипты, создаёт ярлык и
   HKCU Run.
@@ -108,7 +108,7 @@ dotnet --info
 ```
 Kiberkit.sln
   src/Kiberkit.Core/          — модели, JSON, YAML, HTTP, процессы, обновления
-  src/Kiberkit.Mini/          — WinForms-трей и окно Мини
+  src/Kiberkit.Kiberkit/          — WinForms-трей и окно Киберкит
   src/Kiberkit.Admin/         — WinForms-админка
   tests/Kiberkit.Tests/       — xUnit
 ```
@@ -119,14 +119,14 @@ Kiberkit.sln
 
 | Сейчас | C# |
 |---|---|
-| `KiberkitMini.ps1` | `MiniHost`, `CoreManager`, `TrayApp` |
-| `mini-window.ps1` | `MainForm` + `NotifyIcon` |
+| `Kiberkit.ps1` | `MiniHost`, `CoreManager`, `TrayApp` |
+| `Kiberkit-window.ps1` | `MainForm` + `NotifyIcon` |
 | `enroll-lib.ps1` / `enroll-window.ps1` | `EnrollmentService` + `EnrollForm` |
 | `update-kit.ps1` | `UpdateService` (HttpClient, SHA256, ZipFile, backup) |
 | `diagnose.ps1` | `DiagnosticsService` |
-| `mini-lib.ps1` | `Settings`, `ProfileService`, `WinInetProxy`, `Autostart` |
+| `Kiberkit-lib.ps1` | `Settings`, `ProfileService`, `WinInetProxy`, `Autostart` |
 | `admin-lib.ps1` | `ControlClient` (SSH.NET/HttpClient), `AdminForms` |
-| `Start-Mini.cmd`, `*.vbs` | `KiberkitMini.exe` + HKCU Run |
+| `Start-Kiberkit.cmd`, `*.vbs` | `Kiberkit.exe` + HKCU Run |
 | `kk-keygen.exe` | пока оставить Go-бинарник |
 
 Ядро `mihomo.exe` остаётся отдельным процессом. Серверный Python не
@@ -156,7 +156,7 @@ Kiberkit.sln
 Self-contained (рекомендуется для клиентов, нет зависимости от runtime):
 
 ```powershell
-dotnet publish src/Kiberkit.Mini -c Release -r win-x64 `
+dotnet publish src/Kiberkit.Kiberkit -c Release -r win-x64 `
   --self-contained true -p:PublishSingleFile=true `
   -p:IncludeNativeLibrariesForSelfExtract=true
 ```
@@ -164,7 +164,7 @@ dotnet publish src/Kiberkit.Mini -c Release -r win-x64 `
 Framework-dependent (меньше размер, нужен .NET Desktop Runtime):
 
 ```powershell
-dotnet publish src/Kiberkit.Mini -c Release -r win-x64 `
+dotnet publish src/Kiberkit.Kiberkit -c Release -r win-x64 `
   --self-contained false -p:PublishSingleFile=true
 ```
 
@@ -182,7 +182,7 @@ dotnet publish src/Kiberkit.Mini -c Release -r win-x64 `
 - настоящий EXE без PowerShell;
 - быстрый старт, нативный трей;
 - проще подписать и обновлять;
-- одна кодовая база C# для Мини и Админа;
+- одна кодовая база C# для Киберкит и Админа;
 - хорошая поддержка .NET 10 до 2028.
 
 ### Минусы
@@ -195,7 +195,7 @@ dotnet publish src/Kiberkit.Mini -c Release -r win-x64 `
 - риск регрессий выше, чем у упаковки.
 
 **Вывод:** лучший целевой вариант. Идти поэтапно: сначала Админ, потом
-ядро Мини, потом UI.
+ядро Киберкит, потом UI.
 
 ## 5. Вариант C — гибрид: C#-лаунчер + PowerShell
 
@@ -207,7 +207,7 @@ dotnet publish src/Kiberkit.Mini -c Release -r win-x64 `
 ### Как реализовать
 
 - C# WinForms-трей/лаунчер с иконкой и меню;
-- по действию запускает текущие `KiberkitMini.ps1`/`enroll-window.ps1`
+- по действию запускает текущие `Kiberkit.ps1`/`enroll-window.ps1`
   скрыто;
 - автозапуск и системный прокси можно оставить в PowerShell.
 
@@ -364,7 +364,7 @@ portable EXE и трей без MSIX.
   «пакета в системе» нет.
 - WinUI 3 дополнительно требует Windows App SDK Runtime (или
   self-contained); Mica/Fluent на Windows 10 может деградировать до
-  fallback, но приложение работает. Минимальную версию Windows 10
+  fallback, но приложение работает. Киберкитмальную версию Windows 10
   проверить по выбранной версии Windows App SDK.
 - WPF работает на Windows 10/11 через .NET 10 Windows Desktop; трей —
   Win32 `Shell_NotifyIcon` под капотом пакета.
@@ -383,7 +383,7 @@ GitHub:
 - SignPath: managed NuGet-пакеты — нормально; главный вопрос — opaque
   бинарники вроде `mihomo.exe`, а не WPF-библиотеки.
 
-Минимальные зависимости:
+Киберкитмальные зависимости:
 
 - WPF + `System.Windows.Forms.NotifyIcon` (включить
   `<UseWindowsForms>true</UseWindowsForms>` вместе с WPF) — без
@@ -462,7 +462,7 @@ CGO/MinGW, меньше готовых админ-компонентов.
 
 **Windows 10/11:**
 
-- Wails v2/v3: минимум Windows 10 1909+, полноценно — 19041+;
+- Wails v2/v3: Киберкитмум Windows 10 1909+, полноценно — 19041+;
 - нужен WebView2; на Windows 11 он есть, на Windows 10 — обычно есть,
   иначе установщик должен его поставить;
 - UI — это WebView2, не нативные контролы; поведение зависит от версии
@@ -539,9 +539,9 @@ CGO/MinGW, меньше готовых админ-компонентов.
 1. **Solution + Core**: модели, JSON, YAML, процессы, HTTP, тесты.
 2. **Админка на C#**: WinForms, SSH.NET/HttpClient, заявки/клиенты/отчёты.
    Риск для VPN нулевой, можно проверить стек.
-3. **Ядро Мини**: настройки, профили, запуск/остановка mihomo, системный
+3. **Ядро Киберкит**: настройки, профили, запуск/остановка mihomo, системный
    прокси, автозапуск, updater, enrollment, диагностика.
-4. **UI Мини**: трей, окно, статусы, локализация, тема `DESIGN.md`.
+4. **UI Киберкит**: трей, окно, статусы, локализация, тема `DESIGN.md`.
 5. **Упаковка**: self-contained publish, Inno Setup, HKCU Run, uninstall.
 6. **CI/релиз**: сборка, тесты, SHA256, GitHub Release; SignPath позже.
 7. **Удаление PowerShell** из рантайма; скрипты оставить для миграции
@@ -550,8 +550,8 @@ CGO/MinGW, меньше готовых админ-компонентов.
 ### Ориентировочная трудоёмкость
 
 - Админка: 1–2 недели;
-- ядро Мини: 2–3 недели;
-- UI Мини + полировка: 2–3 недели;
+- ядро Киберкит: 2–3 недели;
+- UI Киберкит + полировка: 2–3 недели;
 - упаковка/CI/тесты: 1–2 недели.
 
 Оценка зависит от того, насколько полно переносить диагностику,
@@ -582,7 +582,7 @@ CGO/MinGW, меньше готовых админ-компонентов.
 - [ ] На каких Windows работают клиенты (10/11; не 7/8).
 - [ ] Нужен ли self-contained exe (большой, без runtime) или можно
       ставить .NET Desktop Runtime.
-- [ ] Нужен ли администратору отдельный exe или можно оставить
+- [ ] Нужен ли адКиберкитстратору отдельный exe или можно оставить
       PowerShell-админку до миграции.
 - [ ] Готовы ли поддерживать два стека на время перехода.
 - [ ] Есть ли время на регрессию VPN/прокси/автозапуска.
@@ -592,7 +592,7 @@ CGO/MinGW, меньше готовых админ-компонентов.
 
 - **Упаковка PS2EXE** — не даёт скорости и плохо подписывается.
 - **Гибрид** — быстрый путь к EXE, но PowerShell остаётся.
-- **C# WinForms .NET 10** — лучший баланс для Мини и Админа; требует
+- **C# WinForms .NET 10** — лучший баланс для Киберкит и Админа; требует
   VS 2026 + .NET desktop workload, но даёт настоящий EXE, трей,
   DataGridView, автозапуск и нормальную подпись.
 - **WPF** — богаче UI, но больше XAML; остаётся portable EXE, трей через

@@ -220,6 +220,7 @@ public sealed class AdminMainViewModel : ObservableObject
         {
             if (!SetProperty(ref _isWriteEnabled, value)) return;
             WriteStateText = value ? "вкл" : "выкл";
+            OnPropertyChanged(nameof(WriteStateText));
             RaiseActionCommands();
         }
     }
@@ -288,9 +289,19 @@ public sealed class AdminMainViewModel : ObservableObject
         catch (Exception) { EditAdminToken = string.Empty; }
     }
 
+    private void NormalizeMoveTarget()
+    {
+        if (MoveTargetServer is null ||
+            string.Equals(MoveTargetServer.Id, SelectedServer?.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            MoveTargetServer = Servers.FirstOrDefault(s => !string.Equals(s.Id, SelectedServer?.Id, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
     private async Task SelectServerChangedAsync()
     {
         ApplySelectedServerToEditor();
+        NormalizeMoveTarget();
         await LoadEditorTokenAsync(SelectedServer, default);
         if (!_initialized) return;
         SaveDocument();
@@ -357,7 +368,7 @@ public sealed class AdminMainViewModel : ObservableObject
         SelectedServer = profile;
         _suppressSelection = false;
         ApplySelectedServerToEditor();
-        MoveTargetServer ??= Servers.FirstOrDefault(s => !string.Equals(s.Id, profile.Id, StringComparison.OrdinalIgnoreCase));
+        NormalizeMoveTarget();
         if (!string.IsNullOrWhiteSpace(EditAdminToken))
             await _tokens.SetAsync(profile.Id, EditAdminToken.Trim());
         SaveDocument();
@@ -398,7 +409,7 @@ public sealed class AdminMainViewModel : ObservableObject
         await _tokens.RemoveAsync(target.Id);
         _suppressSelection = true;
         SelectedServer = Servers[0];
-        MoveTargetServer = Servers.FirstOrDefault(s => !string.Equals(s.Id, SelectedServer?.Id, StringComparison.OrdinalIgnoreCase));
+        NormalizeMoveTarget();
         _suppressSelection = false;
         ApplySelectedServerToEditor();
         _client = null;
