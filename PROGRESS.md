@@ -3,7 +3,42 @@
 > Для новой сессии сначала прочитать `HANDOFF.md` (статус + план P0/P1/P2),
 > затем этот файл и `git log --oneline -6`.
 
-Обновлено: 16.12.2026. Текущая версия: **0.5.19** (Windows/Android/Admin/Server, VersionCode 519).
+Обновлено: 16.12.2026. Текущая версия: **0.6.0** (Windows/Android/Admin/Server, VersionCode 600).
+
+## 0.6.0 — review, MVVM, мультисерверность, SSH-деплой
+
+- Релиз **v0.6.0**: `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.6.0`.
+- **Review:** `docs/REVIEW-20261216.md`; исправлены SSRF/активный токен отчётов,
+  `TEMPLATE_LOCK`, идемпотентный revoke, HTTPS-ограничение `AdminApiClient`,
+  UTF-8 SSH, бэкап/откат ключа при регистрации, путь `device-token.txt` в
+  Android-клиенте, статус подключения WPF, временный файл/сравнение версий в
+  `UpdateService`, валидация `RemoteDir`, timeout/отмена SSH-команд.
+- **MVVM:** `Kiberkit.Core/Mvvm` (ObservableObject/RelayCommand/AsyncRelayCommand);
+  Киберкит Админ Windows и Android на общем `AdminMainViewModel`; Windows-клиент —
+  `ClientMainViewModel` + платформенные сервисы, Android-клиент —
+  `ClientMainViewModel` + `IClientPlatform`/`AndroidClientPlatform`; XAML/MAUI
+  на привязках, code-behind — окно/трей/диалоги/платформенные обёртки.
+- **Мультисерверность:** `ServerProfile`/`ServerRegistryStore` (`servers.json`,
+  миграция старых настроек), выбор активного сервера в Windows/Android админке;
+  серверные `GET /api/v2/admin/clients/<id>/export`,
+  `POST /api/v2/admin/clients/import`, `kkctl status|export|import`; перенос
+  клиента между серверами с отзывом исходного и пакетом в `transfers/`
+  (профиль/токен/control_url/слот); шаблон поддерживает
+  `__KK_ENDPOINT_HOST__`/`__KK_ENDPOINT_PORT__`.
+- **Развёртывание/обновление:** `ServerDeployService` (SSH/SCP, `RemoteDir`,
+  `accept-new`, SHA-256 пакета `/updates/server/latest.json`), кнопки
+  «ПРОВЕРИТЬ SSH»/«УСТАНОВИТЬ / ОБНОВИТЬ СЕРВЕР» в админке;
+  `server/deploy_vps.sh` (install/update, зависимости, бэкап/откат, unit,
+  config/endpoint/public_url, Caddy `/api/v2/*`, health-check);
+  `server/merge_template.py` (только секция `rules:`).
+- **Бренд:** удалены старые легаси-каталоги/скрипты/доки «Мини»; активные
+  тексты и интерфейс — «Киберкит / Киберкит Админ / Киберкит Сервер»; каталог
+  данных клиента `%APPDATA%\Kiberkit\Client` с миграцией старого.
+- **Проверки:** сборка всех проектов и 86 тестов PASS; CI windows/android/
+  admin-android PASS; на VPS проверены status (0.5.19→0.6.0), export/import/
+  revoke, SSRF 400, клиентский отчёт; сервер обновлён и health-check пройден.
+- Остаточные пункты review (rate-limit/TTL, lock `ResourceRuleApplier`,
+  `MihomoProcess`, Android VpnService race) — в `docs/REVIEW-20261216.md`.
 
 ## 0.5.19 — таблицы админки, плейсхолдер, кодировка
 

@@ -1,41 +1,43 @@
 {
     "schema":  2,
     "product":  "Kiberkit",
-    "version":  "0.5.19",
-    "published_at":  "2026-12-15T20:18:02Z",
+    "version":  "0.6.0",
+    "published_at":  "2026-12-16T07:45:11Z",
     "downloads":  {
                       "windows":  {
                                       "zip":  "https://kiberkit.duckdns.org/downloads/kiberkit-win.zip",
-                                      "zip_size":  104819957,
-                                      "zip_sha256":  "aa4707d5b7a307d5068beea298eba5ced155209d29f082f9d65c350f8fefc044",
+                                      "zip_size":  104869785,
+                                      "zip_sha256":  "fbe4885d832ba87102b7619e210762fead89231d53e7169c3eaddff79d25397a",
                                       "setup":  "https://kiberkit.duckdns.org/downloads/kiberkit-setup.exe",
-                                      "setup_size":  73331262,
-                                      "setup_sha256":  "24e2b5ae4c9396ed4d2df6222e1ef9ece4fb5f91d9f447f2d733822b21d3bc12"
+                                      "setup_size":  73353252,
+                                      "setup_sha256":  "465055a2583b21c7f2b3509adab3dad90ce5e0568f3a545b481adf3fe78c8507"
                                   },
                       "android":  {
                                       "url":  "https://kiberkit.duckdns.org/downloads/kiberkit-android.apk",
-                                      "size":  124818075,
-                                      "sha256":  "c027545e3f1ab8cf1efea527e5548abe6ad3e25b6587883ce1d07b9a48862478"
+                                      "size":  124920475,
+                                      "sha256":  "56444f0714c83657185a3b8289fb269f865fd3f8a8005198a15c2d7b6d3c386a"
                                   },
                       "admin":  {
                                     "url":  "https://kiberkit.duckdns.org/downloads/kiberkit-admin-win.zip",
-                                    "size":  82012720,
-                                    "sha256":  "56ea142c5c2673bafb78c9e5b6a00764218e46ed955b8ab3627cd8c907601fb7",
+                                    "size":  82047684,
+                                    "sha256":  "a3f1c2193ed53a9cd070674b75a7fb1ab6b9be2905fcad223925d360428f5568",
                                     "android":  {
                                                     "url":  "https://kiberkit.duckdns.org/downloads/kiberkit-admin-android.apk",
-                                                    "size":  34185197,
-                                                    "sha256":  "55fecbaf054477fa96bc14c7030d22f9f503df34ad9674c9f7cd3ae1a787b917"
+                                                    "size":  34275309,
+                                                    "sha256":  "d82da5d0c5c0759e74cb03bccbcee6e51bf39fac7a8ea196be44332def488def"
                                                 }
                                 },
                       "server":  {
                                      "url":  "https://kiberkit.duckdns.org/downloads/kiberkit-server.zip",
-                                     "size":  21876,
-                                     "sha256":  "60c68010bcd7a6febad8365665c073f7ad709c64c98f098c047c1232b2f142cb"
+                                     "size":  24830,
+                                     "sha256":  "7ae203132714f5e0d634d8eacef1532c7ff9d733baad1f3cc80f241acb96cad3"
                                  }
                   },
     "updates":  {
                     "windows":  "https://kiberkit.duckdns.org/updates/windows/latest.json",
                     "android":  "https://kiberkit.duckdns.org/updates/android/latest.json",
-                    "admin":  "https://kiberkit.duckdns.org/updates/admin/latest.json"
+                    "admin":  "https://kiberkit.duckdns.org/updates/admin/latest.json",
+                    "admin-android":  "https://kiberkit.duckdns.org/updates/admin-android/latest.json",
+                    "server":  "https://kiberkit.duckdns.org/updates/server/latest.json"
                 }
 }

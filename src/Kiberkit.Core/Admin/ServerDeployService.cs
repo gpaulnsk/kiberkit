@@ -94,6 +94,7 @@ public sealed class ServerDeployService : IServerDeployment
             "if ! command -v python3 >/dev/null 2>&1; then (apt-get update >/dev/null 2>&1; apt-get install -y python3 >/dev/null 2>&1) || true; fi; " +
             "rm -rf /tmp/kiberkit-server-deploy; mkdir -p /tmp/kiberkit-server-deploy; " +
             "python3 -c \"import zipfile; zipfile.ZipFile('/tmp/kiberkit-server-deploy.zip').extractall('/tmp/kiberkit-server-deploy')\"; " +
+            "sed -i 's/\\r$//' /tmp/kiberkit-server-deploy/*.sh /tmp/kiberkit-server-deploy/*.py 2>/dev/null || true; " +
             "cd /tmp/kiberkit-server-deploy; " +
             $"KK_DIR='{dir}' KK_ENDPOINT_HOST='{host}' KK_PUBLIC_URL='{quotedUrl}' sh deploy_vps.sh {mode}; " +
             "rm -f /tmp/kiberkit-server-deploy.zip";
