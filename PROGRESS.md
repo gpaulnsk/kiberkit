@@ -22,7 +22,21 @@
   handshake и transfer. Chrome загрузил `example.com` (DIRECT/WARP), `claude.ai`
   и `chatgpt.com` (маршрут `ChatGPT-Швеция`/VPS). Тестовые клиенты/пиры
   отозваны и удалены (`peers=0` тестовых, у сервера 25 своих).
-- **Релиз v0.6.4:** `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.6.4`.
+- **Релиз v0.6.4:** `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.6.4`;
+  ассеты GitHub (win/setup/admin/server/android/aab/admin-android/SHA256SUMS),
+  манифесты и сайт — 0.6.4.
+- **Раскатка 0.6.4:** старый VPS `https://kiberkit.duckdns.org` — 0.6.4,
+  417 правил, 25 пиров (тестовые `emu-063-test`/`emu-063-dns` отозваны и
+  удалены из БД/wg0); новый чистый VPS `http://77.221.137.215` — 0.6.4,
+  417 правил, 0 пиров; локально админка и Windows-клиент `0.6.4.0`, прокси
+  7890 → 204. На эмуляторе (VM 101, Android 15/API35) установлен финальный
+  APK 0.6.4: обновление поверх тестовой с сохранением профиля,
+  `--ez autostart true` → `connected mihomo`, DNS `10.8.2.2/10.8.2.3`,
+  Chrome `chatgpt.com` через `ChatGPT-Швеция`/VPS; после теста VPN остановлен,
+  приложение 0.6.4 оставлено установленным, `private_dns_mode` возвращён в default.
+- **По запросу (WARP llimonix.pw):** все `warp1..warp100.llimonix.pw` —
+  NXDOMAIN, apex `llimonix.pw` без A/AAAA, `api.llimonix.pw` → 153.52.140.199
+  (HTTP обрыв, TLS internal error); в профиль не добавлялись.
 - Остаётся: персистентность rate-limit/аудита между рестартами сервера
   (счётчики в памяти).
 
