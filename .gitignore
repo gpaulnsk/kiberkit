@@ -15,6 +15,7 @@ setup_xray.sh
 fix_reality_keys.sh
 add_wg_client.sh
 rm_wg_client.sh
+!server/amnezia/start.sh
 xray-test/
 *.key
 *.conf
