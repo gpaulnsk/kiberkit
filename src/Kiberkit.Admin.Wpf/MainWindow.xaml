@@ -75,10 +75,10 @@
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="230" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0,0,10,8" Padding="10">
+                            <Border Grid.Column="0" Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0,0,10,8" Padding="10" MinWidth="120" HorizontalAlignment="Left">
                                 <StackPanel>
                                     <TextBlock Text="СЕРВЕРЫ" Style="{StaticResource CardTitle}" />
                                     <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,8,0,8" />
@@ -121,19 +121,19 @@
                                 </StackPanel>
                             </Border>
                             <StackPanel Grid.Column="1">
-                                <Border Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0,0,0,8">
+                                <Border Style="{StaticResource Card}" VerticalAlignment="Top">
                                     <StackPanel>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Text="НАСТРОЙКИ СЕРВЕРА" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
-                                            <Button Grid.Column="1" Content="СОХРАНИТЬ" Style="{StaticResource PrimaryButton}"
-                                                    FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding UpdateServerCommand}" />
-                                            <Button Grid.Column="2" Content="УДАЛИТЬ" Style="{StaticResource DangerButton}"
-                                                    FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding DeleteServerCommand}" />
+                                            <TextBlock Text="КИБЕРКИТ СЕРВЕР: НАСТРОЙКИ И СОСТОЯНИЕ" Style="{StaticResource CardTitle}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                            <Button x:Name="ServerRefreshButton" Grid.Column="1" Content="ПРОВЕРИТЬ / ОБНОВИТЬ" Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding RefreshCommand}" />
+                                            <Button Grid.Column="2" Content="СОХРАНИТЬ" Style="{StaticResource PrimaryButton}" FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding UpdateServerCommand}" />
+                                            <Button Grid.Column="3" Content="УДАЛИТЬ" Style="{StaticResource DangerButton}" FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding DeleteServerCommand}" />
                                         </Grid>
                                         <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,8,0,8" />
                                         <Grid>
@@ -181,39 +181,22 @@
                                         <TextBlock Text="{Binding DeployStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0" />
                                         <TextBlock Text="{Binding LastMoveSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0" />
                                         <TextBlock Text="{Binding LastMovePackagePath}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                                    </StackPanel>
-                                </Border>
-
-                                <Border Style="{StaticResource Card}" VerticalAlignment="Top">
-                                    <StackPanel>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <Button Content="[-] КИБЕРКИТ СЕРВЕР" Tag="serverStatus" Click="CardHeader_Click"
-                                                    Grid.ColumnSpan="2" Style="{StaticResource CardHeaderButton}" />
-                                            <Button x:Name="ServerRefreshButton" Content="ОБНОВИТЬ" Grid.Column="1"
-                                                    Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4"
-                                                    Margin="8,0,0,0" Command="{Binding RefreshCommand}" />
-                                        </Grid>
-                                        <StackPanel x:Name="ServerBody" Visibility="Visible" Margin="0,8,0,0">
-                                            <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
-                                            <TextBlock x:Name="SrvStatus" Text="{Binding ServerStatusText}" FontSize="12" FontWeight="Bold" Margin="0,0,0,6">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding ServerReachable}" Value="True">
-                                                                <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                            <TextBlock x:Name="AutoApproveLabel" Text="{Binding AutoApproveText}" Style="{StaticResource Caption}" Margin="0,0,0,6" />
-                                            <TextBlock x:Name="ServerInfo" Text="{Binding ServerDetails}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                                        </StackPanel>
+                                        <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,10,0,8" />
+                                        <TextBlock Text="СОСТОЯНИЕ СЕРВЕРА" Style="{StaticResource Caption}" FontWeight="Bold" Margin="0,0,0,4" />
+                                        <TextBlock x:Name="SrvStatus" Text="{Binding ServerStatusText}" FontSize="12" FontWeight="Bold" Margin="0,0,0,6">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding ServerReachable}" Value="True">
+                                                            <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock x:Name="AutoApproveLabel" Text="{Binding AutoApproveText}" Style="{StaticResource Caption}" Margin="0,0,0,6" />
+                                        <TextBlock x:Name="ServerInfo" Text="{Binding ServerDetails}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -275,15 +258,20 @@
                                     <TextBlock x:Name="ClientsStatus" Text="{Binding ClientsStatus}" DockPanel.Dock="Top" Style="{StaticResource Caption}" Margin="0,0,0,10" />
                                     <Border DockPanel.Dock="Bottom" Margin="0,8,0,0">
                                         <StackPanel>
-                                            <StackPanel Orientation="Horizontal">
-                                                <Button x:Name="RevokeButton" Content="ОТОЗВАТЬ КЛИЕНТА" Style="{StaticResource DangerButton}"
-                                                        Command="{Binding RevokeCommand}" />
-                                                <TextBlock Text="НА СЕРВЕР:" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="16,0,8,0" />
-                                                <ComboBox ItemsSource="{Binding ServersForTransfer}" SelectedItem="{Binding MoveTargetServer, Mode=TwoWay}"
-                                                          DisplayMemberPath="Name" Width="190" Height="26" VerticalContentAlignment="Center" />
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="220" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
                                                 <Button x:Name="MoveClientButton" Content="ПЕРЕНЕСТИ КЛИЕНТА" Style="{StaticResource SecondaryButton}"
-                                                        Margin="8,0,0,0" Command="{Binding MoveClientCommand}" />
-                                            </StackPanel>
+                                                        Command="{Binding MoveClientCommand}" />
+                                                <ComboBox Grid.Column="1" ItemsSource="{Binding ServersForTransfer}" SelectedItem="{Binding MoveTargetServer, Mode=TwoWay}"
+                                                          DisplayMemberPath="Name" Margin="8,0,0,0" Height="26" VerticalContentAlignment="Center" />
+                                                <Button x:Name="RevokeButton" Grid.Column="3" Content="ОТОЗВАТЬ КЛИЕНТА" Style="{StaticResource DangerButton}"
+                                                        Command="{Binding RevokeCommand}" />
+                                            </Grid>
                                             <TextBlock Text="{Binding LastMoveSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0" />
                                             <TextBlock Text="{Binding LastMovePackagePath}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
                                         </StackPanel>

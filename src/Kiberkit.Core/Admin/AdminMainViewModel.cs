@@ -92,8 +92,10 @@ public sealed class AdminMainViewModel : ObservableObject
     private readonly AdminViewModelOptions _options;
     private readonly IAdminTokenStore _tokens;
     private readonly Dictionary<string, IAdminServerClient> _clients = new(StringComparer.OrdinalIgnoreCase);
+    private readonly object _clientsLock = new();
     private bool _initialized;
     private bool _busy;
+    private bool _refreshPending;
     private bool _suppressSelection;
 
     private ServerProfile? _selectedServer;
@@ -390,6 +392,12 @@ public sealed class AdminMainViewModel : ObservableObject
             return;
         }
         SaveDocument();
+        ServerStatusText = "проверка...";
+        ServerReachable = false;
+        AutoApproveText = "Автоодобрение: —";
+        AutoApproveActive = false;
+        ServerDetails = "запрос данных с " + (SelectedServer?.Host ?? string.Empty);
+        StatusLine = "проверка сервера: " + (SelectedServer?.Name ?? string.Empty);
         await RefreshAsync();
     }
 
@@ -437,6 +445,14 @@ public sealed class AdminMainViewModel : ObservableObject
         return true;
     }
 
+    private static bool ServerConnectionChanged(ServerProfile a, ServerProfile b) =>
+        !string.Equals(a.Host, b.Host, StringComparison.OrdinalIgnoreCase) ||
+        a.SshPort != b.SshPort ||
+        !string.Equals(a.SshUser, b.SshUser, StringComparison.Ordinal) ||
+        !string.Equals(a.SshKeyPath, b.SshKeyPath, StringComparison.OrdinalIgnoreCase) ||
+        !string.Equals(a.RemoteDir, b.RemoteDir, StringComparison.Ordinal) ||
+        !string.Equals(a.ControlUrl, b.ControlUrl, StringComparison.OrdinalIgnoreCase);
+
     private bool Confirm(string message) => _options.Confirm?.Invoke(message) ?? true;
     private Task<bool> ConfirmAsync(string message) =>
         _options.ConfirmAsync is not null ? _options.ConfirmAsync(message) : Task.FromResult(_options.Confirm?.Invoke(message) ?? true);
@@ -475,19 +491,32 @@ public sealed class AdminMainViewModel : ObservableObject
 
     private async Task UpdateServerAsync()
     {
+        if (!EnsureWrite()) return;
         if (SelectedServer is null || !TryReadEditor(out var edited)) return;
-        var oldId = SelectedServer.Id;
-        var wasDraft = SelectedServer.IsDraft;
+        var existing = SelectedServer;
+        var oldId = existing.Id;
+        var wasDraft = existing.IsDraft;
         edited.Id = oldId;
         edited.IsDraft = false;
-        var index = Servers.IndexOf(SelectedServer);
+        if (!wasDraft && (ServerConnectionChanged(existing, edited) || !string.IsNullOrWhiteSpace(EditAdminToken)))
+        {
+            var warning =
+                $"ВНИМАНИЕ! Изменение параметров подключения сервера «{existing.Name}» может нарушить работу админки и будущий деплой.\n\n" +
+                "• Хост, SSH-порт/пользователь/ключ определяют, куда подключается админка и куда пойдёт установка/обновление.\n" +
+                "• Control URL попадёт в public_url при следующем деплое и в пакеты переноса клиентов — неверный адрес сломает API/клиентов.\n" +
+                "• Каталог на VPS определяет каталог, файлы которого будут перезаписаны при обновлении.\n" +
+                "• Изменение/очистка токена админа может отключить Android-админку.\n\n"
+                + "Сохранить изменения?";
+            if (!await ConfirmAsync(warning)) return;
+        }
+        var index = Servers.IndexOf(existing);
         if (index < 0) return;
         Servers[index] = edited;
         if (!string.IsNullOrWhiteSpace(EditAdminToken))
             await _tokens.SetAsync(oldId, EditAdminToken.Trim());
         else
             await _tokens.RemoveAsync(oldId);
-        _clients.Remove(oldId);
+        RemoveClient(oldId);
         _suppressSelection = true;
         SelectedServer = edited;
         _suppressSelection = false;
@@ -502,6 +531,7 @@ public sealed class AdminMainViewModel : ObservableObject
 
     private async Task DeleteServerAsync()
     {
+        if (!EnsureWrite()) return;
         if (SelectedServer is null) return;
         var target = SelectedServer;
         if (!target.IsDraft && Servers.Count(s => !s.IsDraft) <= 1)
@@ -509,9 +539,14 @@ public sealed class AdminMainViewModel : ObservableObject
             StatusLine = "нельзя удалить последний сервер";
             return;
         }
-        if (!target.IsDraft && !await ConfirmAsync($"Удалить сервер {target.Name} ({target.Host}) из списка?")) return;
+        if (!target.IsDraft && !await ConfirmAsync(
+                $"ВНИМАНИЕ! Удалить сервер «{target.Name}» ({target.Host}) из списка админки?\n\n" +
+                "• Будут удалены настройки этого сервера и сохранённый токен админа.\n" +
+                "• На самом VPS ничего не удаляется: сервер, клиенты и VPN продолжат работать.\n" +
+                "• Вернуть запись можно только вручную (нужны хост, SSH-доступ и токен).\n\n"
+                + "Продолжить?")) return;
         Servers.Remove(target);
-        _clients.Remove(target.Id);
+        RemoveClient(target.Id);
         if (!target.IsDraft) await _tokens.RemoveAsync(target.Id);
         _suppressSelection = true;
         SelectedServer = Servers.FirstOrDefault(s => !s.IsDraft) ?? Servers.FirstOrDefault();
@@ -553,12 +588,21 @@ public sealed class AdminMainViewModel : ObservableObject
 
     private async Task DeployServerAsync()
     {
+        if (!EnsureWrite()) return;
         var server = SelectedServer;
         if (server is null) return;
         if (server.IsDraft) { DeployStatus = "сначала сохраните сервер"; return; }
         var deploy = _options.DeploymentFactory?.Invoke(server);
         if (deploy is null) { DeployStatus = "установка/обновление по SSH доступны только в Windows-админке"; return; }
-        if (!await ConfirmAsync($"{(server.Name)}: установить/обновить Киберкит Сервер по SSH на {server.Host}?\nДанные, config.json и admin.token сохраняются; правила шаблона объединяются.")) return;
+        var controlUrl = string.IsNullOrWhiteSpace(server.ControlUrl) ? "(не задан)" : server.ControlUrl;
+        if (!await ConfirmAsync(
+                $"ВНИМАНИЕ! Установка/обновление Киберкит Сервера на «{server.Name}» ({server.Host}) по SSH.\n\n" +
+                "Чем это грозит:\n" +
+                "• На VPS будут установлены/обновлены docker.io, Caddy и контейнер amnezia-wg (на чистом VPS — создан wg0.conf).\n" +
+                "• Файлы control plane в каталоге на VPS будут перезаписаны; config.json, control.db и admin.token сохраняются, правила шаблона объединяются.\n" +
+                "• Caddyfile будет изменён/перезагружен, public_url станет равен Control URL: " + controlUrl + ".\n" +
+                "• Активные VPN-туннели могут кратковременно прерваться; неверный Control URL или чужой сервер сломает API и клиентов.\n\n"
+                + "Продолжить?")) return;
         DeployStatus = "проверка SSH...";
         try
         {
@@ -604,10 +648,22 @@ public sealed class AdminMainViewModel : ObservableObject
     private async Task<IAdminServerClient> GetClientAsync(ServerProfile server, CancellationToken ct)
     {
         if (server.IsDraft) throw new AdminControlException("сервер не сохранён");
-        if (_clients.TryGetValue(server.Id, out var existing)) return existing;
+        lock (_clientsLock)
+        {
+            if (_clients.TryGetValue(server.Id, out var existing)) return existing;
+        }
         var client = await _options.ClientFactory(server);
-        _clients[server.Id] = client;
+        lock (_clientsLock)
+        {
+            if (_clients.TryGetValue(server.Id, out var raced)) return raced;
+            _clients[server.Id] = client;
+        }
         return client;
+    }
+
+    private void RemoveClient(string serverId)
+    {
+        lock (_clientsLock) _clients.Remove(serverId);
     }
 
     private ServerProfile ResolveServer(string? serverId)
@@ -621,10 +677,91 @@ public sealed class AdminMainViewModel : ObservableObject
         return Servers.FirstOrDefault(s => !s.IsDraft) ?? throw new AdminControlException("сервер не выбран");
     }
 
+    private sealed record ServerFetchResult(
+        ServerProfile Server,
+        AdminServerStatus? Status,
+        string? ConnectError,
+        List<AdminRequestItem> Requests,
+        List<AdminClientItem> Clients,
+        List<AdminReportRow> Reports);
+
+    private async Task<ServerFetchResult> FetchServerAsync(ServerProfile server, List<string> errors, CancellationToken ct)
+    {
+        try
+        {
+            var client = await GetClientAsync(server, ct);
+            var statusTask = TryAsync(() => client.GetStatusAsync(ct), server.Name + "/status", errors);
+            var requestsTask = TryAsync(() => client.GetRequestsAsync(ct), server.Name + "/requests", errors);
+            var clientsTask = TryAsync(() => client.GetClientsAsync(ct), server.Name + "/clients", errors);
+            var reportsTask = TryAsync(() => client.GetReportsAsync(ct), server.Name + "/reports", errors);
+            await Task.WhenAll(statusTask, requestsTask, clientsTask, reportsTask);
+
+            var requests = new List<AdminRequestItem>();
+            if (requestsTask.Result is not null)
+            {
+                foreach (var item in requestsTask.Result)
+                {
+                    item.ServerId = server.Id;
+                    item.ServerName = server.Name;
+                    requests.Add(item);
+                }
+            }
+            var clients = new List<AdminClientItem>();
+            if (clientsTask.Result is not null)
+            {
+                foreach (var item in clientsTask.Result)
+                {
+                    item.ServerId = server.Id;
+                    item.ServerName = server.Name;
+                    clients.Add(item);
+                }
+            }
+            var reports = new List<AdminReportRow>();
+            if (reportsTask.Result is not null)
+            {
+                foreach (var item in reportsTask.Result)
+                {
+                    item.ServerId = server.Id;
+                    item.ServerName = server.Name;
+                    reports.Add(MapReport(item, server.Name));
+                }
+            }
+            return new ServerFetchResult(server, statusTask.Result, null, requests, clients, reports);
+        }
+        catch (Exception ex)
+        {
+            lock (errors) errors.Add($"{server.Name}: {ex.Message}");
+            return new ServerFetchResult(server, null, ex.Message, [], [], []);
+        }
+    }
+
+    private void ApplyFetchedSelected(ServerFetchResult? result)
+    {
+        if (result is null)
+        {
+            ServerStatusText = "нет подключения";
+            ServerReachable = false;
+            ServerDetails = SelectedServer?.Host ?? string.Empty;
+            return;
+        }
+        ApplyServer(result.Status);
+        if (result.Status is null && result.ConnectError is not null)
+        {
+            ServerStatusText = "нет подключения";
+            ServerReachable = false;
+            ServerDetails = result.ConnectError;
+        }
+        else if (result.Status is null)
+        {
+            ServerDetails = (SelectedServer?.Host ?? string.Empty) + " — status API недоступен (подробности в строке ошибок)";
+        }
+    }
+
     public async Task RefreshAsync(CancellationToken ct = default)
     {
-        if (_busy) return;
+        if (_busy) { _refreshPending = true; return; }
         _busy = true;
+        _refreshPending = false;
         RaiseBusyCommands();
         var errors = new List<string>();
         try
@@ -638,80 +775,46 @@ public sealed class AdminMainViewModel : ObservableObject
             }
 
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-            var requests = new List<AdminRequestItem>();
-            var clients = new List<AdminClientItem>();
-            var reports = new List<AdminReportRow>();
-            AdminServerStatus? selectedStatus = null;
-            string? selectedConnectError = null;
-            var selectedIsReal = SelectedServer is { IsDraft: false };
-
-            foreach (var server in servers)
+            var results = new ServerFetchResult?[servers.Count];
+            var tasks = new Task[servers.Count];
+            for (var i = 0; i < servers.Count; i++)
             {
-                try
+                var index = i;
+                var server = servers[i];
+                tasks[i] = Task.Run(async () =>
                 {
-                    var client = await GetClientAsync(server, ct);
-                    var statusTask = TryAsync(() => client.GetStatusAsync(ct), server.Name + "/status", errors);
-                    var requestsTask = TryAsync(() => client.GetRequestsAsync(ct), server.Name + "/requests", errors);
-                    var clientsTask = TryAsync(() => client.GetClientsAsync(ct), server.Name + "/clients", errors);
-                    var reportsTask = TryAsync(() => client.GetReportsAsync(ct), server.Name + "/reports", errors);
-                    await Task.WhenAll(statusTask, requestsTask, clientsTask, reportsTask);
-
-                    if (selectedIsReal && string.Equals(SelectedServer?.Id, server.Id, StringComparison.OrdinalIgnoreCase))
-                        selectedStatus = statusTask.Result;
-
-                    if (requestsTask.Result is not null)
-                    {
-                        foreach (var item in requestsTask.Result)
-                        {
-                            item.ServerId = server.Id;
-                            item.ServerName = server.Name;
-                            requests.Add(item);
-                        }
-                    }
-                    if (clientsTask.Result is not null)
-                    {
-                        foreach (var item in clientsTask.Result)
-                        {
-                            item.ServerId = server.Id;
-                            item.ServerName = server.Name;
-                            clients.Add(item);
-                        }
-                    }
-                    if (reportsTask.Result is not null)
-                    {
-                        foreach (var item in reportsTask.Result)
-                        {
-                            item.ServerId = server.Id;
-                            item.ServerName = server.Name;
-                            reports.Add(MapReport(item, server.Name));
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    errors.Add($"{server.Name}: {ex.Message}");
-                    if (selectedIsReal && string.Equals(SelectedServer?.Id, server.Id, StringComparison.OrdinalIgnoreCase))
-                        selectedConnectError = ex.Message;
-                }
+                    results[index] = await FetchServerAsync(server, errors, ct).ConfigureAwait(false);
+                }, ct);
             }
 
-            if (selectedIsReal)
+            var selectedId = SelectedServer is { IsDraft: false } selected ? selected.Id : null;
+            var selectedIndex = selectedId is null
+                ? -1
+                : servers.FindIndex(s => string.Equals(s.Id, selectedId, StringComparison.OrdinalIgnoreCase));
+            if (selectedIndex >= 0)
             {
-                ApplyServer(selectedStatus);
-                if (selectedStatus is null && selectedConnectError is not null)
-                {
-                    ServerStatusText = "нет подключения";
-                    ServerReachable = false;
-                    ServerDetails = selectedConnectError;
-                }
+                try { await tasks[selectedIndex]; } catch (Exception) { }
+                if (SelectedServer is { IsDraft: false } && string.Equals(SelectedServer.Id, servers[selectedIndex].Id, StringComparison.OrdinalIgnoreCase))
+                    ApplyFetchedSelected(results[selectedIndex]);
             }
-            else
+            try { await Task.WhenAll(tasks); } catch (Exception) { }
+
+            var fetched = results.Where(r => r is not null).Select(r => r!).ToList();
+            var requests = fetched.SelectMany(r => r.Requests).ToList();
+            var clients = fetched.SelectMany(r => r.Clients).ToList();
+            var reports = fetched.SelectMany(r => r.Reports).ToList();
+
+            if (selectedIndex < 0 || SelectedServer is not { IsDraft: false })
             {
                 ServerStatusText = "новый сервер";
                 ServerReachable = false;
                 AutoApproveText = "Автоодобрение: —";
                 AutoApproveActive = false;
                 ServerDetails = "заполните имя и хост, затем СОХРАНИТЬ";
+            }
+            else if (SelectedServer is { IsDraft: false } && !string.Equals(SelectedServer.Id, selectedId, StringComparison.OrdinalIgnoreCase))
+            {
+                _refreshPending = true;
             }
 
             var selectedRequestId = SelectedRequest?.Id;
@@ -742,6 +845,11 @@ public sealed class AdminMainViewModel : ObservableObject
             _busy = false;
             RaiseBusyCommands();
             UpdateActionStates();
+            if (_refreshPending && !ct.IsCancellationRequested)
+            {
+                _refreshPending = false;
+                _ = RefreshAsync(CancellationToken.None);
+            }
         }
     }
 
@@ -815,7 +923,11 @@ public sealed class AdminMainViewModel : ObservableObject
             if (!int.TryParse(slotText, out var parsed) || parsed < 1) { StatusLine = "слот должен быть положительным числом"; return; }
             slot = parsed;
         }
-        if (!await ConfirmAsync($"Одобрить {request.Name}?\nслот: {(slot?.ToString() ?? "авто")}")) return;
+        if (!await ConfirmAsync(
+                $"ВНИМАНИЕ! Одобрить заявку {request.Name}?\nСлот: {(slot?.ToString() ?? "авто")}\n\n" +
+                "• Будет выделен слот/IP, добавлен VPN-пир и создан активный клиент.\n" +
+                "• Отменить доступ можно только отзывом клиента.\n\n"
+                + "Продолжить?")) return;
         var server = ResolveServer(request.ServerId);
         await RunActionAsync(async ct =>
         {
@@ -828,7 +940,11 @@ public sealed class AdminMainViewModel : ObservableObject
     private async Task RejectAsync()
     {
         if (!EnsureWrite() || SelectedRequest is not { Status: "pending" } request) { StatusLine = "выберите заявку"; return; }
-        if (!await ConfirmAsync($"Отклонить заявку {request.Name}?")) return;
+        if (!await ConfirmAsync(
+                $"ВНИМАНИЕ! Отклонить заявку {request.Name}?\n\n" +
+                "• Клиент не получит профиль и доступ к VPN.\n" +
+                "• Для повторной попытки потребуется новая заявка.\n\n"
+                + "Продолжить?")) return;
         var server = ResolveServer(request.ServerId);
         await RunActionAsync(async ct =>
         {
@@ -841,7 +957,11 @@ public sealed class AdminMainViewModel : ObservableObject
     private async Task ReprofileAsync()
     {
         if (!EnsureWrite() || SelectedRequest is not { Status: "approved" } request) { StatusLine = "заявка не одобрена"; return; }
-        if (!await ConfirmAsync($"Перевыпустить профиль для {request.Name}?\n{request.Ip}")) return;
+        if (!await ConfirmAsync(
+                $"ВНИМАНИЕ! Перевыпустить профиль для {request.Name}?\n{request.Ip}\n\n" +
+                "• На сервере будут заменены профиль и токен устройства; старый профиль перестанет работать.\n" +
+                "• Клиенту потребуется получить/импортировать новый профиль.\n\n"
+                + "Продолжить?")) return;
         var server = ResolveServer(request.ServerId);
         await RunActionAsync(async ct =>
         {
@@ -854,7 +974,12 @@ public sealed class AdminMainViewModel : ObservableObject
     private async Task RevokeAsync()
     {
         if (!EnsureWrite() || SelectedClient is not { Status: "active" } selected) { StatusLine = "выберите клиента"; return; }
-        if (!await ConfirmAsync($"Отозвать клиента {selected.Name}?\n{selected.Ip}")) return;
+        if (!await ConfirmAsync(
+                $"ВНИМАНИЕ! Отозвать клиента {selected.Name} ({selected.Ip})?\n\n" +
+                "• Клиент сразу потеряет доступ к VPN; его профиль/пир будет удалён с сервера.\n" +
+                "• Вернуть доступ можно только новой заявкой/одобрением и перевыпуском профиля.\n" +
+                "• Действие необратимо.\n\n"
+                + "Продолжить?")) return;
         var server = ResolveServer(selected.ServerId);
         await RunActionAsync(async ct =>
         {
@@ -942,7 +1067,12 @@ public sealed class AdminMainViewModel : ObservableObject
             StatusLine = "выберите другой сервер для переноса";
             return;
         }
-        if (!await ConfirmAsync($"Перенести клиента {client.Name} ({client.Ip}) с {sourceServer.Name} на {targetServer.Name}?\nНа исходном сервере клиент будет отозван; на целевом получит новый профиль и токен.")) return;
+        if (!await ConfirmAsync(
+                $"ВНИМАНИЕ! Перенести клиента {client.Name} ({client.Ip}) с «{sourceServer.Name}» на «{targetServer.Name}»?\n\n" +
+                "• На исходном сервере клиент будет отозван — его VPN-доступ прекратится.\n" +
+                "• На целевом сервере он получит новый слот/IP, профиль и токен устройства.\n" +
+                "• Операция меняет оба сервера; автоматической отмены нет, пакет переноса сохранится в transfers.\n\n"
+                + "Продолжить?")) return;
 
         LastMoveSummary = "перенос...";
         LastMoveProfile = string.Empty;
@@ -1047,8 +1177,19 @@ public sealed class AdminMainViewModel : ObservableObject
             string ruleNote;
             if (route is "DIRECT" or "VPS" or "WARP" && _options.LocalRuleApplier is not null)
             {
-                try { ruleNote = await _options.LocalRuleApplier(text, route); }
-                catch (Exception ex) { ruleNote = "локальное правило: error: " + ex.Message; }
+                if (!await ConfirmAsync(
+                        $"ВНИМАНИЕ! Будет изменено локальное правило маршрутизации ({route}) для {text}.\n\n" +
+                        "• Будут изменены rules/base.yaml, server/profile.full.template.yaml, профиль активного клиента и data/runtime.yaml.\n" +
+                        "• mihomo будет перезагружен; неверный маршрут может нарушить доступ к ресурсам.\n\n"
+                        + "Применить правило?"))
+                {
+                    ruleNote = "локальное правило не применено (отменено)";
+                }
+                else
+                {
+                    try { ruleNote = await _options.LocalRuleApplier(text, route); }
+                    catch (Exception ex) { ruleNote = "локальное правило: error: " + ex.Message; }
+                }
             }
             else
             {

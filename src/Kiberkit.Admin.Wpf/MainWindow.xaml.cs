@@ -149,7 +149,6 @@ public partial class MainWindow : Window
         if (sender is not Button { Tag: string key }) return;
         var map = new Dictionary<string, (FrameworkElement Body, string Title)>
         {
-            ["serverStatus"] = (ServerBody, "КИБЕРКИТ СЕРВЕР"),
             ["adminUpdate"] = (AdminUpdateBody, "ОБНОВЛЕНИЕ"),
             ["adminAutostart"] = (AdminAutostartBody, "АВТОЗАГРУЗКА"),
             ["clients"] = (ClientsBody, "КЛИЕНТЫ"),
@@ -164,8 +163,12 @@ public partial class MainWindow : Window
         ((Button)sender).Content = (open ? "[-] " : "[+] ") + item.Title;
     }
 
-    private bool Confirm(string message) =>
-        MessageBox.Show(this, message, "КИБЕРКИТ АДМИН", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+    private bool Confirm(string message)
+    {
+        var warning = message.StartsWith("ВНИМАНИЕ", StringComparison.OrdinalIgnoreCase);
+        return MessageBox.Show(this, message, "КИБЕРКИТ АДМИН", MessageBoxButton.YesNo,
+            warning ? MessageBoxImage.Warning : MessageBoxImage.Question) == MessageBoxResult.Yes;
+    }
 
     private static async Task<ProbeResult> ProbeLocalAsync(Uri uri, int? proxyPort)
     {
@@ -246,8 +249,9 @@ public partial class MainWindow : Window
     private async void ApplyAdminUpdate_Click(object sender, RoutedEventArgs e)
     {
         if (_pendingUpdate is null || _updateService is null) return;
-        if (MessageBox.Show(this, $"Обновить Киберкит Админ до {_pendingUpdate.Version}? Приложение перезапустится.",
-                "КИБЕРКИТ АДМИН", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (MessageBox.Show(this,
+                $"ВНИМАНИЕ! Обновить Киберкит Админ до {_pendingUpdate.Version}?\n\nФайлы приложения будут перезаписаны, приложение перезапустится. Незавершённые операции будут прерваны.",
+                "КИБЕРКИТ АДМИН", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return;
 
         CheckAdminUpdateButton.IsEnabled = false;

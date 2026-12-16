@@ -34,7 +34,8 @@ public partial class MainPage : ContentPage
                         throw new AdminControlException("не задан токен админа для " + profile.Name);
                     return new AdminApiClient(new HttpClient { Timeout = TimeSpan.FromSeconds(25) }, profile.ControlUrl, token);
                 },
-                Confirm = _ => true,
+                ConfirmAsync = async message => await MainThread.InvokeOnMainThreadAsync(
+                    () => DisplayAlert("КИБЕРКИТ АДМИН", message, "Продолжить", "Отмена")),
             });
             BindingContext = _vm;
             VersionLabel.Text = "v" + AppInfo.Current.VersionString;

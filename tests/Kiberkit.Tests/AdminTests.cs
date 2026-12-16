@@ -470,6 +470,7 @@ public sealed class AdminTests : IDisposable
         Assert.Equal("Новый сервер", vm.EditName);
         Assert.Equal("Новый сервер", vm.ServerTabs[1].Name);
 
+        vm.IsWriteEnabled = true;
         vm.EditName = "Третий";
         vm.EditHost = "192.0.2.7";
         vm.EditSshUser = "root";
