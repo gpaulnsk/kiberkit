@@ -24,7 +24,6 @@ public sealed record RuleApplyResult(
 /// </summary>
 public sealed class ResourceRuleApplier
 {
-    public const string DefaultRepoPath = @"C:\OpenCode\Kiberkit-Mini";
     public const string VpsGroup = "ChatGPT-Швеция";
 
     public static string? TargetForRoute(string? route) => route?.Trim().ToUpperInvariant() switch
@@ -146,13 +145,30 @@ public sealed class ResourceRuleApplier
 
     public static string ResolveRepoRoot(AdminSettings settings, string? overrideRoot = null)
     {
-        foreach (var candidate in new[] { overrideRoot, Environment.GetEnvironmentVariable("KK_REPO"), settings.RepoPath, DefaultRepoPath })
+        foreach (var candidate in new[] { overrideRoot, Environment.GetEnvironmentVariable("KK_REPO"), settings.RepoPath })
         {
             if (!string.IsNullOrWhiteSpace(candidate) &&
                 File.Exists(Path.Combine(candidate, "rules", "base.yaml")))
             {
                 return candidate;
             }
+        }
+        try
+        {
+            var openCode = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "OpenCode");
+            if (Directory.Exists(openCode))
+            {
+                foreach (var dir in Directory.EnumerateDirectories(openCode))
+                {
+                    if (File.Exists(Path.Combine(dir, "rules", "base.yaml"))) return dir;
+                }
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
         }
         return string.Empty;
     }

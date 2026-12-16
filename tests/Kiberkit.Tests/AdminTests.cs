@@ -312,6 +312,127 @@ public sealed class AdminTests : IDisposable
         Assert.Contains("admin token required", ex.Message);
     }
 
+    [Fact]
+    public void ServerRegistryStore_migrates_legacy_settings_and_persists()
+    {
+        var path = Path.Combine(_dir, "servers.json");
+        var store = new ServerRegistryStore(path);
+        var doc = store.Load(new AdminSettings { VpsHost = "192.0.2.5", SshUser = "admin" });
+
+        Assert.Single(doc.Servers);
+        Assert.Equal("192.0.2.5", doc.Servers[0].Host);
+        Assert.Equal("admin", doc.Servers[0].SshUser);
+        Assert.Equal(doc.Servers[0].Id, doc.ActiveServerId);
+
+        doc.Servers.Add(ServerProfile.Normalize(new ServerProfile { Id = "second", Name = "Второй", Host = "192.0.2.6" }));
+        doc.ActiveServerId = "second";
+        store.Save(doc);
+
+        var reloaded = new ServerRegistryStore(path).Load();
+        Assert.Equal(2, reloaded.Servers.Count);
+        Assert.Equal("second", reloaded.ActiveServerId);
+    }
+
+    [Fact]
+    public async Task ServerDeployService_parses_connection_info()
+    {
+        var runner = new SequenceRunner
+        {
+            Results =
+            [
+                new CommandResult(0, "HOST=vps2\nPYTHON=Python 3.12.3\nDOCKER=Docker 27\nCADDY=v2.10\nCONTROL=active\nCONFIG=yes\nVERSION=0.6.0\n", "")
+            ],
+        };
+        var deploy = new ServerDeployService(runner, new ServerProfile { Host = "192.0.2.5", SshUser = "root", SshPort = 2222, SshKeyPath = @"C:\keys\id" });
+        var info = await deploy.TestConnectionAsync();
+
+        Assert.True(info.Reachable);
+        Assert.Equal("vps2", info.Hostname);
+        Assert.Equal("active", info.ControlActive);
+        Assert.True(info.HasConfig);
+        Assert.Equal("0.6.0", info.Version);
+        Assert.Equal("ssh", runner.Calls[0].FileName);
+        Assert.Contains("-p", runner.Calls[0].Arguments);
+        Assert.Contains("2222", runner.Calls[0].Arguments);
+        Assert.Contains("-i", runner.Calls[0].Arguments);
+    }
+
+    [Fact]
+    public async Task AdminMainViewModel_moves_client_between_servers()
+    {
+        var registryPath = Path.Combine(_dir, "admin", "servers.json");
+        var store = new ServerRegistryStore(registryPath);
+        var s1 = ServerProfile.Normalize(new ServerProfile { Id = "s1", Name = "Первый", Host = "192.0.2.5", ControlUrl = "https://s1.test" });
+        var s2 = ServerProfile.Normalize(new ServerProfile { Id = "s2", Name = "Второй", Host = "192.0.2.6", ControlUrl = "https://s2.test" });
+        store.Save(new ServersDocument { ActiveServerId = "s1", Servers = [s1, s2] });
+
+        var source = new FakeServerClient
+        {
+            Clients = [new AdminClientItem { Id = "c1", Name = "client-x", Slot = 23, Ip = "10.8.2.23", Status = "active" }],
+            Export = new ClientExport { ClientId = "c1", RequestId = "r1", Name = "client-x", MachineId = "PC1", PublicKey = "pk", Slot = 23, Ip = "10.8.2.23" },
+        };
+        var target = new FakeServerClient
+        {
+            ImportResult = new ClientImportResult { Status = "approved", ClientId = "c2", RequestId = "r2", Slot = 25, Ip = "10.8.2.25", Profile = "profile-yaml", DeviceToken = "dtok", ControlUrl = "https://s2.test" },
+        };
+        var vm = new AdminMainViewModel(new AdminViewModelOptions
+        {
+            RegistryStore = store,
+            AdminVersion = "1.0.0",
+            ClientFactory = profile => Task.FromResult<IAdminServerClient>(profile.Id == "s1" ? source : target),
+            ConfirmAsync = _ => Task.FromResult(true),
+        });
+        vm.IsWriteEnabled = true;
+        vm.SelectedClient = vm.Clients.FirstOrDefault() ?? source.Clients[0];
+        vm.MoveTargetServer = s2;
+
+        await vm.MoveClientAsync();
+
+        Assert.True(source.Revoked);
+        Assert.NotNull(target.Imported);
+        Assert.Equal("client-x", target.Imported!.Name);
+        Assert.Equal("PC1", target.Imported.MachineId);
+        Assert.Equal("pk", target.Imported.PublicKey);
+        Assert.Contains("слот 25", vm.LastMoveSummary);
+        Assert.True(File.Exists(vm.LastMovePackagePath));
+        Assert.Contains("profile-yaml", File.ReadAllText(vm.LastMovePackagePath));
+    }
+
+    private sealed class SequenceRunner : ICommandRunner
+    {
+        public List<CommandResult> Results { get; init; } = [];
+        public List<(string FileName, List<string> Arguments)> Calls { get; } = [];
+        private int _index;
+
+        public Task<CommandResult> RunAsync(string fileName, IReadOnlyList<string> arguments, CancellationToken ct = default)
+        {
+            Calls.Add((fileName, arguments.ToList()));
+            var result = Results[Math.Min(_index++, Results.Count - 1)];
+            return Task.FromResult(result);
+        }
+    }
+
+    private sealed class FakeServerClient : IAdminServerClient
+    {
+        public List<AdminClientItem> Clients { get; init; } = [];
+        public ClientExport Export { get; init; } = new();
+        public ClientImportResult ImportResult { get; init; } = new();
+        public ClientImportRequest? Imported { get; private set; }
+        public bool Revoked { get; private set; }
+
+        public Task<AdminServerStatus> GetStatusAsync(CancellationToken ct = default) => Task.FromResult(new AdminServerStatus { Ok = true });
+        public Task<IReadOnlyList<AdminRequestItem>> GetRequestsAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<AdminRequestItem>>([]);
+        public Task<IReadOnlyList<AdminClientItem>> GetClientsAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<AdminClientItem>>(Clients);
+        public Task<IReadOnlyList<AdminReportItem>> GetReportsAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<AdminReportItem>>([]);
+        public Task<AdminReportResult> SendReportAsync(string url, AdminReportProbes? probes = null, CancellationToken ct = default) => Task.FromResult(new AdminReportResult { Ok = true });
+        public Task<ControlActionResult> ApproveAsync(string id, int? slot = null, CancellationToken ct = default) => Task.FromResult(new ControlActionResult { Status = "approved", Slot = slot });
+        public Task<ControlActionResult> RejectAsync(string id, CancellationToken ct = default) => Task.FromResult(new ControlActionResult { Status = "rejected" });
+        public Task<ControlActionResult> ReprofileAsync(string id, CancellationToken ct = default) => Task.FromResult(new ControlActionResult());
+        public Task<ControlActionResult> RevokeClientAsync(string id, CancellationToken ct = default) { Revoked = true; return Task.FromResult(new ControlActionResult { Status = "revoked" }); }
+        public Task<ClientExport> ExportClientAsync(string id, CancellationToken ct = default) => Task.FromResult(Export);
+        public Task<ClientImportResult> ImportClientAsync(ClientImportRequest request, CancellationToken ct = default) { Imported = request; return Task.FromResult(ImportResult); }
+    }
+
     private sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
     {
         public HttpRequestMessage? Request { get; private set; }

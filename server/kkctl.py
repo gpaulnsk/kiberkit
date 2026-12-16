@@ -32,9 +32,11 @@ def request(method, path, body=None):
 def main():
     args = sys.argv[1:]
     if not args:
-        print("usage: kkctl requests|clients|reports|report <base64-url> [<base64-probes>]|approve <id> [slot]|reject <id>|reprofile <id>|revoke <id>", file=sys.stderr)
+        print("usage: kkctl status|requests|clients|reports|report <base64-url> [<base64-probes>]|approve <id> [slot]|reject <id>|reprofile <id>|revoke <id>|export <client_id>|import <base64-json>", file=sys.stderr)
         return 2
     cmd = args[0]
+    if cmd == "status":
+        return print(json.dumps(request("GET", "/api/v2/admin/status"), ensure_ascii=False))
     if cmd == "requests":
         return print(json.dumps(request("GET", "/api/v2/admin/requests"), ensure_ascii=False))
     if cmd == "clients":
@@ -77,6 +79,20 @@ def main():
         if len(args) < 2:
             raise SystemExit("revoke requires client id")
         return print(json.dumps(request("POST", "/api/v2/admin/clients/" + args[1] + "/revoke", {}), ensure_ascii=False))
+    if cmd == "export":
+        if len(args) < 2:
+            raise SystemExit("export requires client id")
+        return print(json.dumps(request("GET", "/api/v2/admin/clients/" + args[1] + "/export"), ensure_ascii=False))
+    if cmd == "import":
+        if len(args) < 2:
+            raise SystemExit("import requires base64-encoded JSON")
+        try:
+            payload = json.loads(base64.b64decode(args[1], validate=True).decode("utf-8"))
+        except Exception:
+            raise SystemExit("invalid base64 JSON")
+        if not isinstance(payload, dict):
+            raise SystemExit("import payload must be a JSON object")
+        return print(json.dumps(request("POST", "/api/v2/admin/clients/import", payload), ensure_ascii=False))
     print("unknown command", file=sys.stderr)
     return 2
 

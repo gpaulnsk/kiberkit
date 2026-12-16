@@ -51,18 +51,40 @@ handle /api/v2/report   { reverse_proxy 127.0.0.1:8098 }
 админа. `GET /api/v2/admin/status` возвращает состояние сервера и флаг
 автоодобрения.
 
+## Развёртывание и обновление
+
+`server/deploy_vps.sh [install|update|auto]` разворачивает/обновляет control plane:
+проверяет зависимости (python3, docker, caddy), копирует файлы и unit, сохраняет
+`config.json`/`control.db`/`admin.token`, объединяет правила нового шаблона с
+пользовательскими (`merge_template.py`), настраивает Caddy на `/api/v2/*`,
+перезапускает `kit-control` и проверяет health-check. Переменные:
+`KK_DIR` (каталог, по умолчанию `/opt/kiberkit-control`), `KK_PUBLIC_URL`,
+`KK_ENDPOINT_HOST`. На чистом VPS также нужен WireGuard-контейнер `amnezia-wg`
+(или `KK_SERVER_PUBLIC_KEY`); без него данные не поднимутся.
+
+В Windows-админке: «Серверы → ПРОВЕРИТЬ SSH / УСТАНОВИТЬ / ОБНОВИТЬ СЕРВЕР»
+(пакет берётся из `/updates/server/latest.json`, проверяется SHA-256; обновление
+с бэкапом и откатом). Там же — реестр нескольких серверов и перенос клиента
+между ними (`export`/`import`, новый профиль и токен сохраняются в
+`%APPDATA%\Kiberkit\Admin\transfers\`). В Android-админке — переключение
+серверов и перенос по HTTPS API (`control_url` + токен).
+
 ## Админский CLI
 
 `kkctl.py` работает только на VPS loopback и читает admin-токен из файла:
 
 ```bash
+python3 /opt/kiberkit-control/kkctl.py status
 python3 /opt/kiberkit-control/kkctl.py requests
 python3 /opt/kiberkit-control/kkctl.py clients
 python3 /opt/kiberkit-control/kkctl.py reports
 python3 /opt/kiberkit-control/kkctl.py report <base64-url> [<base64-json-probes>]
 python3 /opt/kiberkit-control/kkctl.py approve <request_id> [slot]
 python3 /opt/kiberkit-control/kkctl.py reject <request_id>
+python3 /opt/kiberkit-control/kkctl.py reprofile <request_id>
 python3 /opt/kiberkit-control/kkctl.py revoke <client_id>
+python3 /opt/kiberkit-control/kkctl.py export <client_id>
+python3 /opt/kiberkit-control/kkctl.py import <base64-json>
 ```
 
 Киберкит Админ вызывает его по SSH; токен не покидает VPS.

@@ -16,8 +16,8 @@ dns:
 proxies:
   - name: VPS-NODE
     type: wireguard
-    server: 46.226.165.226
-    port: 51821
+    server: __KK_ENDPOINT_HOST__
+    port: __KK_ENDPOINT_PORT__
     ip: __KK_WG_IP__
     allowed-ips: ["0.0.0.0/0", "::/0"]
     mtu: 1280

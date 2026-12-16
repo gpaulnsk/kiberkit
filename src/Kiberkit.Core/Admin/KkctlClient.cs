@@ -9,10 +9,8 @@ namespace Kiberkit.Core.Admin;
 /// Talks to the VPS over SSH and runs the local admin CLI
 /// (/opt/kiberkit-control/kkctl.py), mirroring admin/bin/admin-lib.ps1.
 /// </summary>
-public sealed partial class KkctlClient
+public sealed partial class KkctlClient : IAdminServerClient
 {
-    private const string RemoteCli = "python3 /opt/kiberkit-control/kkctl.py";
-
     private readonly ICommandRunner _runner;
     private readonly AdminSettings _settings;
 
@@ -21,6 +19,11 @@ public sealed partial class KkctlClient
         _runner = runner ?? throw new ArgumentNullException(nameof(runner));
         _settings = AdminSettings.Normalize(settings);
     }
+
+    private string RemoteCli => $"python3 {_settings.RemoteDir}/kkctl.py";
+
+    public Task<AdminServerStatus> GetStatusAsync(CancellationToken ct = default) =>
+        CallAsync<AdminServerStatus>("status", ct);
 
     public async Task<IReadOnlyList<AdminRequestItem>> GetRequestsAsync(CancellationToken ct = default)
     {
@@ -72,6 +75,20 @@ public sealed partial class KkctlClient
     {
         RequireId(id);
         return CallAsync<ControlActionResult>($"revoke {id}", ct);
+    }
+
+    public Task<ClientExport> ExportClientAsync(string id, CancellationToken ct = default)
+    {
+        RequireId(id);
+        return CallAsync<ClientExport>($"export {id}", ct);
+    }
+
+    public Task<ClientImportResult> ImportClientAsync(ClientImportRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var json = JsonSerializer.Serialize(request, KkJson.Options);
+        var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
+        return CallAsync<ClientImportResult>($"import {encoded}", ct);
     }
 
     public async Task<ServerStatus> GetServerStatusAsync(CancellationToken ct = default)
@@ -135,9 +152,19 @@ public sealed partial class KkctlClient
             "-o", "ConnectTimeout=8",
             "-o", "ServerAliveInterval=5",
             "-o", "ServerAliveCountMax=2",
-            _settings.SshUser + "@" + _settings.VpsHost,
-            remoteCommand,
         };
+        if (_settings.SshPort != 22)
+        {
+            arguments.Add("-p");
+            arguments.Add(_settings.SshPort.ToString());
+        }
+        if (!string.IsNullOrWhiteSpace(_settings.SshKeyPath))
+        {
+            arguments.Add("-i");
+            arguments.Add(_settings.SshKeyPath);
+        }
+        arguments.Add(_settings.SshUser + "@" + _settings.VpsHost);
+        arguments.Add(remoteCommand);
         return _runner.RunAsync("ssh", arguments, ct);
     }
 

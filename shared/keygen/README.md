@@ -10,17 +10,17 @@
 ```powershell
 cd shared\keygen
 go test ./...
-go build -trimpath -ldflags "-s -w" -o ..\..\mini\bin\kk-keygen.exe .
+go build -trimpath -ldflags "-s -w" -o ..\..\kiberkit\bin\kk-keygen.exe .
 ```
 
 ## Использование
 
 ```powershell
 # Создать пару; приватный ключ в data\wg-private.key, публичный вывести
-mini\bin\kk-keygen.exe generate --private mini\data\wg-private.key --public mini\data\wg-public.key
+kiberkit\bin\kk-keygen.exe generate --private kiberkit\data\wg-private.key --public kiberkit\data\wg-public.key
 
 # Проверить соответствие
-mini\bin\kk-keygen.exe check --private mini\data\wg-private.key --public mini\data\wg-public.key
+kiberkit\bin\kk-keygen.exe check --private kiberkit\data\wg-private.key --public kiberkit\data\wg-public.key
 ```
 
 `kk-keygen` использует стандартный `crypto/ecdh` X25519, без внешних

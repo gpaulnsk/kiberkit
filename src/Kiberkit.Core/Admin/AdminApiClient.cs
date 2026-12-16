@@ -10,7 +10,7 @@ namespace Kiberkit.Core.Admin;
 /// HTTPS client for the Kiberkit Server admin API (/api/v2/admin/*).
 /// Used by the Android admin app; the admin token is sent in X-Admin-Token.
 /// </summary>
-public sealed class AdminApiClient
+public sealed class AdminApiClient : IAdminServerClient
 {
     private readonly HttpClient _http;
     private readonly Uri _baseUri;
@@ -69,11 +69,23 @@ public sealed class AdminApiClient
         return SendAsync<ControlActionResult>(HttpMethod.Post, $"api/v2/admin/clients/{id}/revoke", new { }, ct);
     }
 
-    public Task<AdminReportResult> SendReportAsync(string url, CancellationToken ct = default)
+    public Task<AdminReportResult> SendReportAsync(string url, AdminReportProbes? probes = null, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(url)) throw new ArgumentException("url is required", nameof(url));
         return SendAsync<AdminReportResult>(HttpMethod.Post, "api/v2/admin/report",
-            new { url = url.Trim(), client_version = "admin-android" }, ct);
+            new { url = url.Trim(), client_version = "admin-android", probes }, ct);
+    }
+
+    public Task<ClientExport> ExportClientAsync(string id, CancellationToken ct = default)
+    {
+        RequireId(id);
+        return SendAsync<ClientExport>(HttpMethod.Get, $"api/v2/admin/clients/{id}/export", null, ct);
+    }
+
+    public Task<ClientImportResult> ImportClientAsync(ClientImportRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return SendAsync<ClientImportResult>(HttpMethod.Post, "api/v2/admin/clients/import", request, ct);
     }
 
     private async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)

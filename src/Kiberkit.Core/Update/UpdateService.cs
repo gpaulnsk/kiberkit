@@ -73,7 +73,9 @@ public sealed class UpdateService
     {
         if (Version.TryParse(local, out var localVersion) && Version.TryParse(remote, out var remoteVersion))
             return remoteVersion.CompareTo(localVersion);
-        return string.Equals(local.Trim(), remote.Trim(), StringComparison.OrdinalIgnoreCase) ? 0 : 1;
+        return string.Equals(local.Trim(), remote.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? 0
+            : Math.Sign(string.CompareOrdinal(remote.Trim(), local.Trim()));
     }
 
     public async Task<string> DownloadAsync(UpdateManifest manifest, string destinationPath, IProgress<double>? progress = null, CancellationToken ct = default)
@@ -84,38 +86,43 @@ public sealed class UpdateService
 
         var directory = Path.GetDirectoryName(Path.GetFullPath(destinationPath));
         if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
-
-        using (var response = await _http.GetAsync(manifest.Url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false))
+        var tempPath = destinationPath + ".download";
+        try
         {
-            if (!response.IsSuccessStatusCode) throw new UpdateException($"package HTTP {(int)response.StatusCode}");
-            var total = response.Content.Headers.ContentLength;
-            await using var source = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-            await using var target = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None);
-            var buffer = new byte[81920];
-            long received = 0;
-            int read;
-            while ((read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), ct).ConfigureAwait(false)) > 0)
+            using (var response = await _http.GetAsync(manifest.Url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false))
             {
-                await target.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
-                received += read;
-                if (progress is not null && total is > 0)
-                    progress.Report(Math.Clamp((double)received / total.Value, 0, 1));
+                if (!response.IsSuccessStatusCode) throw new UpdateException($"package HTTP {(int)response.StatusCode}");
+                var total = response.Content.Headers.ContentLength;
+                await using var source = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+                await using var target = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None);
+                var buffer = new byte[81920];
+                long received = 0;
+                int read;
+                while ((read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), ct).ConfigureAwait(false)) > 0)
+                {
+                    await target.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
+                    received += read;
+                    if (progress is not null && total is > 0)
+                        progress.Report(Math.Clamp((double)received / total.Value, 0, 1));
+                }
             }
-        }
 
-        string hash;
-        using (var file = File.OpenRead(destinationPath))
+            string hash;
+            using (var file = File.OpenRead(tempPath))
+            {
+                hash = Convert.ToHexString(await SHA256.HashDataAsync(file, ct).ConfigureAwait(false));
+            }
+
+            if (!string.Equals(hash, manifest.Sha256.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new UpdateException("package sha256 mismatch");
+            File.Move(tempPath, destinationPath, overwrite: true);
+            return destinationPath;
+        }
+        catch
         {
-            hash = Convert.ToHexString(await SHA256.HashDataAsync(file, ct).ConfigureAwait(false));
+            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            throw;
         }
-
-        if (!string.Equals(hash, manifest.Sha256.Trim(), StringComparison.OrdinalIgnoreCase))
-        {
-            File.Delete(destinationPath);
-            throw new UpdateException("package sha256 mismatch");
-        }
-
-        return destinationPath;
     }
 
     private static void ValidateUrl(string url)

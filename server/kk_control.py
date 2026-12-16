@@ -7,12 +7,18 @@ Public client endpoints:
   POST /api/v2/state
   POST /api/v2/report
 
-Admin endpoints (loopback/SSH only, X-Admin-Token):
+Admin endpoints (HTTPS with X-Admin-Token, SSH/kkctl):
+  GET  /api/v2/admin/status
   GET  /api/v2/admin/requests
   POST /api/v2/admin/requests/<id>/approve
   POST /api/v2/admin/requests/<id>/reject
+  POST /api/v2/admin/requests/<id>/reprofile
   GET  /api/v2/admin/clients
+  GET  /api/v2/admin/clients/<id>/export
+  POST /api/v2/admin/clients/import
   POST /api/v2/admin/clients/<id>/revoke
+  GET  /api/v2/admin/reports
+  POST /api/v2/admin/report
 
 No private client keys are stored or returned. The profile template keeps
 __KK_LOCAL_KEY__ for the client-side runtime.
@@ -27,6 +33,7 @@ import os
 import re
 import secrets
 import shutil
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -54,6 +61,7 @@ DEFAULT_CONFIG = {
     "reserved_slots": [1, 2, 3, 4, 5, 25, 26],
     "request_ttl_seconds": 604800,
     "auto_approve_until": "",
+    "public_url": "",
 }
 
 LOCK = threading.Lock()
@@ -113,6 +121,27 @@ def server_status():
     peers = sum(1 for line in peer_out.splitlines() if line.strip().startswith("peer:"))
     awg = run_cmd(["docker", "exec", CONFIG["container"], "awg", "--version"])
     go = run_cmd(["docker", "exec", CONFIG["container"], "amneziawg-go", "--version"])
+    version = ""
+    try:
+        with open(os.path.join(BASE, "VERSION"), "r", encoding="utf-8") as f:
+            version = f.read().strip()[:40]
+    except Exception:
+        pass
+    rules = 0
+    try:
+        with open(CONFIG["profile_template"], "r", encoding="utf-8") as f:
+            in_rules = False
+            for line in f:
+                if line.strip() == "rules:":
+                    in_rules = True
+                    continue
+                if in_rules:
+                    if line and not line[0].isspace():
+                        break
+                    if line.strip().startswith("- "):
+                        rules += 1
+    except Exception:
+        pass
     return {
         "ok": True,
         "hostname": host,
@@ -122,6 +151,9 @@ def server_status():
         "go": go[:160],
         "auto_approve": auto_approve_active(),
         "auto_approve_until": str(CONFIG.get("auto_approve_until") or ""),
+        "version": version,
+        "profile_rules": rules,
+        "public_url": str(CONFIG.get("public_url") or ""),
     }
 
 
@@ -238,10 +270,30 @@ def format_probe(probe):
     return "error: " + (probe.get("error") or "no response")
 
 
+def _public_ip(address):
+    try:
+        ip = ipaddress.ip_address(address.split("%", 1)[0])
+    except ValueError:
+        return False
+    return not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified)
+
+
 def valid_link(url):
-    return isinstance(url, str) and (
-        url.strip().startswith("http://") or url.strip().startswith("https://")
-    )
+    if not isinstance(url, str):
+        return False
+    try:
+        parsed = urlparse(url.strip())
+    except Exception:
+        return False
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return False
+    try:
+        infos = socket.getaddrinfo(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
+    except Exception:
+        return False
+    if not infos:
+        return False
+    return all(_public_ip(info[4][0]) for info in infos)
 
 
 ROUTE_TARGETS = {
@@ -527,6 +579,8 @@ def profile_for(ip):
     with open(CONFIG["profile_template"], "r", encoding="utf-8") as f:
         text = f.read()
     text = text.replace("__KK_WG_IP__", ip + "/24")
+    text = text.replace("__KK_ENDPOINT_HOST__", str(CONFIG.get("endpoint_host") or "46.226.165.226"))
+    text = text.replace("__KK_ENDPOINT_PORT__", str(CONFIG.get("endpoint_port") or 51821))
     text = text.replace("__KK_SERVER_PUBLIC_KEY__", CONFIG["server_public_key"])
     for key, placeholder in (
         ("warp_private_key", "__KK_WARP_PRIVATE_KEY__"),
@@ -756,6 +810,9 @@ class Handler(BaseHTTPRequestHandler):
                 "server_check": verdict["server_check"],
             })
             return
+        if path == "/api/v2/admin/clients/import":
+            self.admin_import()
+            return
         if path == "/api/v2/state":
             body = self.read_json() or {}
             auth = self.headers.get("Authorization", "")
@@ -814,7 +871,16 @@ class Handler(BaseHTTPRequestHandler):
                     if c:
                         seen_id = c["id"]
                 request_id = row["id"] if row else None
+                device_ok = bool(
+                    row
+                    and row["status"] == "approved"
+                    and row["device_hash"]
+                    and hmac.compare_digest(sha256(supplied), row["device_hash"])
+                ) or bool(client and client["status"] == "active" and client["dh"] and hmac.compare_digest(sha256(supplied), client["dh"]))
                 conn.close()
+            if is_link and not device_ok:
+                self.send_json(403, {"error": "active device token required"})
+                return
             response = {"ok": True}
             if is_link:
                 url = body["url"].strip()
@@ -890,6 +956,31 @@ class Handler(BaseHTTPRequestHandler):
             rows = conn.execute("SELECT id,name,machine_id,public_key,status,created,expires,slot,ip,approved_at,rejected_at FROM requests ORDER BY created DESC LIMIT 200").fetchall()
             conn.close()
             self.send_json(200, {"requests": [dict(r) for r in rows]})
+            return
+        m = re.match(r"^/api/v2/admin/clients/([A-Za-z0-9_]+)/export$", path)
+        if m:
+            row = conn.execute(
+                "SELECT c.*, r.machine_id AS machine_id FROM clients c LEFT JOIN requests r ON r.id=c.request_id WHERE c.id=?",
+                (m.group(1),),
+            ).fetchone()
+            conn.close()
+            if not row:
+                self.send_json(404, {"error": "client not found"})
+                return
+            if row["status"] != "active":
+                self.send_json(409, {"error": "client is not active"})
+                return
+            self.send_json(200, {
+                "schema": 1,
+                "client_id": row["id"],
+                "request_id": row["request_id"],
+                "name": row["name"],
+                "machine_id": row["machine_id"] or "",
+                "public_key": row["public_key"],
+                "slot": row["slot"],
+                "ip": row["ip"],
+                "created": row["created"],
+            })
             return
         if path == "/api/v2/admin/clients":
             rows = conn.execute("SELECT id,request_id,name,public_key,ip,slot,status,created,last_seen FROM clients ORDER BY slot").fetchall()
@@ -970,6 +1061,82 @@ class Handler(BaseHTTPRequestHandler):
                 conn.close()
                 self.send_json(400, {"error": str(e)})
 
+    def admin_import(self):
+        if not admin_ok(self):
+            self.send_json(401, {"error": "admin token required"})
+            return
+        body = self.read_json()
+        if not isinstance(body, dict):
+            self.send_json(400, {"error": "invalid json"})
+            return
+        name = str(body.get("name", "")).strip()[:64]
+        machine = str(body.get("machine_id", "")).strip()[:128]
+        public_key = str(body.get("public_key", "")).strip()
+        if not name or not valid_public_key(public_key):
+            self.send_json(400, {"error": "name and valid public_key are required"})
+            return
+        requested = body.get("slot")
+        if requested is not None:
+            try:
+                requested = int(requested)
+            except Exception:
+                self.send_json(400, {"error": "slot must be an integer"})
+                return
+        with LOCK:
+            conn = db()
+            dup = conn.execute("SELECT id FROM clients WHERE public_key=? AND status='active'", (public_key,)).fetchone()
+            if dup:
+                conn.close()
+                self.send_json(409, {"error": "public key already active"})
+                return
+            added = False
+            try:
+                slot = allocate_slot(conn, requested)
+                ip = slot_ip(slot)
+                profile = profile_for(ip)
+                add_peer(public_key, ip)
+                added = True
+                device = token()
+                pending = token()
+                now = now_iso()
+                expires = datetime.fromtimestamp(time.time() + int(CONFIG["request_ttl_seconds"]), timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+                rid = "req_" + secrets.token_hex(8)
+                cid = "client_" + secrets.token_hex(8)
+                conn.execute(
+                    "INSERT INTO requests(id,name,machine_id,public_key,status,pending_hash,created,expires,slot,ip,profile,device_hash,device_plain,approved_at) "
+                    "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (rid, name, machine, public_key, "approved", sha256(pending), now, expires, slot, ip, profile, sha256(device), None, now),
+                )
+                conn.execute(
+                    "INSERT INTO clients(id,request_id,name,public_key,ip,slot,status,created) VALUES(?,?,?,?,?,?,?,?)",
+                    (cid, rid, name, public_key, ip, slot, "active", now),
+                )
+                conn.commit()
+                conn.close()
+            except Exception as e:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
+                conn.close()
+                if added:
+                    try:
+                        remove_peer(public_key)
+                    except Exception:
+                        pass
+                self.send_json(400, {"error": str(e)})
+                return
+            self.send_json(200, {
+                "status": "approved",
+                "client_id": cid,
+                "request_id": rid,
+                "slot": slot,
+                "ip": ip,
+                "profile": profile,
+                "device_token": device,
+                "control_url": str(CONFIG.get("public_url") or ""),
+            })
+
     def admin_revoke(self, cid):
         if not admin_ok(self):
             self.send_json(401, {"error": "admin token required"})
@@ -990,13 +1157,21 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(409, {"error": "client is not active"})
                 return
             try:
-                remove_peer(row["public_key"])
+                try:
+                    remove_peer(row["public_key"])
+                except Exception as e:
+                    if "peer not found" not in str(e).lower():
+                        raise
                 conn.execute("UPDATE clients SET status='revoked' WHERE id=?", (cid,))
                 conn.execute("UPDATE requests SET status='revoked' WHERE id=?", (row["request_id"],))
                 conn.commit()
                 conn.close()
                 self.send_json(200, {"status": "revoked"})
             except Exception as e:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
                 conn.close()
                 self.send_json(400, {"error": str(e)})
 

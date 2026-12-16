@@ -8,7 +8,7 @@
   `__KK_LOCAL_KEY__`, без реальных ключей.
 
 Профиль v2 не содержит приватного ключа. В YAML остаётся placeholder
-`__KK_LOCAL_KEY__`, а Mini подставляет локальный ключ из
+`__KK_LOCAL_KEY__`, а Kiberkit подставляет локальный ключ из
 `data\wg-private.key` при сборке `runtime.yaml`.
 
 Feature flags читаются из `data\features.json` и/или переменных окружения

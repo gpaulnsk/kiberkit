@@ -107,9 +107,11 @@ Write-Json (Join-Path $root 'updates\latest.json') ([ordered]@{
     published_at = $published
     downloads    = $downloads
     updates      = [ordered]@{
-        windows = 'https://kiberkit.duckdns.org/updates/windows/latest.json'
-        android = 'https://kiberkit.duckdns.org/updates/android/latest.json'
-        admin   = 'https://kiberkit.duckdns.org/updates/admin/latest.json'
+        windows       = 'https://kiberkit.duckdns.org/updates/windows/latest.json'
+        android       = 'https://kiberkit.duckdns.org/updates/android/latest.json'
+        admin         = 'https://kiberkit.duckdns.org/updates/admin/latest.json'
+        'admin-android' = 'https://kiberkit.duckdns.org/updates/admin-android/latest.json'
+        server        = 'https://kiberkit.duckdns.org/updates/server/latest.json'
     }
 }) | Out-Null
 

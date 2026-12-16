@@ -1,6 +1,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="Kiberkit.Admin.Android.MainPage"
+             x:Name="RootPage"
              Title="КИБЕРКИТ АДМИН">
     <Grid RowDefinitions="Auto,*,Auto" BackgroundColor="{StaticResource KkCanvas}">
         <Grid Grid.Row="0" Padding="16,12,16,8" ColumnDefinitions="*,Auto">
@@ -8,79 +9,141 @@
                 <Label Text="КИБЕРКИТ" FontSize="17" FontAttributes="Bold" />
                 <Label Text="АДМИН" Style="{StaticResource KkCaption}" FontSize="11" Margin="0,-3,0,0" />
             </VerticalStackLayout>
-            <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
-                <Button x:Name="SettingsButton" Text="КЛЮЧ" Style="{StaticResource KkSecondary}" Padding="10,4" FontSize="11" Clicked="Settings_Clicked" />
-                <Button x:Name="RefreshButton" Text="ОБНОВИТЬ" Style="{StaticResource KkPrimary}" Padding="10,4" FontSize="11" Clicked="Refresh_Clicked" />
+            <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">
+                <Label x:Name="VersionLabel" Style="{StaticResource KkCaption}" VerticalOptions="Center" />
+                <Button Text="ОБНОВИТЬ" Style="{StaticResource KkPrimary}" Padding="10,4" FontSize="11"
+                        Command="{Binding RefreshCommand}" />
             </HorizontalStackLayout>
         </Grid>
 
         <ScrollView Grid.Row="1">
             <VerticalStackLayout Padding="12,4,12,16" Spacing="10">
-                <Border x:Name="ConnectionCard" Style="{StaticResource KkCard}" IsVisible="False">
+                <Border Style="{StaticResource KkCard}">
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="ПОДКЛЮЧЕНИЕ" Style="{StaticResource KkCaption}" FontAttributes="Bold" />
-                        <Label Text="Сервер" Style="{StaticResource KkCaption}" />
-                        <Entry x:Name="ServerEntry" Style="{StaticResource KkEntry}" Keyboard="Url" Placeholder="https://kiberkit.duckdns.org" />
-                        <Label Text="Токен админа (X-Admin-Token)" Style="{StaticResource KkCaption}" />
-                        <Entry x:Name="TokenEntry" Style="{StaticResource KkEntry}" IsPassword="True" Placeholder="вставьте admin.token" />
-                        <Button x:Name="SaveButton" Text="СОХРАНИТЬ И ПРОВЕРИТЬ" Style="{StaticResource KkPrimary}" Clicked="Save_Clicked" />
-                        <Label x:Name="ConnectionStatus" Style="{StaticResource KkCaption}" Text="введите токен" />
+                        <Label Text="СЕРВЕРЫ" Style="{StaticResource KkCaption}" FontAttributes="Bold" />
+                        <Picker ItemsSource="{Binding Servers}" ItemDisplayBinding="{Binding Name}"
+                                SelectedItem="{Binding SelectedServer, Mode=TwoWay}" />
+                        <Label Text="Название" Style="{StaticResource KkCaption}" />
+                        <Entry Text="{Binding EditName, Mode=TwoWay}" Style="{StaticResource KkEntry}" />
+                        <Label Text="Хост / IP" Style="{StaticResource KkCaption}" />
+                        <Entry Text="{Binding EditHost, Mode=TwoWay}" Style="{StaticResource KkEntry}" />
+                        <Label Text="Control URL (HTTPS)" Style="{StaticResource KkCaption}" />
+                        <Entry Text="{Binding EditControlUrl, Mode=TwoWay}" Keyboard="Url" Style="{StaticResource KkEntry}" />
+                        <Label Text="Токен админа" Style="{StaticResource KkCaption}" />
+                        <Entry Text="{Binding EditAdminToken, Mode=TwoWay}" IsPassword="True" Style="{StaticResource KkEntry}" />
+                        <HorizontalStackLayout Spacing="8">
+                            <Button Text="СОХРАНИТЬ" Style="{StaticResource KkPrimary}" Command="{Binding UpdateServerCommand}" />
+                            <Button Text="ДОБАВИТЬ" Style="{StaticResource KkSecondary}" Command="{Binding AddServerCommand}" />
+                            <Button Text="УДАЛИТЬ" Style="{StaticResource KkDangerButton}" Command="{Binding DeleteServerCommand}" />
+                        </HorizontalStackLayout>
                     </VerticalStackLayout>
                 </Border>
 
                 <Border Style="{StaticResource KkCard}">
                     <VerticalStackLayout Spacing="6">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label Text="КИБЕРКИТ СЕРВЕР" Style="{StaticResource KkSectionTitle}" />
-                            <Label x:Name="VersionLabel" Grid.Column="1" Style="{StaticResource KkCaption}" />
-                        </Grid>
-                        <Label x:Name="ServerStatus" Style="{StaticResource KkCaption}" Text="нет подключения" />
-                        <Label x:Name="AutoApproveLabel" Style="{StaticResource KkCaption}" Text="Автоодобрение: —" />
-                        <Label x:Name="ServerInfo" Style="{StaticResource KkCaption}" LineBreakMode="WordWrap" />
+                        <Label Text="КИБЕРКИТ СЕРВЕР" Style="{StaticResource KkSectionTitle}" />
+                        <Label Text="{Binding ServerStatusText}" Style="{StaticResource KkCaption}" />
+                        <Label Text="{Binding AutoApproveText}" Style="{StaticResource KkCaption}" />
+                        <Label Text="{Binding ServerDetails}" Style="{StaticResource KkCaption}" LineBreakMode="WordWrap" />
                     </VerticalStackLayout>
                 </Border>
 
                 <Border Style="{StaticResource KkCard}">
                     <VerticalStackLayout Spacing="8">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label Text="ЗАЯВКИ" Style="{StaticResource KkSectionTitle}" />
-                            <Label x:Name="RequestsCount" Grid.Column="1" Style="{StaticResource KkCaption}" />
-                        </Grid>
-                        <VerticalStackLayout x:Name="RequestsList" Spacing="8" />
+                        <Label Text="ЗАЯВКИ НА РЕГИСТРАЦИЮ" Style="{StaticResource KkSectionTitle}" />
+                        <Label Text="{Binding RequestsStatus}" Style="{StaticResource KkCaption}" />
+                        <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Requests}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource KkRow}">
+                                        <VerticalStackLayout Spacing="4">
+                                            <Label Text="{Binding Name}" FontAttributes="Bold" />
+                                            <Label Text="{Binding Details}" Style="{StaticResource KkCaption}" />
+                                            <HorizontalStackLayout Spacing="8" IsVisible="{Binding IsPending}">
+                                                <Button Text="ОДОБРИТЬ" Style="{StaticResource KkPrimary}"
+                                                        Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.ApproveItemCommand}"
+                                                        CommandParameter="{Binding .}" />
+                                                <Button Text="ОТКЛОНИТЬ" Style="{StaticResource KkSecondary}"
+                                                        Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.RejectItemCommand}"
+                                                        CommandParameter="{Binding .}" />
+                                            </HorizontalStackLayout>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
                 </Border>
 
                 <Border Style="{StaticResource KkCard}">
                     <VerticalStackLayout Spacing="8">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label Text="КЛИЕНТЫ" Style="{StaticResource KkSectionTitle}" />
-                            <Label x:Name="ClientsCount" Grid.Column="1" Style="{StaticResource KkCaption}" />
-                        </Grid>
-                        <VerticalStackLayout x:Name="ClientsList" Spacing="8" />
+                        <Label Text="КЛИЕНТЫ" Style="{StaticResource KkSectionTitle}" />
+                        <Label Text="{Binding ClientsStatus}" Style="{StaticResource KkCaption}" />
+                        <Label Text="Перенести на сервер:" Style="{StaticResource KkCaption}" />
+                        <Picker ItemsSource="{Binding Servers}" ItemDisplayBinding="{Binding Name}"
+                                SelectedItem="{Binding MoveTargetServer, Mode=TwoWay}" />
+                        <Label Text="{Binding LastMoveSummary}" Style="{StaticResource KkCaption}" LineBreakMode="WordWrap" />
+                        <Label Text="{Binding LastMovePackagePath}" Style="{StaticResource KkCaption}" LineBreakMode="WordWrap" />
+                        <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Clients}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource KkRow}">
+                                        <VerticalStackLayout Spacing="4">
+                                            <Label Text="{Binding Name}" FontAttributes="Bold" />
+                                            <Label Text="{Binding Details}" Style="{StaticResource KkCaption}" />
+                                            <Label Text="{Binding Status}" Style="{StaticResource KkCaption}" />
+                                            <HorizontalStackLayout Spacing="8" IsVisible="{Binding IsActive}">
+                                                <Button Text="ОТОЗВАТЬ" Style="{StaticResource KkDangerButton}"
+                                                        Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.RevokeItemCommand}"
+                                                        CommandParameter="{Binding .}" />
+                                                <Button Text="ПЕРЕНЕСТИ" Style="{StaticResource KkSecondary}"
+                                                        Command="{Binding Source={x:Reference RootPage}, Path=BindingContext.MoveItemCommand}"
+                                                        CommandParameter="{Binding .}" />
+                                            </HorizontalStackLayout>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
                 </Border>
 
                 <Border Style="{StaticResource KkCard}">
                     <VerticalStackLayout Spacing="8">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label Text="ОТЧЁТЫ" Style="{StaticResource KkSectionTitle}" />
-                            <Label x:Name="ReportsCount" Grid.Column="1" Style="{StaticResource KkCaption}" />
-                        </Grid>
-                        <VerticalStackLayout x:Name="ReportsList" Spacing="8" />
+                        <Label Text="ОТЧЁТЫ" Style="{StaticResource KkSectionTitle}" />
+                        <Label Text="{Binding ReportsCountText}" Style="{StaticResource KkCaption}" />
+                        <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Reports}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource KkRow}">
+                                        <Label Text="{Binding Summary}" Style="{StaticResource KkCaption}" LineBreakMode="WordWrap" />
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
                 </Border>
 
                 <Border Style="{StaticResource KkCard}">
                     <VerticalStackLayout Spacing="8">
                         <Label Text="ПРОВЕРКА ССЫЛОК" Style="{StaticResource KkSectionTitle}" />
-                        <Entry x:Name="CheckUrlEntry" Style="{StaticResource KkEntry}" Keyboard="Url" Placeholder="https://..." />
-                        <Button x:Name="CheckButton" Text="ПРОВЕРИТЬ" Style="{StaticResource KkPrimary}" Clicked="Check_Clicked" />
-                        <Label x:Name="CheckStatus" Style="{StaticResource KkCaption}" LineBreakMode="WordWrap" />
+                        <Entry Text="{Binding CheckUrl, Mode=TwoWay}" Style="{StaticResource KkEntry}" Keyboard="Url" Placeholder="https://..." />
+                        <Button Text="ПРОВЕРИТЬ" Style="{StaticResource KkPrimary}" Command="{Binding CheckLinkCommand}" />
+                        <Label Text="{Binding CheckStatus}" Style="{StaticResource KkCaption}" LineBreakMode="WordWrap" />
+                        <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Checks}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource KkRow}">
+                                        <Label Text="{Binding Summary}" Style="{StaticResource KkCaption}" LineBreakMode="WordWrap" />
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
                 </Border>
             </VerticalStackLayout>
         </ScrollView>
 
-        <Label Grid.Row="2" x:Name="StatusLine" Style="{StaticResource KkCaption}" Padding="16,6,16,10" Text="готово" />
+        <Label Grid.Row="2" x:Name="StatusLine" Text="{Binding StatusLine}" Style="{StaticResource KkCaption}" Padding="16,6,16,10" />
     </Grid>
 </ContentPage>

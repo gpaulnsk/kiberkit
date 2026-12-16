@@ -1,6 +1,8 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Kiberkit.Core.Enrollment;
+using Kiberkit.Core.Json;
 
 namespace Kiberkit.Core.Admin;
 
@@ -12,10 +14,9 @@ public sealed class AdminSettings
 
     public string VpsHost { get; set; } = DefaultVpsHost;
     public string SshUser { get; set; } = DefaultSshUser;
-    public string MiniDir { get; set; } = string.Empty;
-    public string Registry { get; set; } = string.Empty;
-    public string ReportsDir { get; set; } = string.Empty;
-    public string PendingFile { get; set; } = string.Empty;
+    public int SshPort { get; set; } = 22;
+    public string SshKeyPath { get; set; } = string.Empty;
+    public string RemoteDir { get; set; } = "/opt/kiberkit-control";
     public string RepoPath { get; set; } = string.Empty;
     public int ProxyPort { get; set; } = 7890;
 
@@ -24,10 +25,10 @@ public sealed class AdminSettings
         settings ??= new AdminSettings();
         settings.VpsHost = string.IsNullOrWhiteSpace(settings.VpsHost) ? DefaultVpsHost : settings.VpsHost.Trim();
         settings.SshUser = string.IsNullOrWhiteSpace(settings.SshUser) ? DefaultSshUser : settings.SshUser.Trim();
-        settings.MiniDir = settings.MiniDir?.Trim() ?? string.Empty;
-        settings.Registry = settings.Registry?.Trim() ?? string.Empty;
-        settings.ReportsDir = settings.ReportsDir?.Trim() ?? string.Empty;
-        settings.PendingFile = settings.PendingFile?.Trim() ?? string.Empty;
+        if (settings.SshPort is < 1 or > 65535) settings.SshPort = 22;
+        settings.SshKeyPath = settings.SshKeyPath?.Trim() ?? string.Empty;
+        var remoteDir = string.IsNullOrWhiteSpace(settings.RemoteDir) ? "/opt/kiberkit-control" : settings.RemoteDir.Trim().TrimEnd('/');
+        settings.RemoteDir = System.Text.RegularExpressions.Regex.IsMatch(remoteDir, "^/[A-Za-z0-9_./-]+$") ? remoteDir : "/opt/kiberkit-control";
         settings.RepoPath = settings.RepoPath?.Trim() ?? string.Empty;
         if (settings.ProxyPort is < 1 or > 65535) settings.ProxyPort = 7890;
         return settings;
@@ -69,6 +70,12 @@ public sealed class AdminRequestItem
     [JsonPropertyName("ip")] public string? Ip { get; set; }
     [JsonPropertyName("approved_at")] public string? ApprovedAt { get; set; }
     [JsonPropertyName("rejected_at")] public string? RejectedAt { get; set; }
+
+    [JsonIgnore] public bool IsPending => string.Equals(Status, "pending", StringComparison.OrdinalIgnoreCase);
+    [JsonIgnore] public string Details =>
+        $"{Id} · слот {(Slot?.ToString() ?? "-")}" +
+        (string.IsNullOrWhiteSpace(Ip) ? string.Empty : " · " + Ip) +
+        (string.IsNullOrWhiteSpace(Created) ? string.Empty : "\n" + Created);
 }
 
 public sealed class AdminClientItem
@@ -82,6 +89,11 @@ public sealed class AdminClientItem
     [JsonPropertyName("status")] public string Status { get; set; } = string.Empty;
     [JsonPropertyName("created")] public string? Created { get; set; }
     [JsonPropertyName("last_seen")] public string? LastSeen { get; set; }
+
+    [JsonIgnore] public bool IsActive => string.Equals(Status, "active", StringComparison.OrdinalIgnoreCase);
+    [JsonIgnore] public string Details =>
+        (string.IsNullOrWhiteSpace(Ip) ? string.Empty : Ip) +
+        (string.IsNullOrWhiteSpace(LastSeen) ? string.Empty : " · был " + LastSeen);
 }
 
 public sealed class AdminReportItem
@@ -103,6 +115,9 @@ public sealed class AdminServerStatus
     [JsonPropertyName("go")] public string Go { get; set; } = string.Empty;
     [JsonPropertyName("auto_approve")] public bool AutoApprove { get; set; }
     [JsonPropertyName("auto_approve_until")] public string? AutoApproveUntil { get; set; }
+    [JsonPropertyName("version")] public string Version { get; set; } = string.Empty;
+    [JsonPropertyName("profile_rules")] public int ProfileRules { get; set; }
+    [JsonPropertyName("public_url")] public string? PublicUrl { get; set; }
 }
 
 public sealed class AdminRequestsResponse
@@ -118,6 +133,39 @@ public sealed class AdminClientsResponse
 public sealed class AdminReportsResponse
 {
     [JsonPropertyName("reports")] public List<AdminReportItem> Reports { get; set; } = [];
+}
+
+public sealed class ClientExport
+{
+    [JsonPropertyName("schema")] public int Schema { get; set; } = 1;
+    [JsonPropertyName("client_id")] public string ClientId { get; set; } = string.Empty;
+    [JsonPropertyName("request_id")] public string RequestId { get; set; } = string.Empty;
+    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+    [JsonPropertyName("machine_id")] public string MachineId { get; set; } = string.Empty;
+    [JsonPropertyName("public_key")] public string PublicKey { get; set; } = string.Empty;
+    [JsonPropertyName("slot")] public int? Slot { get; set; }
+    [JsonPropertyName("ip")] public string? Ip { get; set; }
+    [JsonPropertyName("created")] public string? Created { get; set; }
+}
+
+public sealed class ClientImportRequest
+{
+    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+    [JsonPropertyName("machine_id")] public string MachineId { get; set; } = string.Empty;
+    [JsonPropertyName("public_key")] public string PublicKey { get; set; } = string.Empty;
+    [JsonPropertyName("slot")] public int? Slot { get; set; }
+}
+
+public sealed class ClientImportResult
+{
+    [JsonPropertyName("status")] public string Status { get; set; } = string.Empty;
+    [JsonPropertyName("client_id")] public string ClientId { get; set; } = string.Empty;
+    [JsonPropertyName("request_id")] public string RequestId { get; set; } = string.Empty;
+    [JsonPropertyName("slot")] public int? Slot { get; set; }
+    [JsonPropertyName("ip")] public string? Ip { get; set; }
+    [JsonPropertyName("profile")] public string? Profile { get; set; }
+    [JsonPropertyName("device_token")] public string? DeviceToken { get; set; }
+    [JsonPropertyName("control_url")] public string? ControlUrl { get; set; }
 }
 
 public sealed class ControlActionResult

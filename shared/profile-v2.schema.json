@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Kiberkit Mini profile v2 metadata",
+  "title": "Kiberkit profile v2 metadata",
   "type": "object",
   "required": ["schema", "requires_local_key", "private_key_placeholder"],
   "additionalProperties": false,
