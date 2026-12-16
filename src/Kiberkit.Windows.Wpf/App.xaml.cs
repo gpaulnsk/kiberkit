@@ -27,6 +27,32 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        var importIndex = Array.IndexOf(e.Args, "--import-transfer");
+        if (importIndex >= 0 && importIndex + 1 < e.Args.Length)
+        {
+            try
+            {
+                Kiberkit.Core.Enrollment.ClientTransferImporter.ImportFile(
+                    Kiberkit.Core.Runtime.ClientPaths.RootFromEnvironment(), e.Args[importIndex + 1]);
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    var root = Kiberkit.Core.Runtime.ClientPaths.RootFromEnvironment();
+                    var logs = Path.Combine(root, "logs");
+                    Directory.CreateDirectory(logs);
+                    File.AppendAllText(Path.Combine(logs, "transfer-import.log"),
+                        $"{DateTime.Now:o} import failed: {ex.Message}{Environment.NewLine}");
+                }
+                catch (IOException)
+                {
+                }
+                Shutdown(2);
+                return;
+            }
+        }
+
         var applyIndex = Array.IndexOf(e.Args, "--apply-update");
         if (applyIndex >= 0 && applyIndex + 1 < e.Args.Length)
         {

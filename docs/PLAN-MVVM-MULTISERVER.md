@@ -80,5 +80,6 @@
 - [x] Остаточные пункты review 0.6.1: rate-limit/TTL токенов, lock
   `ResourceRuleApplier`, `MihomoProcess`, Android VpnService race; live-тесты
   сервера на VPS PASS.
-- [ ] Остаётся: импорт пакета переноса на клиенте, установка AmneziaWG на чистом
-  VPS, ручной E2E Android на устройстве.
+- [x] Импорт пакета переноса на клиенте (0.6.2): Core importer/control-url,
+  кнопки Windows/Android, CLI `--import-transfer`.
+- [ ] Остаётся: установка AmneziaWG на чистом VPS, ручной E2E Android.

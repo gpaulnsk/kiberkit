@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Kiberkit.Core.Runtime;
 using Kiberkit.Core.Settings;
 
 namespace Kiberkit.Core.Profiles;
@@ -27,9 +28,13 @@ public sealed partial class ProfileInstaller
         string name,
         string profileText,
         string? deviceToken = null,
-        DateTimeOffset? timestamp = null)
+        DateTimeOffset? timestamp = null,
+        string? controlUrl = null)
     {
         if (string.IsNullOrWhiteSpace(profileText)) throw new ArgumentException("profile text is required", nameof(profileText));
+        var normalizedControl = ClientControlUrl.Normalize(controlUrl);
+        if (!string.IsNullOrWhiteSpace(controlUrl) && normalizedControl is null)
+            throw new ArgumentException("controlUrl must be https or loopback http", nameof(controlUrl));
 
         var safeName = SanitizeName(name);
         var configDir = Path.Combine(_root, "configs", safeName);
@@ -56,6 +61,12 @@ public sealed partial class ProfileInstaller
             tokenPath = Path.Combine(configDir, "device-token.txt");
             File.WriteAllText(tokenPath, deviceToken, new UTF8Encoding(false));
         }
+
+        var controlPath = Path.Combine(configDir, ClientControlUrl.FileName);
+        if (normalizedControl is not null)
+            File.WriteAllText(controlPath, normalizedControl, new UTF8Encoding(false));
+        else if (File.Exists(controlPath))
+            File.Delete(controlPath);
 
         var settingsStore = new SettingsStore(Path.Combine(_root, "settings.json"));
         var settings = settingsStore.Load();

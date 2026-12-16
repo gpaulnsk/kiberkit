@@ -3,7 +3,26 @@
 > Для новой сессии сначала прочитать `HANDOFF.md` (статус + план P0/P1/P2),
 > затем этот файл и `git log --oneline -6`.
 
-Обновлено: 16.12.2026. Текущая версия: **0.6.1** (Windows/Android/Admin/Server, VersionCode 601).
+Обновлено: 16.12.2026. Текущая версия: **0.6.2** (Windows/Android/Admin/Server, VersionCode 602).
+
+## 0.6.2 — импорт пакета переноса на клиенте
+
+- **Core:** `ClientTransferPackage`, `ClientControlUrl` (https/loopback, per-profile
+  `configs/<name>/control-url.txt`), `ClientTransferImporter`: проверка schema/
+  имени/профиля/device_token/public_key, сверка public_key с локальным
+  `data/wg-private.key` (пакет только для того же клиента), установка профиля и
+  токена через `ProfileInstaller` с `control_url`, пометка enrollment state
+  `approved`; новый enroll без control_url очищает старый адрес.
+- **Windows-клиент:** кнопка «ИМПОРТ ПАКЕТА ПЕРЕНОСА» в карточке профиля
+  (OpenFileDialog, требует отключённый VPN), CLI `--import-transfer <json>`,
+  EnrollmentClient пересоздаётся с `control_url` активного профиля.
+- **Android-клиент:** кнопка/статус «Импорт пакета переноса» в настройках,
+  выбор JSON через FilePicker, остановка активного VPN, обновление профиля,
+  токена и `control_url`; EnrollmentClient использует `control_url` профиля.
+- **Тесты:** `ClientTransferImporterTests` (валидный импорт, чужой ключ,
+  http control_url, отсутствие локального ключа, сброс control-url при новом
+  enroll); сборка всех проектов и unit-тесты PASS.
+- **Релиз v0.6.2:** `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.6.2`.
 
 ## 0.6.1 — остаточные пункты review (безопасность сервера, TTL, стабильность)
 
@@ -35,8 +54,7 @@
   (mihomo из `Programs\Kiberkit\core`, gstatic generate_204 = 204); старые
   каталоги/ярлыки/установка `KiberkitMini` удалены; легаси-артефакты репозитория
   (`mini/`, `artifacts/mini*`) удалены, аудит-скрипты переименованы.
-- Осталось (см. `docs/REVIEW-20261216.md`): импорт пакета переноса на клиенте
-  (пакет пока только сохраняется админкой), автоматическая установка AmneziaWG на
+- Осталось (см. `docs/REVIEW-20261216.md`): автоматическая установка AmneziaWG на
   «чистом» VPS, ручной E2E Android-клиента на устройстве/эмуляторе.
 
 ## 0.6.0 — review, MVVM, мультисерверность, SSH-деплой

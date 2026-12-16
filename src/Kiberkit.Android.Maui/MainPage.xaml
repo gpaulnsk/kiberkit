@@ -59,6 +59,12 @@
                         <Label Text="Настройки VPN" FontAttributes="Bold" FontSize="15" />
                         <Button Text="ОТКРЫТЬ НАСТРОЙКИ VPN" Style="{StaticResource KkSecondary}"
                                 Command="{Binding OpenVpnSettingsCommand}" />
+                        <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" />
+                        <Label Text="Перенос между серверами" FontAttributes="Bold" FontSize="15" />
+                        <Label Text="пакет transfers/*.json из админки (тот же клиент, новый сервер)" Style="{StaticResource KkCaption}" />
+                        <Button Text="ИМПОРТ ПАКЕТА ПЕРЕНОСА" Style="{StaticResource KkSecondary}"
+                                Command="{Binding ImportTransferCommand}" />
+                        <Label Text="{Binding TransferStatus}" Style="{StaticResource KkCaption}" />
                         <Label Text="Проверка ссылок" FontAttributes="Bold" FontSize="15" />
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" />
                         <Label Text="если сайт не открывается — проверьте ссылку: сервер подберёт рабочий маршрут" Style="{StaticResource KkCaption}" />

@@ -30,8 +30,8 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
     private readonly ISystemProxyService _proxy;
     private readonly IAutostartService _autostart;
     private readonly IUpdateLaunchService _updateLauncher;
-    private readonly ClientSettings _settings;
-    private readonly EnrollmentClient _enrollment;
+    private ClientSettings _settings;
+    private EnrollmentClient _enrollment;
     private readonly HttpClient _enrollmentHttp;
     private readonly EnrollmentStateStore _enrollmentState;
     private readonly ProfileInstaller _installer;
@@ -96,11 +96,8 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         _secrets = new SecretStore(Path.Combine(_root, "data", "secret.txt"));
         _settings = _settingsStore.Load();
 
-        var enrollmentBase = Environment.GetEnvironmentVariable("KK_ENROLL_SERVER");
         _enrollmentHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-        _enrollment = new EnrollmentClient(
-            _enrollmentHttp,
-            string.IsNullOrWhiteSpace(enrollmentBase) ? null : new Uri(enrollmentBase));
+        _enrollment = CreateEnrollmentClient();
         _enrollmentState = new EnrollmentStateStore(Path.Combine(_root, "data", "enrollment.json"));
         _installer = new ProfileInstaller(_root);
 
@@ -132,6 +129,7 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         ReportCommand = new AsyncRelayCommand(ReportAsync);
         CheckUpdateCommand = new AsyncRelayCommand(CheckUpdateAsync, () => !_busy);
         ApplyUpdateCommand = new AsyncRelayCommand(ApplyUpdateAsync, () => !_busy && _pendingUpdate is not null);
+        ImportTransferCommand = new AsyncRelayCommand(ImportTransferAsync, () => !_busy && !_isCoreRunning);
         SaveSettingsCommand = new AsyncRelayCommand(SaveSettingsAsync);
         CheckProxyCommand = new AsyncRelayCommand(() => RunCheckAsync(proxyMode: true));
         CheckDirectCommand = new AsyncRelayCommand(() => RunCheckAsync(proxyMode: false));
@@ -150,7 +148,7 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         foreach (var command in new[]
                  {
                      ConnectCommand, DisconnectCommand, ReloadProfileCommand, EnrollCommand, ReportCommand,
-                     CheckUpdateCommand, ApplyUpdateCommand, SaveSettingsCommand, CheckProxyCommand,
+                     CheckUpdateCommand, ApplyUpdateCommand, ImportTransferCommand, SaveSettingsCommand, CheckProxyCommand,
                      CheckDirectCommand, RunDiagnosticsCommand,
                  })
         {
@@ -187,6 +185,8 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
     public AsyncRelayCommand CheckUpdateCommand { get; }
 
     public AsyncRelayCommand ApplyUpdateCommand { get; }
+
+    public AsyncRelayCommand ImportTransferCommand { get; }
 
     public AsyncRelayCommand SaveSettingsCommand { get; }
 
@@ -497,6 +497,51 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         }
     }
 
+    private EnrollmentClient CreateEnrollmentClient()
+    {
+        var control = ClientControlUrl.ResolveBase(
+            Environment.GetEnvironmentVariable("KK_ENROLL_SERVER"), _root, _settings.Profile);
+        return new EnrollmentClient(_enrollmentHttp, control is null ? null : new Uri(control));
+    }
+
+    private Task ImportTransferAsync()
+    {
+        try
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "Импорт пакета переноса",
+                Filter = "Пакет переноса (*.json)|*.json|Все файлы (*.*)|*.*",
+                CheckFileExists = true,
+                Multiselect = false,
+            };
+            if (dialog.ShowDialog() != true) return Task.CompletedTask;
+            if (_isCoreRunning)
+            {
+                StatusLine = "сначала отключите VPN — импорт заменит профиль";
+                return Task.CompletedTask;
+            }
+
+            var result = ClientTransferImporter.ImportFile(_root, dialog.FileName);
+            var reloaded = _settingsStore.Load();
+            _settings.Profile = reloaded.Profile;
+            _settings.SystemProxy = reloaded.SystemProxy;
+            SystemProxy = reloaded.SystemProxy;
+            ResolveProfile();
+            UpdateStatus();
+            EnrollStatus = "перенос импортирован: " + result.Name;
+            var target = string.IsNullOrWhiteSpace(result.TargetServer) ? string.Empty : " → " + result.TargetServer;
+            var slot = result.Slot is null ? string.Empty : $", слот {result.Slot}";
+            var ip = string.IsNullOrWhiteSpace(result.Ip) ? string.Empty : $", {result.Ip}";
+            StatusLine = $"пакет переноса применён: {result.Name}{target}{slot}{ip}";
+        }
+        catch (Exception ex)
+        {
+            StatusLine = "ошибка импорта переноса: " + ex.Message;
+        }
+        return Task.CompletedTask;
+    }
+
     private void ResolveProfile()
     {
         _profilePath = null;
@@ -518,6 +563,7 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         _profilePath = files.FirstOrDefault(path =>
             string.Equals(Path.GetFileNameWithoutExtension(path), _settings.Profile, StringComparison.OrdinalIgnoreCase)) ?? files[0];
         ProfileName = Path.GetFileNameWithoutExtension(_profilePath);
+        _enrollment = CreateEnrollmentClient();
     }
 
     private void ReloadProfile()

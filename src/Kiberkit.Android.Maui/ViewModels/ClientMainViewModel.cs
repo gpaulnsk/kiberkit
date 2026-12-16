@@ -4,6 +4,7 @@ using Kiberkit.Core.Crypto;
 using Kiberkit.Core.Enrollment;
 using Kiberkit.Core.Mvvm;
 using Kiberkit.Core.Profiles;
+using Kiberkit.Core.Runtime;
 using Kiberkit.Core.Update;
 using Kiberkit.Core.WireGuard;
 using Microsoft.Maui.ApplicationModel;
@@ -20,7 +21,8 @@ public sealed class ClientMainViewModel : ObservableObject
     private readonly IClientPlatform _platform;
     private readonly string _root;
     private readonly string _privateKeyPath;
-    private readonly EnrollmentClient _enrollment;
+    private readonly HttpClient _enrollmentHttp = new() { Timeout = TimeSpan.FromSeconds(30) };
+    private EnrollmentClient _enrollment;
     private readonly EnrollmentStateStore _enrollmentState;
     private readonly ProfileInstaller _installer;
 
@@ -42,6 +44,7 @@ public sealed class ClientMainViewModel : ObservableObject
     private string _enrollStatus = "—";
     private string _reportUrl = string.Empty;
     private string _reportStatus = string.Empty;
+    private string _transferStatus = string.Empty;
     private string _updateStatus = "не проверялось";
     private bool _isUpdateProgressVisible;
     private double _updateProgressValue;
@@ -55,7 +58,7 @@ public sealed class ClientMainViewModel : ObservableObject
         _platform = platform ?? throw new ArgumentNullException(nameof(platform));
         _root = _platform.RootPath;
         _privateKeyPath = Path.Combine(_root, "data", "wg-private.key");
-        _enrollment = new EnrollmentClient(new HttpClient { Timeout = TimeSpan.FromSeconds(30) });
+        _enrollment = CreateEnrollmentClient();
         _enrollmentState = new EnrollmentStateStore(Path.Combine(_root, "data", "enrollment.json"));
         _installer = new ProfileInstaller(_root);
 
@@ -75,6 +78,7 @@ public sealed class ClientMainViewModel : ObservableObject
         PollCommand = new AsyncRelayCommand(() => PollOnceAsync(autoConnect: false));
         CheckUpdateCommand = new AsyncRelayCommand(CheckUpdateAsync);
         ApplyUpdateCommand = new AsyncRelayCommand(ApplyUpdateAsync, () => _pendingUpdate is not null && !_updating);
+        ImportTransferCommand = new AsyncRelayCommand(ImportTransferAsync, () => !_busy);
     }
 
     public ObservableCollection<AppItemViewModel> Apps { get; } = [];
@@ -91,6 +95,7 @@ public sealed class ClientMainViewModel : ObservableObject
     public AsyncRelayCommand PollCommand { get; }
     public AsyncRelayCommand CheckUpdateCommand { get; }
     public AsyncRelayCommand ApplyUpdateCommand { get; }
+    public AsyncRelayCommand ImportTransferCommand { get; }
 
     public string VersionText { get; }
 
@@ -150,6 +155,12 @@ public sealed class ClientMainViewModel : ObservableObject
     {
         get => _reportStatus;
         set => SetProperty(ref _reportStatus, value);
+    }
+
+    public string TransferStatus
+    {
+        get => _transferStatus;
+        set => SetProperty(ref _transferStatus, value ?? string.Empty);
     }
 
     public string UpdateStatus
@@ -467,6 +478,7 @@ public sealed class ClientMainViewModel : ObservableObject
             }
 
             _installedProfile = result.Install.YamlPath;
+            _enrollment = CreateEnrollmentClient();
             EnrollStatus = "профиль установлен: " + result.Install.Name;
             if (autoConnect) await ConnectAsync();
             return true;
@@ -475,6 +487,50 @@ public sealed class ClientMainViewModel : ObservableObject
         {
             EnrollStatus = "ошибка опроса: " + ex.Message;
             return false;
+        }
+    }
+
+    private EnrollmentClient CreateEnrollmentClient()
+    {
+        var profilePath = FindProfilePath();
+        var profileName = profilePath is null
+            ? null
+            : Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(profilePath)) ?? string.Empty);
+        var control = ClientControlUrl.ResolveBase(null, _root, profileName);
+        return new EnrollmentClient(_enrollmentHttp, control is null ? null : new Uri(control));
+    }
+
+    private async Task ImportTransferAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        try
+        {
+            var json = await _platform.PickTransferJsonAsync();
+            if (string.IsNullOrWhiteSpace(json)) return;
+            var vpnState = _platform.CurrentVpnState;
+            if (vpnState.StartsWith("connected", StringComparison.OrdinalIgnoreCase) ||
+                vpnState.StartsWith("starting", StringComparison.OrdinalIgnoreCase))
+            {
+                Disconnect();
+            }
+            var result = ClientTransferImporter.ImportJson(_root, json);
+            _installedProfile = result.YamlPath;
+            _enrollment = CreateEnrollmentClient();
+            RefreshEnrollmentStatus();
+            var target = string.IsNullOrWhiteSpace(result.TargetServer) ? string.Empty : " → " + result.TargetServer;
+            var slot = result.Slot is null ? string.Empty : $", слот {result.Slot}";
+            var ip = string.IsNullOrWhiteSpace(result.Ip) ? string.Empty : $", {result.Ip}";
+            TransferStatus = "перенос применён: " + result.Name + target + slot + ip;
+            StatusText = "пакет переноса применён";
+        }
+        catch (Exception ex)
+        {
+            TransferStatus = "ошибка импорта: " + ex.Message;
+        }
+        finally
+        {
+            _busy = false;
         }
     }
 
