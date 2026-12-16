@@ -149,7 +149,6 @@ public partial class MainWindow : Window
         if (sender is not Button { Tag: string key }) return;
         var map = new Dictionary<string, (FrameworkElement Body, string Title)>
         {
-            ["servers"] = (ServersBody, "СЕРВЕРЫ"),
             ["serverStatus"] = (ServerBody, "КИБЕРКИТ СЕРВЕР"),
             ["adminUpdate"] = (AdminUpdateBody, "ОБНОВЛЕНИЕ"),
             ["adminAutostart"] = (AdminAutostartBody, "АВТОЗАГРУЗКА"),

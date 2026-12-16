@@ -7,9 +7,48 @@ using Kiberkit.Core.Update;
 
 namespace Kiberkit.Core.Admin;
 
-public sealed record AdminReportRow(string Time, string Client, string Kind, string Version, string Url, string Result)
+public sealed record AdminReportRow(string Time, string Client, string Kind, string Version, string Url, string Result, string ServerName = "")
 {
-    public string Summary => $"{Kind} · {Time}\n{Url}" + (string.IsNullOrWhiteSpace(Result) ? string.Empty : "\n" + Result);
+    public string Summary => (string.IsNullOrWhiteSpace(ServerName) ? string.Empty : ServerName + " · ") + $"{Kind} · {Time}\n{Url}" + (string.IsNullOrWhiteSpace(Result) ? string.Empty : "\n" + Result);
+}
+
+public sealed class AdminServerTab : ObservableObject
+{
+    private bool _isSelected;
+
+    public AdminServerTab(ServerProfile profile)
+    {
+        Profile = profile ?? throw new ArgumentNullException(nameof(profile));
+    }
+
+    public ServerProfile Profile { get; }
+    public string Id => Profile.Id;
+    public string Name => Profile.Name;
+    public string Host => Profile.Host;
+    public bool IsDraft => Profile.IsDraft;
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (!SetProperty(ref _isSelected, value)) return;
+            OnPropertyChanged(nameof(Caption));
+        }
+    }
+
+    public string Caption =>
+        (IsSelected ? "● " : "○ ") + Profile.Name +
+        (Profile.IsDraft ? " (новый)" : string.Empty) +
+        (string.IsNullOrWhiteSpace(Profile.Host) ? string.Empty : " · " + Profile.Host);
+
+    public void Refresh()
+    {
+        OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(Host));
+        OnPropertyChanged(nameof(IsDraft));
+        OnPropertyChanged(nameof(Caption));
+    }
 }
 
 public sealed record AdminCheckRow(string Url, string Route, int Code, double Time, string Result)
@@ -52,8 +91,7 @@ public sealed class AdminMainViewModel : ObservableObject
 {
     private readonly AdminViewModelOptions _options;
     private readonly IAdminTokenStore _tokens;
-    private IAdminServerClient? _client;
-    private string _clientServerId = string.Empty;
+    private readonly Dictionary<string, IAdminServerClient> _clients = new(StringComparer.OrdinalIgnoreCase);
     private bool _initialized;
     private bool _busy;
     private bool _suppressSelection;
@@ -107,32 +145,36 @@ public sealed class AdminMainViewModel : ObservableObject
         RefreshCommand = new AsyncRelayCommand(() => RefreshAsync());
         AddServerCommand = new AsyncRelayCommand(AddServerAsync);
         UpdateServerCommand = new AsyncRelayCommand(UpdateServerAsync);
-        DeleteServerCommand = new AsyncRelayCommand(DeleteServerAsync, () => Servers.Count > 1);
+        DeleteServerCommand = new AsyncRelayCommand(DeleteServerAsync, () => SelectedServer is not null && (SelectedServer.IsDraft || Servers.Count(s => !s.IsDraft) > 1));
+        SelectServerCommand = new RelayCommand<AdminServerTab>(tab => { if (tab is not null) SelectedServer = tab.Profile; });
         TestSshCommand = new AsyncRelayCommand(TestSshAsync, () => SelectedServer is not null && _options.DeploymentFactory is not null);
         DeployServerCommand = new AsyncRelayCommand(DeployServerAsync, () => SelectedServer is not null && _options.DeploymentFactory is not null && !_busy);
         ApproveCommand = new AsyncRelayCommand(ApproveAsync, () => CanWrite && SelectedRequest?.Status == "pending");
         RejectCommand = new AsyncRelayCommand(RejectAsync, () => CanWrite && SelectedRequest?.Status == "pending");
         ReprofileCommand = new AsyncRelayCommand(ReprofileAsync, () => CanWrite && SelectedRequest?.Status == "approved");
         RevokeCommand = new AsyncRelayCommand(RevokeAsync, () => CanWrite && SelectedClient?.Status == "active");
-        MoveClientCommand = new AsyncRelayCommand(MoveClientAsync, () => CanWrite && SelectedClient?.Status == "active" && MoveTargetServer is not null && !string.Equals(MoveTargetServer.Id, SelectedServer?.Id, StringComparison.OrdinalIgnoreCase));
+        MoveClientCommand = new AsyncRelayCommand(MoveClientAsync, () => CanMoveClient);
         CheckLinkCommand = new AsyncRelayCommand(CheckLinkAsync);
         CopyTransferInfoCommand = new RelayCommand(() => { if (!string.IsNullOrEmpty(LastMoveSummary)) StatusLine = LastMoveSummary; });
         ApproveItemCommand = new AsyncRelayCommand<AdminRequestItem>(async item => { SelectedRequest = item; await ApproveAsync(); }, item => _isWriteEnabled && item.Status == "pending");
         RejectItemCommand = new AsyncRelayCommand<AdminRequestItem>(async item => { SelectedRequest = item; await RejectAsync(); }, item => _isWriteEnabled && item.Status == "pending");
         RevokeItemCommand = new AsyncRelayCommand<AdminClientItem>(async item => { SelectedClient = item; await RevokeAsync(); }, item => _isWriteEnabled && item.Status == "active");
-        MoveItemCommand = new AsyncRelayCommand<AdminClientItem>(async item => { SelectedClient = item; await MoveClientAsync(); }, item => CanWrite && item.Status == "active" && MoveTargetServer is not null && !string.Equals(MoveTargetServer.Id, SelectedServer?.Id, StringComparison.OrdinalIgnoreCase));
+        MoveItemCommand = new AsyncRelayCommand<AdminClientItem>(async item => { SelectedClient = item; await MoveClientAsync(); }, item => CanWrite && item.Status == "active" && MoveTargetServer is not null && !IsSameServer(MoveTargetServer.Id, ClientServerId(item)));
 
         var active = _options.RegistryStore.Load(_options.LegacySettings);
         foreach (var profile in active.Servers)
             Servers.Add(profile);
         _suppressSelection = true;
         SelectedServer = Servers.FirstOrDefault(s => s.Id == active.ActiveServerId) ?? Servers.FirstOrDefault();
-        MoveTargetServer = Servers.FirstOrDefault(s => !string.Equals(s.Id, SelectedServer?.Id, StringComparison.OrdinalIgnoreCase));
+        MoveTargetServer = Servers.FirstOrDefault(s => !s.IsDraft && !string.Equals(s.Id, SelectedServer?.Id, StringComparison.OrdinalIgnoreCase));
         _suppressSelection = false;
         ApplySelectedServerToEditor();
+        RebuildServerTabs();
     }
 
     public ObservableCollection<ServerProfile> Servers { get; } = [];
+    public ObservableCollection<AdminServerTab> ServerTabs { get; } = [];
+    public ObservableCollection<ServerProfile> ServersForTransfer { get; } = [];
     public ObservableCollection<AdminRequestItem> Requests { get; } = [];
     public ObservableCollection<AdminClientItem> Clients { get; } = [];
     public ObservableCollection<AdminReportRow> Reports { get; } = [];
@@ -142,6 +184,7 @@ public sealed class AdminMainViewModel : ObservableObject
     public AsyncRelayCommand AddServerCommand { get; }
     public AsyncRelayCommand UpdateServerCommand { get; }
     public AsyncRelayCommand DeleteServerCommand { get; }
+    public RelayCommand<AdminServerTab> SelectServerCommand { get; }
     public AsyncRelayCommand TestSshCommand { get; }
     public AsyncRelayCommand DeployServerCommand { get; }
     public AsyncRelayCommand ApproveCommand { get; }
@@ -169,6 +212,8 @@ public sealed class AdminMainViewModel : ObservableObject
             if (!SetProperty(ref _selectedServer, value)) return;
             OnPropertyChanged(nameof(CanMoveClient));
             OnPropertyChanged(nameof(RailHostText));
+            UpdateSelectedTab();
+            UpdateActionStates();
             if (_suppressSelection) return;
             _ = SelectServerChangedAsync();
         }
@@ -177,7 +222,13 @@ public sealed class AdminMainViewModel : ObservableObject
     public ServerProfile? MoveTargetServer
     {
         get => _moveTargetServer;
-        set { if (SetProperty(ref _moveTargetServer, value)) MoveClientCommand.RaiseCanExecuteChanged(); }
+        set
+        {
+            if (!SetProperty(ref _moveTargetServer, value)) return;
+            OnPropertyChanged(nameof(CanMoveClient));
+            MoveClientCommand.RaiseCanExecuteChanged();
+            MoveItemCommand.RaiseCanExecuteChanged();
+        }
     }
 
     public AdminRequestItem? SelectedRequest
@@ -227,7 +278,13 @@ public sealed class AdminMainViewModel : ObservableObject
 
     public string WriteStateText { get; private set; }
     public bool CanWrite => _isWriteEnabled;
-    public bool CanMoveClient => SelectedClient?.Status == "active" && MoveTargetServer is not null && !string.Equals(MoveTargetServer.Id, SelectedServer?.Id, StringComparison.OrdinalIgnoreCase);
+    public bool CanMoveClient => SelectedClient?.Status == "active" && MoveTargetServer is not null && !IsSameServer(MoveTargetServer.Id, ClientServerId(SelectedClient));
+
+    private string ClientServerId(AdminClientItem? item) =>
+        !string.IsNullOrWhiteSpace(item?.ServerId) ? item!.ServerId : SelectedServer?.Id ?? string.Empty;
+
+    private static bool IsSameServer(string? left, string? right) =>
+        !string.IsNullOrWhiteSpace(left) && string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 
     public string StatusLine { get => _statusLine; set => SetProperty(ref _statusLine, value); }
     public string ServerStatusText { get => _serverStatusText; set => SetProperty(ref _serverStatusText, value); }
@@ -291,11 +348,28 @@ public sealed class AdminMainViewModel : ObservableObject
 
     private void NormalizeMoveTarget()
     {
-        if (MoveTargetServer is null ||
+        if (MoveTargetServer is null || MoveTargetServer.IsDraft ||
             string.Equals(MoveTargetServer.Id, SelectedServer?.Id, StringComparison.OrdinalIgnoreCase))
         {
-            MoveTargetServer = Servers.FirstOrDefault(s => !string.Equals(s.Id, SelectedServer?.Id, StringComparison.OrdinalIgnoreCase));
+            MoveTargetServer = ServersForTransfer.FirstOrDefault(s => !string.Equals(s.Id, SelectedServer?.Id, StringComparison.OrdinalIgnoreCase));
         }
+    }
+
+    private void RebuildServerTabs()
+    {
+        ServerTabs.Clear();
+        foreach (var server in Servers)
+            ServerTabs.Add(new AdminServerTab(server) { IsSelected = ReferenceEquals(server, SelectedServer) });
+        ServersForTransfer.Clear();
+        foreach (var server in Servers.Where(s => !s.IsDraft))
+            ServersForTransfer.Add(server);
+        NormalizeMoveTarget();
+    }
+
+    private void UpdateSelectedTab()
+    {
+        foreach (var tab in ServerTabs)
+            tab.IsSelected = ReferenceEquals(tab.Profile, SelectedServer);
     }
 
     private async Task SelectServerChangedAsync()
@@ -304,16 +378,30 @@ public sealed class AdminMainViewModel : ObservableObject
         NormalizeMoveTarget();
         await LoadEditorTokenAsync(SelectedServer, default);
         if (!_initialized) return;
+        if (SelectedServer is { IsDraft: true })
+        {
+            ServerStatusText = "новый сервер";
+            ServerReachable = false;
+            AutoApproveText = "Автоодобрение: —";
+            AutoApproveActive = false;
+            ServerDetails = "заполните имя и хост, затем СОХРАНИТЬ";
+            StatusLine = "новый сервер: заполните настройки";
+            UpdateActionStates();
+            return;
+        }
         SaveDocument();
         await RefreshAsync();
     }
 
     private void SaveDocument()
     {
+        var persisted = Servers.Where(s => !s.IsDraft).ToList();
+        if (persisted.Count == 0) return;
+        var activeId = SelectedServer is { IsDraft: false } selected ? selected.Id : persisted[0].Id;
         var doc = new ServersDocument
         {
-            ActiveServerId = SelectedServer?.Id ?? string.Empty,
-            Servers = Servers.ToList(),
+            ActiveServerId = activeId,
+            Servers = persisted,
         };
         try { _options.RegistryStore.Save(doc); }
         catch (Exception ex) { StatusLine = "ошибка сохранения серверов: " + ex.Message; }
@@ -353,36 +441,45 @@ public sealed class AdminMainViewModel : ObservableObject
     private Task<bool> ConfirmAsync(string message) =>
         _options.ConfirmAsync is not null ? _options.ConfirmAsync(message) : Task.FromResult(_options.Confirm?.Invoke(message) ?? true);
 
-    private async Task AddServerAsync()
+    private Task AddServerAsync()
     {
-        if (!TryReadEditor(out var profile)) return;
-        if (Servers.Any(s => string.Equals(s.Id, profile.Id, StringComparison.OrdinalIgnoreCase)))
-            profile.Id = Guid.NewGuid().ToString("N")[..12];
-        if (Servers.Any(s => string.Equals(s.Host, profile.Host, StringComparison.OrdinalIgnoreCase) && string.Equals(s.Name, profile.Name, StringComparison.OrdinalIgnoreCase)))
+        var baseName = "Новый сервер";
+        var name = baseName;
+        var n = 2;
+        while (Servers.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)))
+            name = $"{baseName} {n++}";
+        var profile = ServerProfile.Normalize(new ServerProfile
         {
-            StatusLine = "такой сервер уже есть";
-            return;
-        }
+            Id = Guid.NewGuid().ToString("N")[..12],
+            Name = name,
+            Host = string.Empty,
+            SshUser = "root",
+            SshPort = 22,
+            RemoteDir = "/opt/kiberkit-control",
+            ControlUrl = "https://kiberkit.duckdns.org",
+            IsDraft = true,
+        });
         Servers.Add(profile);
         _suppressSelection = true;
         SelectedServer = profile;
         _suppressSelection = false;
         ApplySelectedServerToEditor();
-        NormalizeMoveTarget();
-        if (!string.IsNullOrWhiteSpace(EditAdminToken))
-            await _tokens.SetAsync(profile.Id, EditAdminToken.Trim());
-        SaveDocument();
+        RebuildServerTabs();
+        UpdateSelectedTab();
         DeleteServerCommand.RaiseCanExecuteChanged();
-        ServersStatus = $"серверов: {Servers.Count}";
-        StatusLine = "сервер добавлен: " + profile.Name;
-        if (_initialized) await RefreshAsync();
+        UpdateActionStates();
+        ServersStatus = $"серверов: {Servers.Count(s => !s.IsDraft)}";
+        StatusLine = "новый сервер: заполните имя, хост и нажмите СОХРАНИТЬ";
+        return Task.CompletedTask;
     }
 
     private async Task UpdateServerAsync()
     {
         if (SelectedServer is null || !TryReadEditor(out var edited)) return;
         var oldId = SelectedServer.Id;
+        var wasDraft = SelectedServer.IsDraft;
         edited.Id = oldId;
+        edited.IsDraft = false;
         var index = Servers.IndexOf(SelectedServer);
         if (index < 0) return;
         Servers[index] = edited;
@@ -390,40 +487,50 @@ public sealed class AdminMainViewModel : ObservableObject
             await _tokens.SetAsync(oldId, EditAdminToken.Trim());
         else
             await _tokens.RemoveAsync(oldId);
-        _client = null;
-        _clientServerId = string.Empty;
+        _clients.Remove(oldId);
         _suppressSelection = true;
         SelectedServer = edited;
         _suppressSelection = false;
+        RebuildServerTabs();
+        UpdateSelectedTab();
+        DeleteServerCommand.RaiseCanExecuteChanged();
         SaveDocument();
-        StatusLine = "сервер сохранён: " + edited.Name;
+        StatusLine = (wasDraft ? "сервер добавлен: " : "сервер сохранён: ") + edited.Name;
+        UpdateActionStates();
         if (_initialized) await RefreshAsync();
     }
 
     private async Task DeleteServerAsync()
     {
-        if (SelectedServer is null || Servers.Count <= 1) return;
+        if (SelectedServer is null) return;
         var target = SelectedServer;
-        if (!await ConfirmAsync($"Удалить сервер {target.Name} ({target.Host}) из списка?")) return;
+        if (!target.IsDraft && Servers.Count(s => !s.IsDraft) <= 1)
+        {
+            StatusLine = "нельзя удалить последний сервер";
+            return;
+        }
+        if (!target.IsDraft && !await ConfirmAsync($"Удалить сервер {target.Name} ({target.Host}) из списка?")) return;
         Servers.Remove(target);
-        await _tokens.RemoveAsync(target.Id);
+        _clients.Remove(target.Id);
+        if (!target.IsDraft) await _tokens.RemoveAsync(target.Id);
         _suppressSelection = true;
-        SelectedServer = Servers[0];
-        NormalizeMoveTarget();
+        SelectedServer = Servers.FirstOrDefault(s => !s.IsDraft) ?? Servers.FirstOrDefault();
         _suppressSelection = false;
         ApplySelectedServerToEditor();
-        _client = null;
-        _clientServerId = string.Empty;
+        RebuildServerTabs();
+        UpdateSelectedTab();
         SaveDocument();
         DeleteServerCommand.RaiseCanExecuteChanged();
-        StatusLine = "сервер удалён: " + target.Name;
-        await RefreshAsync();
+        UpdateActionStates();
+        StatusLine = target.IsDraft ? "черновик удалён" : "сервер удалён: " + target.Name;
+        if (_initialized) await RefreshAsync();
     }
 
     private async Task TestSshAsync()
     {
         var server = SelectedServer;
         if (server is null) return;
+        if (server.IsDraft) { SshStatus = "сначала сохраните сервер"; return; }
         var deploy = _options.DeploymentFactory?.Invoke(server);
         if (deploy is null) { SshStatus = "SSH-деплой доступен только в Windows-админке"; DeployStatus = SshStatus; return; }
         SshStatus = "проверка SSH...";
@@ -448,6 +555,7 @@ public sealed class AdminMainViewModel : ObservableObject
     {
         var server = SelectedServer;
         if (server is null) return;
+        if (server.IsDraft) { DeployStatus = "сначала сохраните сервер"; return; }
         var deploy = _options.DeploymentFactory?.Invoke(server);
         if (deploy is null) { DeployStatus = "установка/обновление по SSH доступны только в Windows-админке"; return; }
         if (!await ConfirmAsync($"{(server.Name)}: установить/обновить Киберкит Сервер по SSH на {server.Host}?\nДанные, config.json и admin.token сохраняются; правила шаблона объединяются.")) return;
@@ -493,40 +601,141 @@ public sealed class AdminMainViewModel : ObservableObject
         }
     }
 
-    private async Task EnsureClientAsync(CancellationToken ct)
+    private async Task<IAdminServerClient> GetClientAsync(ServerProfile server, CancellationToken ct)
     {
-        var server = SelectedServer ?? throw new AdminControlException("сервер не выбран");
-        if (_client is not null && string.Equals(_clientServerId, server.Id, StringComparison.OrdinalIgnoreCase)) return;
-        _client = await _options.ClientFactory(server);
-        _clientServerId = server.Id;
+        if (server.IsDraft) throw new AdminControlException("сервер не сохранён");
+        if (_clients.TryGetValue(server.Id, out var existing)) return existing;
+        var client = await _options.ClientFactory(server);
+        _clients[server.Id] = client;
+        return client;
+    }
+
+    private ServerProfile ResolveServer(string? serverId)
+    {
+        if (!string.IsNullOrWhiteSpace(serverId))
+        {
+            var match = Servers.FirstOrDefault(s => string.Equals(s.Id, serverId, StringComparison.OrdinalIgnoreCase));
+            if (match is not null) return match;
+        }
+        if (SelectedServer is { IsDraft: false }) return SelectedServer;
+        return Servers.FirstOrDefault(s => !s.IsDraft) ?? throw new AdminControlException("сервер не выбран");
     }
 
     public async Task RefreshAsync(CancellationToken ct = default)
     {
         if (_busy) return;
-        if (SelectedServer is null)
-        {
-            ServerStatusText = "сервер не выбран";
-            ServerReachable = false;
-            return;
-        }
         _busy = true;
         RaiseBusyCommands();
         var errors = new List<string>();
         try
         {
-            IAdminServerClient client;
-            try { await EnsureClientAsync(ct); client = _client!; }
-            catch (Exception ex)
+            var servers = Servers.Where(s => !s.IsDraft).ToList();
+            if (servers.Count == 0)
             {
-                ServerStatusText = "нет подключения";
+                ServerStatusText = "сервер не выбран";
                 ServerReachable = false;
-                ServerDetails = ex.Message;
-                StatusLine = "error: " + ex.Message;
-                errors.Add(ex.Message);
                 return;
             }
-            await RefreshCoreAsync(client, errors, ct);
+
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            var requests = new List<AdminRequestItem>();
+            var clients = new List<AdminClientItem>();
+            var reports = new List<AdminReportRow>();
+            AdminServerStatus? selectedStatus = null;
+            string? selectedConnectError = null;
+            var selectedIsReal = SelectedServer is { IsDraft: false };
+
+            foreach (var server in servers)
+            {
+                try
+                {
+                    var client = await GetClientAsync(server, ct);
+                    var statusTask = TryAsync(() => client.GetStatusAsync(ct), server.Name + "/status", errors);
+                    var requestsTask = TryAsync(() => client.GetRequestsAsync(ct), server.Name + "/requests", errors);
+                    var clientsTask = TryAsync(() => client.GetClientsAsync(ct), server.Name + "/clients", errors);
+                    var reportsTask = TryAsync(() => client.GetReportsAsync(ct), server.Name + "/reports", errors);
+                    await Task.WhenAll(statusTask, requestsTask, clientsTask, reportsTask);
+
+                    if (selectedIsReal && string.Equals(SelectedServer?.Id, server.Id, StringComparison.OrdinalIgnoreCase))
+                        selectedStatus = statusTask.Result;
+
+                    if (requestsTask.Result is not null)
+                    {
+                        foreach (var item in requestsTask.Result)
+                        {
+                            item.ServerId = server.Id;
+                            item.ServerName = server.Name;
+                            requests.Add(item);
+                        }
+                    }
+                    if (clientsTask.Result is not null)
+                    {
+                        foreach (var item in clientsTask.Result)
+                        {
+                            item.ServerId = server.Id;
+                            item.ServerName = server.Name;
+                            clients.Add(item);
+                        }
+                    }
+                    if (reportsTask.Result is not null)
+                    {
+                        foreach (var item in reportsTask.Result)
+                        {
+                            item.ServerId = server.Id;
+                            item.ServerName = server.Name;
+                            reports.Add(MapReport(item, server.Name));
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    errors.Add($"{server.Name}: {ex.Message}");
+                    if (selectedIsReal && string.Equals(SelectedServer?.Id, server.Id, StringComparison.OrdinalIgnoreCase))
+                        selectedConnectError = ex.Message;
+                }
+            }
+
+            if (selectedIsReal)
+            {
+                ApplyServer(selectedStatus);
+                if (selectedStatus is null && selectedConnectError is not null)
+                {
+                    ServerStatusText = "нет подключения";
+                    ServerReachable = false;
+                    ServerDetails = selectedConnectError;
+                }
+            }
+            else
+            {
+                ServerStatusText = "новый сервер";
+                ServerReachable = false;
+                AutoApproveText = "Автоодобрение: —";
+                AutoApproveActive = false;
+                ServerDetails = "заполните имя и хост, затем СОХРАНИТЬ";
+            }
+
+            var selectedRequestId = SelectedRequest?.Id;
+            var selectedRequestServer = SelectedRequest?.ServerId;
+            var selectedClientId = SelectedClient?.Id;
+            var selectedClientServer = SelectedClient?.ServerId;
+            Requests.Clear();
+            foreach (var item in requests) Requests.Add(item);
+            Clients.Clear();
+            foreach (var item in clients) Clients.Add(item);
+            Reports.Clear();
+            foreach (var item in reports) Reports.Add(item);
+            SelectedRequest = Requests.FirstOrDefault(r => r.Id == selectedRequestId && string.Equals(r.ServerId, selectedRequestServer, StringComparison.OrdinalIgnoreCase))
+                ?? Requests.FirstOrDefault(r => r.Id == selectedRequestId);
+            SelectedClient = Clients.FirstOrDefault(c => c.Id == selectedClientId && string.Equals(c.ServerId, selectedClientServer, StringComparison.OrdinalIgnoreCase))
+                ?? Clients.FirstOrDefault(c => c.Id == selectedClientId);
+
+            RequestsStatus = $"control API: {Requests.Count} заявок · серверов: {servers.Count}";
+            ClientsStatus = $"control API: {Clients.Count} клиентов · серверов: {servers.Count}";
+            ReportsCountText = Reports.Count.ToString();
+            ServersStatus = $"серверов: {servers.Count}";
+            StatusLine = errors.Count == 0
+                ? $"ok  {DateTime.Now:HH:mm:ss}  {stopwatch.ElapsedMilliseconds} ms"
+                : "error: " + string.Join("  |  ", errors);
         }
         finally
         {
@@ -534,37 +743,6 @@ public sealed class AdminMainViewModel : ObservableObject
             RaiseBusyCommands();
             UpdateActionStates();
         }
-    }
-
-    private async Task RefreshCoreAsync(IAdminServerClient client, List<string> errors, CancellationToken ct)
-    {
-        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-        var statusTask = TryAsync(() => client.GetStatusAsync(ct), "server", errors);
-        var requestsTask = TryAsync(() => client.GetRequestsAsync(ct), "requests", errors);
-        var clientsTask = TryAsync(() => client.GetClientsAsync(ct), "clients", errors);
-        var reportsTask = TryAsync(() => client.GetReportsAsync(ct), "reports", errors);
-        await Task.WhenAll(statusTask, requestsTask, clientsTask, reportsTask);
-
-        ApplyServer(statusTask.Result);
-
-        var selectedRequestId = SelectedRequest?.Id;
-        var selectedClientId = SelectedClient?.Id;
-        Requests.Clear();
-        foreach (var item in requestsTask.Result ?? []) Requests.Add(item);
-        Clients.Clear();
-        foreach (var item in clientsTask.Result ?? []) Clients.Add(item);
-        Reports.Clear();
-        foreach (var item in reportsTask.Result ?? []) Reports.Add(MapReport(item));
-        SelectedRequest = Requests.FirstOrDefault(r => r.Id == selectedRequestId);
-        SelectedClient = Clients.FirstOrDefault(c => c.Id == selectedClientId);
-
-        RequestsStatus = requestsTask.Result is null ? "control API: error" : $"control API: {Requests.Count} заявок";
-        ClientsStatus = clientsTask.Result is null ? "control API: error" : $"control API: {Clients.Count} клиентов";
-        ReportsCountText = Reports.Count.ToString();
-        ServersStatus = $"серверов: {Servers.Count}";
-        StatusLine = errors.Count == 0
-            ? $"ok  {DateTime.Now:HH:mm:ss}  {stopwatch.ElapsedMilliseconds} ms"
-            : "error: " + string.Join("  |  ", errors);
     }
 
     private static async Task<T?> TryAsync<T>(Func<Task<T>> action, string name, List<string> errors)
@@ -600,7 +778,7 @@ public sealed class AdminMainViewModel : ObservableObject
             (string.IsNullOrWhiteSpace(status.PublicUrl) ? string.Empty : "\n" + status.PublicUrl);
     }
 
-    private static AdminReportRow MapReport(AdminReportItem item)
+    private static AdminReportRow MapReport(AdminReportItem item, string serverName = "")
     {
         var kind = "v2";
         var version = string.Empty;
@@ -615,7 +793,7 @@ public sealed class AdminMainViewModel : ObservableObject
                 result = ReadString(summary, "result") ?? string.Empty;
             if (result.Length == 0) result = ReadString(payload, "working_route") ?? ReadString(payload, "degraded") ?? string.Empty;
         }
-        return new AdminReportRow(item.Created ?? string.Empty, item.ClientId ?? item.RequestId ?? string.Empty, kind, version, url, result);
+        return new AdminReportRow(item.Created ?? string.Empty, item.ClientId ?? item.RequestId ?? string.Empty, kind, version, url, result, serverName);
     }
 
     private static string? ReadString(JsonElement element, string name) =>
@@ -623,8 +801,8 @@ public sealed class AdminMainViewModel : ObservableObject
 
     private static string ReportText(AdminReportItem item)
     {
-        var row = MapReport(item);
-        return $"{row.Time}  {row.Client}  [{row.Kind}]  {row.Version}  {row.Url}  {row.Result}";
+        var row = MapReport(item, item.ServerName);
+        return $"{(string.IsNullOrWhiteSpace(row.ServerName) ? string.Empty : row.ServerName + "  ")}{row.Time}  {row.Client}  [{row.Kind}]  {row.Version}  {row.Url}  {row.Result}";
     }
 
     private async Task ApproveAsync()
@@ -638,10 +816,11 @@ public sealed class AdminMainViewModel : ObservableObject
             slot = parsed;
         }
         if (!await ConfirmAsync($"Одобрить {request.Name}?\nслот: {(slot?.ToString() ?? "авто")}")) return;
+        var server = ResolveServer(request.ServerId);
         await RunActionAsync(async ct =>
         {
-            await EnsureClientAsync(ct);
-            var r = await _client!.ApproveAsync(request.Id, slot, ct);
+            var client = await GetClientAsync(server, ct);
+            var r = await client.ApproveAsync(request.Id, slot, ct);
             return r.Slot is null ? $"одобрено: {request.Name}" : $"одобрено: {request.Name}  slot={r.Slot}";
         });
     }
@@ -650,10 +829,11 @@ public sealed class AdminMainViewModel : ObservableObject
     {
         if (!EnsureWrite() || SelectedRequest is not { Status: "pending" } request) { StatusLine = "выберите заявку"; return; }
         if (!await ConfirmAsync($"Отклонить заявку {request.Name}?")) return;
+        var server = ResolveServer(request.ServerId);
         await RunActionAsync(async ct =>
         {
-            await EnsureClientAsync(ct);
-            await _client!.RejectAsync(request.Id, ct);
+            var client = await GetClientAsync(server, ct);
+            await client.RejectAsync(request.Id, ct);
             return $"отклонено: {request.Name}";
         });
     }
@@ -662,10 +842,11 @@ public sealed class AdminMainViewModel : ObservableObject
     {
         if (!EnsureWrite() || SelectedRequest is not { Status: "approved" } request) { StatusLine = "заявка не одобрена"; return; }
         if (!await ConfirmAsync($"Перевыпустить профиль для {request.Name}?\n{request.Ip}")) return;
+        var server = ResolveServer(request.ServerId);
         await RunActionAsync(async ct =>
         {
-            await EnsureClientAsync(ct);
-            await _client!.ReprofileAsync(request.Id, ct);
+            var client = await GetClientAsync(server, ct);
+            await client.ReprofileAsync(request.Id, ct);
             return $"профиль перевыпущен: {request.Name}";
         });
     }
@@ -674,10 +855,11 @@ public sealed class AdminMainViewModel : ObservableObject
     {
         if (!EnsureWrite() || SelectedClient is not { Status: "active" } selected) { StatusLine = "выберите клиента"; return; }
         if (!await ConfirmAsync($"Отозвать клиента {selected.Name}?\n{selected.Ip}")) return;
+        var server = ResolveServer(selected.ServerId);
         await RunActionAsync(async ct =>
         {
-            await EnsureClientAsync(ct);
-            await _client!.RevokeClientAsync(selected.Id, ct);
+            var client = await GetClientAsync(server, ct);
+            await client.RevokeClientAsync(selected.Id, ct);
             return $"отозван: {selected.Name}";
         });
     }
@@ -753,9 +935,9 @@ public sealed class AdminMainViewModel : ObservableObject
     public async Task MoveClientAsync()
     {
         if (!EnsureWrite() || SelectedClient is not { Status: "active" } client) { StatusLine = "выберите активного клиента"; return; }
-        var sourceServer = SelectedServer;
+        var sourceServer = ResolveServer(client.ServerId);
         var targetServer = MoveTargetServer;
-        if (sourceServer is null || targetServer is null || string.Equals(sourceServer.Id, targetServer.Id, StringComparison.OrdinalIgnoreCase))
+        if (targetServer is null || targetServer.IsDraft || IsSameServer(sourceServer.Id, targetServer.Id))
         {
             StatusLine = "выберите другой сервер для переноса";
             return;
@@ -769,10 +951,9 @@ public sealed class AdminMainViewModel : ObservableObject
         LastMovePackagePath = string.Empty;
         try
         {
-            await EnsureClientAsync(default);
-            var sourceClient = _client!;
+            var sourceClient = await GetClientAsync(sourceServer, default);
             var export = await sourceClient.ExportClientAsync(client.Id);
-            var targetClient = await _options.ClientFactory(targetServer);
+            var targetClient = await GetClientAsync(targetServer, default);
             var imported = await targetClient.ImportClientAsync(new ClientImportRequest
             {
                 Name = export.Name,
@@ -852,14 +1033,15 @@ public sealed class AdminMainViewModel : ObservableObject
         CheckStatus = "проверка...";
         try
         {
-            await EnsureClientAsync(default);
+            var server = ResolveServer(null);
+            var client = await GetClientAsync(server, default);
             AdminReportProbes? probes = null;
             if (_options.ProbeFactory is not null)
             {
                 try { probes = await _options.ProbeFactory(uri); }
                 catch (Exception) { probes = null; }
             }
-            var result = await _client!.SendReportAsync(text, probes);
+            var result = await client.SendReportAsync(text, probes);
             var route = (result.Route ?? string.Empty).ToUpperInvariant();
             var label = RouteLabel(route);
             string ruleNote;

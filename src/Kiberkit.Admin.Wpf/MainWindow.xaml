@@ -67,120 +67,157 @@
                     <TextBlock x:Name="PageSubtitle" Style="{StaticResource Caption}" Margin="12,3,0,0"
                                Text="ssh / amneziawg" />
                 </StackPanel>
-                <Button x:Name="GlobalRefreshButton" Content="ОБНОВИТЬ" HorizontalAlignment="Right"
-                        Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4"
-                        Command="{Binding RefreshCommand}" />
             </Grid>
 
             <Grid x:Name="ContentHost" Grid.Row="1" Margin="24,0,24,16">
 
                 <ScrollViewer x:Name="ServerPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <Border Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0,0,0,8">
-                            <StackPanel>
-                                <Button Content="[-] СЕРВЕРЫ" Tag="servers" Click="CardHeader_Click"
-                                        Style="{StaticResource CardHeaderButton}" />
-                                <StackPanel x:Name="ServersBody" Visibility="Visible" Margin="0,8,0,0">
-                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
-                                    <Grid Margin="0,0,0,8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <ComboBox ItemsSource="{Binding Servers}" SelectedItem="{Binding SelectedServer, Mode=TwoWay}"
-                                                  DisplayMemberPath="Name" Height="26" VerticalContentAlignment="Center" />
-                                        <Button Grid.Column="1" Content="СОХРАНИТЬ" Style="{StaticResource PrimaryButton}"
-                                                FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding UpdateServerCommand}" />
-                                        <Button Grid.Column="2" Content="ДОБАВИТЬ НОВЫЙ" Style="{StaticResource SecondaryButton}"
-                                                FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding AddServerCommand}" />
-                                        <Button Grid.Column="3" Content="УДАЛИТЬ" Style="{StaticResource DangerButton}"
-                                                FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding DeleteServerCommand}" />
-                                    </Grid>
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="150" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="120" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="30" />
-                                            <RowDefinition Height="30" />
-                                            <RowDefinition Height="30" />
-                                            <RowDefinition Height="30" />
-                                            <RowDefinition Height="30" />
-                                        </Grid.RowDefinitions>
-                                        <TextBlock Grid.Row="0" Text="НАЗВАНИЕ" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,8,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
-                                        <TextBlock Grid.Row="0" Grid.Column="2" Text="ХОСТ / IP" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="4,0,0,0" />
-                                        <TextBox Grid.Row="0" Grid.Column="3" Text="{Binding EditHost, UpdateSourceTrigger=PropertyChanged}" Margin="4,2,0,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
-
-                                        <TextBlock Grid.Row="1" Text="SSH ПОРТ" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding EditSshPort, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,8,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
-                                        <TextBlock Grid.Row="1" Grid.Column="2" Text="SSH ПОЛЬЗОВАТЕЛЬ" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="4,0,0,0" />
-                                        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding EditSshUser, UpdateSourceTrigger=PropertyChanged}" Margin="4,2,0,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
-
-                                        <TextBlock Grid.Row="2" Text="SSH КЛЮЧ" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding EditSshKeyPath, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,8,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
-                                        <TextBlock Grid.Row="2" Grid.Column="2" Text="КАТАЛОГ НА VPS" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="4,0,0,0" />
-                                        <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding EditRemoteDir, UpdateSourceTrigger=PropertyChanged}" Margin="4,2,0,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
-
-                                        <TextBlock Grid.Row="3" Text="CONTROL URL" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding EditControlUrl, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,8,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
-                                        <TextBlock Grid.Row="3" Grid.Column="2" Text="ТОКЕН АДМИНА" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="4,0,0,0" />
-                                        <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding EditAdminToken, UpdateSourceTrigger=PropertyChanged}" Margin="4,2,0,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
-
-                                        <TextBlock Grid.Row="4" Text="ОПИСАНИЕ" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                        <TextBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding EditDescription, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
-                                    </Grid>
-                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                        <Button Content="ПРОВЕРИТЬ SSH" Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4"
-                                                Command="{Binding TestSshCommand}" />
-                                        <Button Content="УСТАНОВИТЬ / ОБНОВИТЬ СЕРВЕР" Style="{StaticResource PrimaryButton}" FontSize="10" Padding="10,4"
-                                                Margin="8,0,0,0" Command="{Binding DeployServerCommand}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="230" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0,0,10,8" Padding="10">
+                                <StackPanel>
+                                    <TextBlock Text="СЕРВЕРЫ" Style="{StaticResource CardTitle}" />
+                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,8,0,8" />
+                                    <ItemsControl ItemsSource="{Binding ServerTabs}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Command="{Binding DataContext.SelectServerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" Margin="0,0,0,6" Padding="10,8"
+                                                        HorizontalContentAlignment="Left" Cursor="Hand">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button">
+                                                            <Setter Property="Background" Value="{StaticResource ElevatedBrush}" />
+                                                            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}" />
+                                                            <Setter Property="BorderThickness" Value="1" />
+                                                            <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+                                                            <Setter Property="FontSize" Value="11" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                    <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                                                                    <Setter Property="Foreground" Value="White" />
+                                                                    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                                        <TextBlock Text="{Binding Host}" FontSize="10" TextWrapping="Wrap" Opacity="0.8"
+                                                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Content="+ ДОБАВИТЬ СЕРВЕР" Style="{StaticResource PrimaryButton}" FontSize="10"
+                                            Padding="10,5" Margin="0,4,0,0" Command="{Binding AddServerCommand}" />
+                                    <TextBlock Text="{Binding ServersStatus}" Style="{StaticResource Caption}" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <StackPanel Grid.Column="1">
+                                <Border Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="НАСТРОЙКИ СЕРВЕРА" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+                                            <Button Grid.Column="1" Content="СОХРАНИТЬ" Style="{StaticResource PrimaryButton}"
+                                                    FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding UpdateServerCommand}" />
+                                            <Button Grid.Column="2" Content="УДАЛИТЬ" Style="{StaticResource DangerButton}"
+                                                    FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding DeleteServerCommand}" />
+                                        </Grid>
+                                        <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,8,0,8" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="140" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="30" />
+                                                <RowDefinition Height="30" />
+                                                <RowDefinition Height="30" />
+                                                <RowDefinition Height="30" />
+                                                <RowDefinition Height="30" />
+                                                <RowDefinition Height="30" />
+                                                <RowDefinition Height="30" />
+                                                <RowDefinition Height="30" />
+                                                <RowDefinition Height="30" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Grid.Row="0" Text="НАЗВАНИЕ" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
+                                            <TextBlock Grid.Row="1" Text="ХОСТ / IP" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding EditHost, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
+                                            <TextBlock Grid.Row="2" Text="SSH ПОРТ" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding EditSshPort, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
+                                            <TextBlock Grid.Row="3" Text="SSH ПОЛЬЗОВАТЕЛЬ" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding EditSshUser, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
+                                            <TextBlock Grid.Row="4" Text="SSH КЛЮЧ" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                            <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding EditSshKeyPath, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
+                                            <TextBlock Grid.Row="5" Text="КАТАЛОГ НА VPS" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                            <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding EditRemoteDir, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
+                                            <TextBlock Grid.Row="6" Text="CONTROL URL" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                            <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding EditControlUrl, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
+                                            <TextBlock Grid.Row="7" Text="ТОКЕН АДМИНА" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                            <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding EditAdminToken, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
+                                            <TextBlock Grid.Row="8" Text="ОПИСАНИЕ" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                            <TextBox Grid.Row="8" Grid.Column="1" Text="{Binding EditDescription, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
+                                        </Grid>
+                                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                            <Button Content="ПРОВЕРИТЬ SSH" Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4"
+                                                    Command="{Binding TestSshCommand}" />
+                                            <Button Content="УСТАНОВИТЬ / ОБНОВИТЬ СЕРВЕР" Style="{StaticResource PrimaryButton}" FontSize="10" Padding="10,4"
+                                                    Margin="8,0,0,0" Command="{Binding DeployServerCommand}" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding SshStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                                        <TextBlock Text="{Binding DeployStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                        <TextBlock Text="{Binding LastMoveSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                        <TextBlock Text="{Binding LastMovePackagePath}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
                                     </StackPanel>
-                                    <TextBlock Text="{Binding SshStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                                    <TextBlock Text="{Binding DeployStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                                    <TextBlock Text="{Binding LastMoveSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                                    <TextBlock Text="{Binding LastMovePackagePath}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
+                                </Border>
 
-                        <Border Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0,0,0,8">
-                            <StackPanel>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Button Content="[-] КИБЕРКИТ СЕРВЕР" Tag="serverStatus" Click="CardHeader_Click"
-                                            Grid.ColumnSpan="2" Style="{StaticResource CardHeaderButton}" />
-                                    <Button x:Name="ServerRefreshButton" Content="ОБНОВИТЬ" Grid.Column="1"
-                                            Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4"
-                                            Margin="8,0,0,0" Command="{Binding RefreshCommand}" />
-                                </Grid>
-                                <StackPanel x:Name="ServerBody" Visibility="Visible" Margin="0,8,0,0">
-                                    <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
-                                    <TextBlock x:Name="SrvStatus" Text="{Binding ServerStatusText}" FontSize="12" FontWeight="Bold" Margin="0,0,0,6">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding ServerReachable}" Value="True">
-                                                        <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                    <TextBlock x:Name="AutoApproveLabel" Text="{Binding AutoApproveText}" Style="{StaticResource Caption}" Margin="0,0,0,6" />
-                                    <TextBlock x:Name="ServerInfo" Text="{Binding ServerDetails}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                                </StackPanel>
+                                <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Button Content="[-] КИБЕРКИТ СЕРВЕР" Tag="serverStatus" Click="CardHeader_Click"
+                                                    Grid.ColumnSpan="2" Style="{StaticResource CardHeaderButton}" />
+                                            <Button x:Name="ServerRefreshButton" Content="ОБНОВИТЬ" Grid.Column="1"
+                                                    Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4"
+                                                    Margin="8,0,0,0" Command="{Binding RefreshCommand}" />
+                                        </Grid>
+                                        <StackPanel x:Name="ServerBody" Visibility="Visible" Margin="0,8,0,0">
+                                            <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,8" />
+                                            <TextBlock x:Name="SrvStatus" Text="{Binding ServerStatusText}" FontSize="12" FontWeight="Bold" Margin="0,0,0,6">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding ServerReachable}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock x:Name="AutoApproveLabel" Text="{Binding AutoApproveText}" Style="{StaticResource Caption}" Margin="0,0,0,6" />
+                                            <TextBlock x:Name="ServerInfo" Text="{Binding ServerDetails}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
-                        </Border>
+                        </Grid>
 
                         <Border Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0,0,0,8">
                             <StackPanel>
@@ -242,7 +279,7 @@
                                                 <Button x:Name="RevokeButton" Content="ОТОЗВАТЬ КЛИЕНТА" Style="{StaticResource DangerButton}"
                                                         Command="{Binding RevokeCommand}" />
                                                 <TextBlock Text="НА СЕРВЕР:" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="16,0,8,0" />
-                                                <ComboBox ItemsSource="{Binding Servers}" SelectedItem="{Binding MoveTargetServer, Mode=TwoWay}"
+                                                <ComboBox ItemsSource="{Binding ServersForTransfer}" SelectedItem="{Binding MoveTargetServer, Mode=TwoWay}"
                                                           DisplayMemberPath="Name" Width="190" Height="26" VerticalContentAlignment="Center" />
                                                 <Button x:Name="MoveClientButton" Content="ПЕРЕНЕСТИ КЛИЕНТА" Style="{StaticResource SecondaryButton}"
                                                         Margin="8,0,0,0" Command="{Binding MoveClientCommand}" />
@@ -253,6 +290,7 @@
                                     </Border>
                                     <DataGrid x:Name="ClientsGrid" ItemsSource="{Binding Clients}" SelectedItem="{Binding SelectedClient, Mode=TwoWay}">
                                         <DataGrid.Columns>
+                                            <DataGridTextColumn Header="СЕРВЕР" Binding="{Binding ServerName}" />
                                             <DataGridTextColumn Header="СЛОТ" Binding="{Binding Slot}" />
                                             <DataGridTextColumn Header="ИМЯ" Binding="{Binding Name}" />
                                             <DataGridTextColumn Header="СТАТУС" Binding="{Binding Status}" />
@@ -298,6 +336,7 @@
                                     </Border>
                                     <DataGrid x:Name="RequestsGrid" ItemsSource="{Binding Requests}" SelectedItem="{Binding SelectedRequest, Mode=TwoWay}">
                                         <DataGrid.Columns>
+                                            <DataGridTextColumn Header="СЕРВЕР" Binding="{Binding ServerName}" />
                                             <DataGridTextColumn Header="ID" Binding="{Binding Id}" />
                                             <DataGridTextColumn Header="ИМЯ" Binding="{Binding Name}" />
                                             <DataGridTextColumn Header="СТАТУС" Binding="{Binding Status}" />
@@ -331,6 +370,7 @@
                                                TextWrapping="Wrap" Height="70" Margin="0,10,0,0" Text="{Binding SelectedReportDetail}" />
                                     <DataGrid x:Name="ReportsGrid" ItemsSource="{Binding Reports}" SelectedItem="{Binding SelectedReport, Mode=TwoWay}">
                                         <DataGrid.Columns>
+                                            <DataGridTextColumn Header="СЕРВЕР" Binding="{Binding ServerName}" />
                                             <DataGridTextColumn Header="ВРЕМЯ" Binding="{Binding Time}" />
                                             <DataGridTextColumn Header="КЛИЕНТ" Binding="{Binding Client}" />
                                             <DataGridTextColumn Header="ТИП" Binding="{Binding Kind}" />

@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using Kiberkit.Core.Json;
 
 namespace Kiberkit.Core.Admin;
@@ -30,6 +31,7 @@ public sealed class ServerProfile
     public string ControlUrl { get; set; } = string.Empty;
     public string RemoteDir { get; set; } = "/opt/kiberkit-control";
     public string Description { get; set; } = string.Empty;
+    [JsonIgnore] public bool IsDraft { get; set; }
 
     public static ServerProfile Normalize(ServerProfile? profile)
     {

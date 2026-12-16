@@ -70,6 +70,8 @@ public sealed class AdminRequestItem
     [JsonPropertyName("ip")] public string? Ip { get; set; }
     [JsonPropertyName("approved_at")] public string? ApprovedAt { get; set; }
     [JsonPropertyName("rejected_at")] public string? RejectedAt { get; set; }
+    [JsonIgnore] public string ServerId { get; set; } = string.Empty;
+    [JsonIgnore] public string ServerName { get; set; } = string.Empty;
 
     [JsonIgnore] public bool IsPending => string.Equals(Status, "pending", StringComparison.OrdinalIgnoreCase);
     [JsonIgnore] public string Details =>
@@ -89,6 +91,8 @@ public sealed class AdminClientItem
     [JsonPropertyName("status")] public string Status { get; set; } = string.Empty;
     [JsonPropertyName("created")] public string? Created { get; set; }
     [JsonPropertyName("last_seen")] public string? LastSeen { get; set; }
+    [JsonIgnore] public string ServerId { get; set; } = string.Empty;
+    [JsonIgnore] public string ServerName { get; set; } = string.Empty;
 
     [JsonIgnore] public bool IsActive => string.Equals(Status, "active", StringComparison.OrdinalIgnoreCase);
     [JsonIgnore] public string Details =>
@@ -103,6 +107,8 @@ public sealed class AdminReportItem
     [JsonPropertyName("client_id")] public string? ClientId { get; set; }
     [JsonPropertyName("created")] public string? Created { get; set; }
     [JsonPropertyName("payload")] public JsonElement? Payload { get; set; }
+    [JsonIgnore] public string ServerId { get; set; } = string.Empty;
+    [JsonIgnore] public string ServerName { get; set; } = string.Empty;
 }
 
 public sealed class AdminServerStatus

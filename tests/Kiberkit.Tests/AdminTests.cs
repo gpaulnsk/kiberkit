@@ -398,6 +398,100 @@ public sealed class AdminTests : IDisposable
         Assert.Contains("profile-yaml", File.ReadAllText(vm.LastMovePackagePath));
     }
 
+    [Fact]
+    public async Task AdminMainViewModel_aggregates_clients_requests_reports_across_servers()
+    {
+        var registryPath = Path.Combine(_dir, "admin-agg", "servers.json");
+        var store = new ServerRegistryStore(registryPath);
+        var s1 = ServerProfile.Normalize(new ServerProfile { Id = "s1", Name = "Первый", Host = "192.0.2.5", ControlUrl = "https://s1.test" });
+        var s2 = ServerProfile.Normalize(new ServerProfile { Id = "s2", Name = "Второй", Host = "192.0.2.6", ControlUrl = "https://s2.test" });
+        store.Save(new ServersDocument { ActiveServerId = "s1", Servers = [s1, s2] });
+
+        var f1 = new FakeServerClient
+        {
+            Clients = [new AdminClientItem { Id = "c1", Name = "client-1", Status = "active", Slot = 10 }],
+            Requests = [new AdminRequestItem { Id = "r1", Name = "req-1", Status = "pending" }],
+            Reports = [new AdminReportItem { Id = 1, Created = "2026-01-01T00:00:00Z", ClientId = "c1" }],
+        };
+        var f2 = new FakeServerClient
+        {
+            Clients = [new AdminClientItem { Id = "c2", Name = "client-2", Status = "active", Slot = 11 }],
+            Requests = [new AdminRequestItem { Id = "r2", Name = "req-2", Status = "active" }],
+            Reports = [new AdminReportItem { Id = 2, Created = "2026-01-02T00:00:00Z", ClientId = "c2" }],
+        };
+        var vm = new AdminMainViewModel(new AdminViewModelOptions
+        {
+            RegistryStore = store,
+            AdminVersion = "1.0.0",
+            ClientFactory = profile => Task.FromResult<IAdminServerClient>(profile.Id == "s1" ? f1 : f2),
+            ConfirmAsync = _ => Task.FromResult(true),
+        });
+
+        await vm.RefreshAsync();
+
+        Assert.Equal(2, vm.ServerTabs.Count);
+        Assert.True(vm.ServerTabs[0].IsSelected);
+        Assert.False(vm.ServerTabs[1].IsSelected);
+        Assert.Equal(2, vm.ServersForTransfer.Count);
+        Assert.Equal(2, vm.Clients.Count);
+        Assert.Equal("Первый", vm.Clients.First(c => c.Id == "c1").ServerName);
+        Assert.Equal("Второй", vm.Clients.First(c => c.Id == "c2").ServerName);
+        Assert.Equal("s1", vm.Clients.First(c => c.Id == "c1").ServerId);
+        Assert.Equal(2, vm.Requests.Count);
+        Assert.Equal("Первый", vm.Requests.First(r => r.Id == "r1").ServerName);
+        Assert.Equal("Второй", vm.Requests.First(r => r.Id == "r2").ServerName);
+        Assert.Equal(2, vm.Reports.Count);
+        Assert.Equal("Первый", vm.Reports.First(r => r.Client == "c1").ServerName);
+        Assert.Equal("Второй", vm.Reports.First(r => r.Client == "c2").ServerName);
+    }
+
+    [Fact]
+    public async Task AdminMainViewModel_adds_draft_server_tab_and_saves_it()
+    {
+        var registryPath = Path.Combine(_dir, "admin-tabs", "servers.json");
+        var store = new ServerRegistryStore(registryPath);
+        var s1 = ServerProfile.Normalize(new ServerProfile { Id = "s1", Name = "Первый", Host = "192.0.2.5", ControlUrl = "https://s1.test" });
+        store.Save(new ServersDocument { ActiveServerId = "s1", Servers = [s1] });
+        var fake = new FakeServerClient();
+        var vm = new AdminMainViewModel(new AdminViewModelOptions
+        {
+            RegistryStore = store,
+            AdminVersion = "1.0.0",
+            ClientFactory = _ => Task.FromResult<IAdminServerClient>(fake),
+            ConfirmAsync = _ => Task.FromResult(true),
+        });
+
+        vm.AddServerCommand.Execute(null);
+
+        Assert.Equal(2, vm.Servers.Count);
+        Assert.Equal(2, vm.ServerTabs.Count);
+        Assert.NotNull(vm.SelectedServer);
+        Assert.True(vm.SelectedServer!.IsDraft);
+        Assert.Equal("Новый сервер", vm.EditName);
+        Assert.Equal("Новый сервер", vm.ServerTabs[1].Name);
+
+        vm.EditName = "Третий";
+        vm.EditHost = "192.0.2.7";
+        vm.EditSshUser = "root";
+        vm.EditSshPort = "22";
+        vm.EditRemoteDir = "/opt/kiberkit-control";
+        vm.EditControlUrl = "https://s3.test";
+        vm.UpdateServerCommand.Execute(null);
+        await Task.Delay(50);
+
+        Assert.False(vm.SelectedServer!.IsDraft);
+        Assert.Equal("Третий", vm.SelectedServer.Name);
+        var saved = store.Load();
+        Assert.Equal(2, saved.Servers.Count);
+        Assert.Contains(saved.Servers, s => s.Name == "Третий" && s.Host == "192.0.2.7");
+
+        vm.SelectServerCommand.Execute(vm.ServerTabs[0]);
+        await Task.Delay(20);
+        Assert.Equal("Первый", vm.SelectedServer!.Name);
+        Assert.True(vm.ServerTabs[0].IsSelected);
+        Assert.False(vm.ServerTabs[1].IsSelected);
+    }
+
     private sealed class SequenceRunner : ICommandRunner
     {
         public List<CommandResult> Results { get; init; } = [];
@@ -415,15 +509,17 @@ public sealed class AdminTests : IDisposable
     private sealed class FakeServerClient : IAdminServerClient
     {
         public List<AdminClientItem> Clients { get; init; } = [];
+        public List<AdminRequestItem> Requests { get; init; } = [];
+        public List<AdminReportItem> Reports { get; init; } = [];
         public ClientExport Export { get; init; } = new();
         public ClientImportResult ImportResult { get; init; } = new();
         public ClientImportRequest? Imported { get; private set; }
         public bool Revoked { get; private set; }
 
         public Task<AdminServerStatus> GetStatusAsync(CancellationToken ct = default) => Task.FromResult(new AdminServerStatus { Ok = true });
-        public Task<IReadOnlyList<AdminRequestItem>> GetRequestsAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<AdminRequestItem>>([]);
+        public Task<IReadOnlyList<AdminRequestItem>> GetRequestsAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<AdminRequestItem>>(Requests);
         public Task<IReadOnlyList<AdminClientItem>> GetClientsAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<AdminClientItem>>(Clients);
-        public Task<IReadOnlyList<AdminReportItem>> GetReportsAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<AdminReportItem>>([]);
+        public Task<IReadOnlyList<AdminReportItem>> GetReportsAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<AdminReportItem>>(Reports);
         public Task<AdminReportResult> SendReportAsync(string url, AdminReportProbes? probes = null, CancellationToken ct = default) => Task.FromResult(new AdminReportResult { Ok = true });
         public Task<ControlActionResult> ApproveAsync(string id, int? slot = null, CancellationToken ct = default) => Task.FromResult(new ControlActionResult { Status = "approved", Slot = slot });
         public Task<ControlActionResult> RejectAsync(string id, CancellationToken ct = default) => Task.FromResult(new ControlActionResult { Status = "rejected" });
