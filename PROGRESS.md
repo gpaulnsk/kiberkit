@@ -3,7 +3,28 @@
 > Для новой сессии сначала прочитать `HANDOFF.md` (статус + план P0/P1/P2),
 > затем этот файл и `git log --oneline -6`.
 
-Обновлено: 16.12.2026. Текущая версия: **0.6.3** (Windows/Android/Admin/Server, VersionCode 603).
+Обновлено: 16.12.2026. Текущая версия: **0.6.4** (Windows/Android/Admin/Server, VersionCode 604).
+
+## 0.6.4 — Android E2E на эмуляторе: фикс VPN DNS (Private DNS/DoT)
+
+- **Найдено на эмуляторе (Android 15/API35):** в `KkVpnService` DNS VPN были
+  `1.1.1.1`/`8.8.8.8`; Android включал внутри туннеля Private DNS (DoT) на эти
+  адреса, запросы шли IP-литералами мимо fake-ip и доменных правил, Chrome
+  получал `ERR_CONNECTION_CLOSED`/`ERR_EMPTY_RESPONSE` (в логах mihomo —
+  IP-only `Match/WARP` и ошибки IPv6). Прокси-порт mihomo при этом работал.
+- **Фикс:** VPN DNS = внутренние адреса `10.8.2.2`/`10.8.2.3` (подсеть туннеля);
+  DoT-валидация Private DNS не проходит, Android откатывается на plain DNS :53,
+  который перехватывает `tun.dns-hijack any:53` mihomo; доменные правила снова
+  работают. Проверено с Private DNS по умолчанию (`null`).
+- **E2E на эмуляторе:** установлен подписанный APK, авто-enroll через intent
+  extra `enroll`, одобрение на сервере (слот 24, `10.8.2.24`), `KkVpnService`
+  поднял `tun0`, state `connected mihomo mihomo-mobile/2`, сервер показывает
+  handshake и transfer. Chrome загрузил `example.com` (DIRECT/WARP), `claude.ai`
+  и `chatgpt.com` (маршрут `ChatGPT-Швеция`/VPS). Тестовые клиенты/пиры
+  отозваны и удалены (`peers=0` тестовых, у сервера 25 своих).
+- **Релиз v0.6.4:** `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.6.4`.
+- Остаётся: персистентность rate-limit/аудита между рестартами сервера
+  (счётчики в памяти).
 
 ## 0.6.3 — автоматическая установка AmneziaWG на чистом VPS
 

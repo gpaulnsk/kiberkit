@@ -123,8 +123,12 @@ public class KkVpnService : VpnService
             builder.AddAddress("fd00::1", 128);
             builder.AddRoute("0.0.0.0", 0);
             builder.AddRoute("::", 0);
-            builder.AddDnsServer("1.1.1.1");
-            builder.AddDnsServer("8.8.8.8");
+            // Keep DNS inside the VPN subnet: public resolvers (1.1.1.1/8.8.8.8)
+            // let Android enable Private DNS (DoT) inside the tunnel, which
+            // bypasses fake-ip and breaks domain routing. Internal addresses
+            // fail DoT validation and fall back to plain DNS hijacked by mihomo.
+            builder.AddDnsServer("10.8.2.2");
+            builder.AddDnsServer("10.8.2.3");
             // Empty list means no apps through VPN at all; do not establish a tunnel.
             var allowed = VpnAllowlist.LoadEffective();
             if (allowed.Count == 0)

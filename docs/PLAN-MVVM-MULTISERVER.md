@@ -86,4 +86,7 @@
   образ amnezia-awg2 (pinned amneziawg-go), wg0.conf/wg-контейнер/ip_forward/NAT,
   Caddy HTTP для IP-теста, WARP-ключи из env; проверено на чистом Ubuntu 24.04
   (install/API/E2E-туннель Windows-клиентом 204).
-- [ ] Остаётся: ручной E2E Android.
+- [x] Ручной E2E Android на эмуляторе (Android 15/API 35, 0.6.4): enrollment/
+  approve, tun0, Chrome через VPS/DIRECT/WARP; исправлен VPN DNS (Private DNS).
+- [ ] Остаётся: персистентность rate-limit между рестартами сервера (счётчики
+  в памяти).
