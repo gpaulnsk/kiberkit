@@ -3,7 +3,31 @@
 > Для новой сессии сначала прочитать `HANDOFF.md` (статус + план P0/P1/P2),
 > затем этот файл и `git log --oneline -6`.
 
-Обновлено: 16.12.2026. Текущая версия: **0.6.2** (Windows/Android/Admin/Server, VersionCode 602).
+Обновлено: 16.12.2026. Текущая версия: **0.6.3** (Windows/Android/Admin/Server, VersionCode 603).
+
+## 0.6.3 — автоматическая установка AmneziaWG на чистом VPS
+
+- **Деплой на чистый VPS:** `server/deploy_vps.sh` сам ставит `docker.io`/`caddy`
+  из apt, собирает образ `amnezia-awg2` из закреплённого
+  `amneziavpn/amneziawg-go@sha256:cbafc02b8373a83f428272db6d8001b37bc02e6211cbd8c0cb4e2e3759b12b72`
+  (`server/amnezia/Dockerfile`, `start.sh`), генерирует `wg0.conf`
+  (Jc=6/Jmin=10/Jmax=50/S1=70/S2=63/S3=56/S4=12/H1..H4=1..4 как в шаблоне),
+  запускает `amnezia-wg` (host network, NET_ADMIN, SYS_MODULE, `/dev/net/tun`),
+  ждёт готовности по публичному ключу, включает `net.ipv4.ip_forward` и
+  iptables NAT/FORWARD. `KK_PUBLIC_URL` со схемой `http://` создаёт Caddy
+  HTTP-site (тест по IP), для домена — обычный HTTPS. `KK_WARP_PRIVATE_KEY`/
+  `KK_WARP_PUBLIC_KEY` пишутся в `config.json` (MASQUE для профилей),
+  `KK_AWG_INSTALL=0` отключает автоустановку.
+- **Проверка на чистом VPS (Ubuntu 24.04):** `sh deploy_vps.sh install` с нуля —
+  `DEPLOY OK mode=install`, `amnezia=installed`, `caddy=created`; публичный API
+  и health 200 (417 правил), approve → слот 6 / `10.8.2.6`, профиль с endpoint
+  нового VPS:51821 и его server public key, `device_token` идемпотентен, отчёт
+  активного клиента 200. E2E изолированным Windows-клиентом через новый VPS:
+  handshake на сервере, `gstatic generate_204` через прокси 7899 → 204; после
+  отзыва/очистки тестовых записей пиров 0; реальный клиент на 7890 не затронут.
+- **Админка/деплой:** `ServerDeployService` нормализует LF и в `amnezia/*`;
+  `config.example.json` дополнен `warp_private_key`/`warp_public_key`; README.
+- **Релиз v0.6.3:** `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.6.3`.
 
 ## 0.6.2 — импорт пакета переноса на клиенте
 

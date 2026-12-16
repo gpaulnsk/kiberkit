@@ -16,5 +16,7 @@
   "rate_limit_per_minute": 120,
   "rate_limit_register_per_minute": 12,
   "auto_approve_until": "",
-  "public_url": ""
+  "public_url": "",
+  "warp_private_key": "",
+  "warp_public_key": ""
 }

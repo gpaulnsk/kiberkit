@@ -54,13 +54,23 @@ handle /api/v2/report   { reverse_proxy 127.0.0.1:8098 }
 ## Развёртывание и обновление
 
 `server/deploy_vps.sh [install|update|auto]` разворачивает/обновляет control plane:
-проверяет зависимости (python3, docker, caddy), копирует файлы и unit, сохраняет
-`config.json`/`control.db`/`admin.token`, объединяет правила нового шаблона с
-пользовательскими (`merge_template.py`), настраивает Caddy на `/api/v2/*`,
-перезапускает `kit-control` и проверяет health-check. Переменные:
-`KK_DIR` (каталог, по умолчанию `/opt/kiberkit-control`), `KK_PUBLIC_URL`,
-`KK_ENDPOINT_HOST`. На чистом VPS также нужен WireGuard-контейнер `amnezia-wg`
-(или `KK_SERVER_PUBLIC_KEY`); без него данные не поднимутся.
+проверяет/ставит зависимости (python3, docker.io, caddy из apt), копирует файлы и
+unit, сохраняет `config.json`/`control.db`/`admin.token`, объединяет правила
+нового шаблона с пользовательскими (`merge_template.py`), настраивает Caddy на
+`/api/v2/*`, перезапускает `kit-control` и проверяет health-check. Переменные:
+`KK_DIR` (по умолчанию `/opt/kiberkit-control`), `KK_PUBLIC_URL`,
+`KK_ENDPOINT_HOST`, `KK_SERVER_PUBLIC_KEY`, `KK_AWG_DIR` (по умолчанию
+`/opt/amnezia`), `KK_AWG_INSTALL=0` (отключить автоустановку AmneziaWG),
+`KK_WARP_PRIVATE_KEY`/`KK_WARP_PUBLIC_KEY` — MASQUE-ключи WARP для генерации
+профилей (без них WARP-прокси в профиле не подставится; health-check работает).
+
+На чистом Ubuntu/Debian VPS `install` сам ставит контейнер `amnezia-wg`:
+собирает образ из закреплённого `amneziavpn/amneziawg-go` (`server/amnezia/`),
+генерирует `wg0.conf` с тем же набором obfuscation-параметров, что в шаблоне
+клиента, запускает контейнер (host network, NET_ADMIN, `/dev/net/tun`),
+включает `net.ipv4.ip_forward` и iptables NAT/FORWARD. Если в `KK_PUBLIC_URL`
+схема `http://` (тест по IP), Caddy создаётся как HTTP-site; для домена —
+обычный HTTPS. `update` существующий контейнер и его `wg0.conf` не трогает.
 
 В Windows-админке: «Серверы → ПРОВЕРИТЬ SSH / УСТАНОВИТЬ / ОБНОВИТЬ СЕРВЕР»
 (пакет берётся из `/updates/server/latest.json`, проверяется SHA-256; обновление

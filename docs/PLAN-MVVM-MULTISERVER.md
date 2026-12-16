@@ -82,4 +82,8 @@
   сервера на VPS PASS.
 - [x] Импорт пакета переноса на клиенте (0.6.2): Core importer/control-url,
   кнопки Windows/Android, CLI `--import-transfer`.
-- [ ] Остаётся: установка AmneziaWG на чистом VPS, ручной E2E Android.
+- [x] Автоматическая установка AmneziaWG на чистом VPS (0.6.3): docker/caddy,
+  образ amnezia-awg2 (pinned amneziawg-go), wg0.conf/wg-контейнер/ip_forward/NAT,
+  Caddy HTTP для IP-теста, WARP-ключи из env; проверено на чистом Ubuntu 24.04
+  (install/API/E2E-туннель Windows-клиентом 204).
+- [ ] Остаётся: ручной E2E Android.
