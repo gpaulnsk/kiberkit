@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Kiberkit.Core.Profiles;
 
-namespace Kiberkit.Core.Mini;
+namespace Kiberkit.Core.Runtime;
 
 public sealed record RuntimeConfigResult(string Yaml, bool DnsListenFound);
 

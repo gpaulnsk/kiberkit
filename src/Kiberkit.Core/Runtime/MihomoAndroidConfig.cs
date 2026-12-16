@@ -1,4 +1,4 @@
-namespace Kiberkit.Core.Mini;
+namespace Kiberkit.Core.Runtime;
 
 /// <summary>
 /// Builds the mihomo config for Android: the issued profile plus an enabled

@@ -4,7 +4,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using Kiberkit.Core.Enrollment;
-using Kiberkit.Core.Json;
+using Kiberkit.Core.Runtime;
 
 namespace Kiberkit.Core.Admin;
 
@@ -159,11 +159,9 @@ public sealed class ResourceRuleApplier
 
     public static string ResolveLiveRoot(string? overrideRoot = null)
     {
-        if (!string.IsNullOrWhiteSpace(overrideRoot)) return overrideRoot;
-        var custom = Environment.GetEnvironmentVariable("KK_MINI_ROOT");
-        return string.IsNullOrWhiteSpace(custom)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Kiberkit", "Mini")
-            : custom;
+        return string.IsNullOrWhiteSpace(overrideRoot)
+            ? ClientPaths.RootFromEnvironment()
+            : overrideRoot;
     }
 
     public async Task<RuleApplyResult> ApplyAsync(

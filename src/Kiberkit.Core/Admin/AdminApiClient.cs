@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Kiberkit.Core.Json;
+// HTTPS-only admin API client (loopback HTTP allowed for local tests).
 
 namespace Kiberkit.Core.Admin;
 
@@ -23,6 +24,8 @@ public sealed class AdminApiClient
         if (!Uri.TryCreate(normalized, UriKind.Absolute, out var uri) ||
             (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
             throw new ArgumentException("absolute http(s) server url is required", nameof(baseUrl));
+        if (uri.Scheme == Uri.UriSchemeHttp && uri.Host is not ("127.0.0.1" or "localhost" or "::1"))
+            throw new ArgumentException("admin server url must use https (or loopback)", nameof(baseUrl));
         _baseUri = uri;
         _token = adminToken?.Trim() ?? string.Empty;
     }

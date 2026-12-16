@@ -3,25 +3,23 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text;
-using Kiberkit.Core.Mini;
+using Kiberkit.Core.Runtime;
 using Kiberkit.Core.Settings;
 using Kiberkit.Core.Windows.Core;
 using Kiberkit.Core.Windows.Net;
 
 namespace Kiberkit.Windows.Wpf;
 
-/// <summary>Headless check of the Mini core lifecycle on a build machine.</summary>
+/// <summary>Headless check of the Kiberkit core lifecycle on a build machine.</summary>
 internal static class SelfTest
 {
     public static async Task<int> RunAsync(string outputPath)
     {
         var lines = new List<string>();
-        var root = Environment.GetEnvironmentVariable("KK_MINI_ROOT") is { Length: > 0 } custom
-            ? custom
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Kiberkit", "Mini");
+        var root = ClientPaths.RootFromEnvironment();
         lines.Add("root=" + root);
 
-        MiniSettings? settings = null;
+        ClientSettings? settings = null;
         MihomoProcess? core = null;
         WinInetProxy? proxy = null;
         var coreDir = Path.Combine(root, "core");

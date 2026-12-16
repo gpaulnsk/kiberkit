@@ -14,7 +14,7 @@ using Kiberkit.Core.Admin;
 using Kiberkit.Core.Crypto;
 using Kiberkit.Core.Diagnostics;
 using Kiberkit.Core.Enrollment;
-using Kiberkit.Core.Mini;
+using Kiberkit.Core.Runtime;
 using Kiberkit.Core.Profiles;
 using Kiberkit.Core.Settings;
 using Kiberkit.Core.Update;
@@ -39,7 +39,7 @@ public partial class MainWindow : Window
     private readonly WinInetProxy _proxy;
     private readonly ObservableCollection<MiniCheckRow> _checks = [];
     private readonly DispatcherTimer _timer;
-    private readonly MiniSettings _settings;
+    private readonly ClientSettings _settings;
     private readonly EnrollmentClient _enrollment;
     private readonly EnrollmentStateStore _enrollmentState;
     private readonly ProfileInstaller _installer;
@@ -61,9 +61,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        _root = Environment.GetEnvironmentVariable("KK_MINI_ROOT") is { Length: > 0 } custom
-            ? custom
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Kiberkit", "Mini");
+        _root = ClientPaths.RootFromEnvironment();
         _settingsStore = new SettingsStore(Path.Combine(_root, "settings.json"));
         _secrets = new SecretStore(Path.Combine(_root, "data", "secret.txt"));
         _core = new MihomoProcess(_root);

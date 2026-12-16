@@ -106,7 +106,7 @@ public sealed class WinInetProxy
         return changed;
     }
 
-    /// <summary>Clears a dead Mini proxy when nothing listens on the port.</summary>
+    /// <summary>Clears a dead client proxy when nothing listens on the port.</summary>
     public bool RestoreIfDead(int port)
     {
         if (NetworkPorts.IsListening(port)) return false;

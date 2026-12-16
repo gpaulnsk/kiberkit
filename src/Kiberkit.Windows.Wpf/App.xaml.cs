@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
@@ -51,7 +51,7 @@ public partial class App : System.Windows.Application
             var outIndex = Array.IndexOf(e.Args, "--out");
             var outPath = outIndex >= 0 && outIndex + 1 < e.Args.Length
                 ? e.Args[outIndex + 1]
-                : Path.Combine(Path.GetTempPath(), "kk-mini-selftest.txt");
+                : Path.Combine(Path.GetTempPath(), "kk-selftest.txt");
             var exit = Task.Run(() => SelfTest.RunAsync(outPath)).GetAwaiter().GetResult();
             Shutdown(exit);
             return;
@@ -107,7 +107,7 @@ public partial class App : System.Windows.Application
 
     private static void RenderScreenshot(string path)
     {
-        Environment.SetEnvironmentVariable("KK_MINI_NO_REFRESH", "1");
+        Environment.SetEnvironmentVariable("KK_CLIENT_NO_REFRESH", "1");
 
         var window = new MainWindow
         {

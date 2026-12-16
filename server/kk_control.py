@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kiberkit Mini control plane v2.
+"""Kiberkit Server control plane v2.
 
 Public client endpoints:
   POST /api/v2/request
@@ -57,6 +57,7 @@ DEFAULT_CONFIG = {
 }
 
 LOCK = threading.Lock()
+TEMPLATE_LOCK = threading.Lock()
 
 
 def load_config():
@@ -369,25 +370,26 @@ def apply_template_rule(rule):
     path = CONFIG.get("profile_template")
     if not path or not os.path.isfile(path):
         return "template-missing"
-    try:
-        with open(path, "r", encoding="utf-8", newline="") as f:
-            text = f.read()
-        new_text, status = upsert_rule_line(text, rule)
-        if status == "no-rules":
+    with TEMPLATE_LOCK:
+        try:
+            with open(path, "r", encoding="utf-8", newline="") as f:
+                text = f.read()
+            new_text, status = upsert_rule_line(text, rule)
+            if status == "no-rules":
+                return status
+            if new_text != text:
+                backup = path + ".bak-rule-" + time.strftime("%Y%m%d-%H%M%S")
+                try:
+                    shutil.copy2(path, backup)
+                except Exception:
+                    pass
+                tmp = path + ".tmp"
+                with open(tmp, "w", encoding="utf-8", newline="") as f:
+                    f.write(new_text)
+                os.replace(tmp, path)
             return status
-        if new_text != text:
-            backup = path + ".bak-rule-" + time.strftime("%Y%m%d-%H%M%S")
-            try:
-                shutil.copy2(path, backup)
-            except Exception:
-                pass
-            tmp = path + ".tmp"
-            with open(tmp, "w", encoding="utf-8", newline="") as f:
-                f.write(new_text)
-            os.replace(tmp, path)
-        return status
-    except Exception as e:
-        return "error: " + str(e)[:120]
+        except Exception as e:
+            return "error: " + str(e)[:120]
 
 
 def evaluate_link(url, probes):

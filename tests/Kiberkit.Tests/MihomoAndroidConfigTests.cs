@@ -1,5 +1,5 @@
 using Kiberkit.Core.Crypto;
-using Kiberkit.Core.Mini;
+using Kiberkit.Core.Runtime;
 
 namespace Kiberkit.Tests;
 

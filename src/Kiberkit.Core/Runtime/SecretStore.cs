@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Kiberkit.Core.Mini;
+namespace Kiberkit.Core.Runtime;
 
 /// <summary>Stores the mihomo external-controller secret in data/secret.txt.</summary>
 public sealed class SecretStore

@@ -21,7 +21,7 @@ public sealed class UpdateException : Exception
 
 /// <summary>
 /// Fetches the update manifest, compares versions and downloads the package
-/// with SHA-256 verification (same contract as mini/bin/update-kit.ps1).
+/// with SHA-256 verification.
 /// </summary>
 public sealed class UpdateService
 {

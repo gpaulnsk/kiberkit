@@ -1,10 +1,10 @@
-; Kiberkit Mini installer (Inno Setup 6).
+; Kiberkit installer (Inno Setup 6).
 ; Per-user install: no admin rights, writable for the built-in updater.
 #ifndef AppVersion
   #define AppVersion "0.1.0"
 #endif
 #ifndef SourceDir
-  #define SourceDir "..\out\mini"
+  #define SourceDir "..\out\client"
 #endif
 
 #define AppName "Kiberkit"

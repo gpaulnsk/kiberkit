@@ -47,7 +47,7 @@ public sealed class SettingsStoreTests : IDisposable
     public void Save_roundtrip_uses_camel_case_without_bom()
     {
         var store = new SettingsStore(FilePath);
-        var original = new MiniSettings
+        var original = new ClientSettings
         {
             Profile = "client9",
             SystemProxy = false,
@@ -78,7 +78,7 @@ public sealed class SettingsStoreTests : IDisposable
     [Fact]
     public void Normalize_falls_back_on_invalid_mode_and_ports()
     {
-        var settings = MiniSettings.Normalize(new MiniSettings
+        var settings = ClientSettings.Normalize(new ClientSettings
         {
             Profile = "  ",
             Mode = "turbo",

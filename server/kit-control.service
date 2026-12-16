@@ -1,5 +1,5 @@
 [Unit]
-Description=Kiberkit Mini control plane v2
+Description=Kiberkit Server control plane v2
 After=network.target docker.service
 Requires=docker.service
 

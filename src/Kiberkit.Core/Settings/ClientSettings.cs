@@ -4,8 +4,8 @@ using Kiberkit.Core.Json;
 
 namespace Kiberkit.Core.Settings;
 
-/// <summary>Client settings stored in settings.json (same keys as the PowerShell Mini).</summary>
-public sealed class MiniSettings
+/// <summary>Client settings stored in settings.json (same keys as the legacy client).</summary>
+public sealed class ClientSettings
 {
     public const string DefaultProfile = "client1";
 
@@ -19,10 +19,10 @@ public sealed class MiniSettings
     public int ApiPort { get; set; } = 9090;
     public string Mode { get; set; } = "rule";
 
-    /// <summary>Clamps values to the ranges the PowerShell client accepts.</summary>
-    public static MiniSettings Normalize(MiniSettings? settings)
+    /// <summary>Clamps values to the supported port ranges.</summary>
+    public static ClientSettings Normalize(ClientSettings? settings)
     {
-        settings ??= new MiniSettings();
+        settings ??= new ClientSettings();
         settings.Profile = string.IsNullOrWhiteSpace(settings.Profile) ? DefaultProfile : settings.Profile.Trim();
         settings.Mode = Modes.Contains(settings.Mode, StringComparer.OrdinalIgnoreCase)
             ? settings.Mode.ToLowerInvariant()
@@ -37,7 +37,7 @@ public sealed class MiniSettings
 }
 
 /// <summary>
-/// Loads and saves <see cref="MiniSettings"/> as UTF-8 without BOM and writes
+/// Loads and saves <see cref="ClientSettings"/> as UTF-8 without BOM and writes
 /// atomically through a temporary file.
 /// </summary>
 public sealed class SettingsStore
@@ -50,32 +50,32 @@ public sealed class SettingsStore
         FilePath = filePath;
     }
 
-    public MiniSettings Load()
+    public ClientSettings Load()
     {
-        if (!File.Exists(FilePath)) return new MiniSettings();
+        if (!File.Exists(FilePath)) return new ClientSettings();
         try
         {
             var json = File.ReadAllText(FilePath, Encoding.UTF8);
-            var loaded = JsonSerializer.Deserialize<MiniSettings>(json, KkJson.Options);
-            return MiniSettings.Normalize(loaded);
+            var loaded = JsonSerializer.Deserialize<ClientSettings>(json, KkJson.Options);
+            return ClientSettings.Normalize(loaded);
         }
         catch (JsonException)
         {
-            return new MiniSettings();
+            return new ClientSettings();
         }
         catch (IOException)
         {
-            return new MiniSettings();
+            return new ClientSettings();
         }
     }
 
-    public void Save(MiniSettings settings)
+    public void Save(ClientSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         var directory = Path.GetDirectoryName(FilePath);
         if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
 
-        var json = JsonSerializer.Serialize(MiniSettings.Normalize(settings), KkJson.Options);
+        var json = JsonSerializer.Serialize(ClientSettings.Normalize(settings), KkJson.Options);
         var temp = FilePath + ".tmp";
         File.WriteAllText(temp, json, new UTF8Encoding(false));
         File.Move(temp, FilePath, overwrite: true);

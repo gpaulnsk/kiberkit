@@ -4,7 +4,7 @@ using Android.Content.PM;
 using Android.Net;
 using Android.OS;
 using Java.Lang;
-using Kiberkit.Core.Mini;
+using Kiberkit.Core.Runtime;
 using Exception = System.Exception;
 
 namespace Kiberkit.Android.Maui;

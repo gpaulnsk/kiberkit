@@ -253,6 +253,15 @@ public sealed class AdminTests : IDisposable
     }
 
     [Fact]
+    public void AdminApiClient_rejects_plain_http_for_remote_host()
+    {
+        using var http = new HttpClient(new StubHttpHandler(_ => new HttpResponseMessage(System.Net.HttpStatusCode.OK)));
+        Assert.Throws<ArgumentException>(() => new AdminApiClient(http, "http://example.test", "token"));
+        var loopback = new AdminApiClient(http, "http://127.0.0.1:8098", "token");
+        Assert.NotNull(loopback);
+    }
+
+    [Fact]
     public async Task AdminApiClient_gets_status_with_token()
     {
         var handler = new StubHttpHandler(_ => new HttpResponseMessage(System.Net.HttpStatusCode.OK)

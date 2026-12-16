@@ -1,6 +1,6 @@
 namespace Kiberkit.Core.Windows.Core;
 
-/// <summary>Locates the mihomo binary next to the app or in the Mini root.</summary>
+/// <summary>Locates the mihomo binary next to the app or in the Kiberkit root.</summary>
 public static class MihomoLocator
 {
     private static readonly string[] Names = ["mihomo.exe", "mihomo-windows-amd64-compatible.exe"];
