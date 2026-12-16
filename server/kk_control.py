@@ -60,12 +60,93 @@ DEFAULT_CONFIG = {
     "allowed_slots": list(range(1, 101)),
     "reserved_slots": [1, 2, 3, 4, 5, 25, 26],
     "request_ttl_seconds": 604800,
+    "rate_limit_per_minute": 120,
+    "rate_limit_register_per_minute": 12,
     "auto_approve_until": "",
     "public_url": "",
 }
 
 LOCK = threading.Lock()
 TEMPLATE_LOCK = threading.Lock()
+RATE_LOCK = threading.Lock()
+RATE_BUCKETS = {}
+REPORT_KEEP = 5000
+
+
+def parse_iso(value):
+    try:
+        text = str(value or "").strip()
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        dt = datetime.fromisoformat(text)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except Exception:
+        return None
+
+
+def request_expired(row):
+    expires = parse_iso(row["expires"] if row is not None else None)
+    return bool(expires and datetime.now(timezone.utc) > expires)
+
+
+def expire_pending(conn):
+    """Mark overdue pending requests as expired; approved/rejected rows stay intact."""
+    cutoff = now_iso()
+    conn.execute(
+        "UPDATE requests SET status='expired', rejected_at=? WHERE status='pending' AND expires<>'' AND expires<?",
+        (cutoff, cutoff),
+    )
+
+
+def client_ip(handler):
+    peer = handler.client_address[0] if handler.client_address else ""
+    if peer in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
+        forwarded = handler.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+        if forwarded:
+            return forwarded[:64]
+    return (peer or "unknown")[:64]
+
+
+def rate_allow(handler, bucket, limit):
+    try:
+        limit = int(limit)
+    except Exception:
+        limit = 120
+    if limit <= 0:
+        return True
+    key = bucket + "|" + client_ip(handler)
+    now = time.monotonic()
+    cutoff = now - 60.0
+    with RATE_LOCK:
+        events = RATE_BUCKETS.get(key)
+        if events is None:
+            events = []
+            RATE_BUCKETS[key] = events
+        while events and events[0] < cutoff:
+            events.pop(0)
+        if len(events) >= limit:
+            return False
+        events.append(now)
+        if len(RATE_BUCKETS) > 4096:
+            stale = [k for k, v in RATE_BUCKETS.items() if not v or v[-1] < cutoff]
+            for k in stale:
+                RATE_BUCKETS.pop(k, None)
+        return True
+
+
+def insert_report(conn, request_id, client_id, payload):
+    conn.execute(
+        "INSERT INTO reports(request_id,client_id,created,payload) VALUES(?,?,?,?)",
+        (request_id, client_id, now_iso(), json.dumps(payload, ensure_ascii=False)[:200000]),
+    )
+    count = conn.execute("SELECT COUNT(*) FROM reports").fetchone()[0]
+    if count > REPORT_KEEP + 100:
+        conn.execute(
+            "DELETE FROM reports WHERE id IN (SELECT id FROM reports ORDER BY id DESC LIMIT -1 OFFSET ?)",
+            (REPORT_KEEP,),
+        )
 
 
 def load_config():
@@ -708,6 +789,9 @@ class Handler(BaseHTTPRequestHandler):
     def route_post(self):
         path = self.path.split("?", 1)[0]
         if path == "/api/v2/request":
+            if not rate_allow(self, "register", CONFIG.get("rate_limit_register_per_minute", 12)):
+                self.send_json(429, {"error": "too many requests"})
+                return
             body = self.read_json() or {}
             name = str(body.get("name", "")).strip()[:64]
             machine = str(body.get("machine_id", "")).strip()[:128]
@@ -717,6 +801,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             with LOCK:
                 conn = db()
+                expire_pending(conn)
+                conn.commit()
                 dup = conn.execute("SELECT id FROM clients WHERE public_key=? AND status='active'", (public_key,)).fetchone()
                 if dup:
                     conn.close()
@@ -764,6 +850,9 @@ class Handler(BaseHTTPRequestHandler):
             if not admin_ok(self):
                 self.send_json(401, {"error": "admin token required"})
                 return
+            if not rate_allow(self, "admin-report", CONFIG.get("rate_limit_per_minute", 120)):
+                self.send_json(429, {"error": "too many requests"})
+                return
             body = self.read_json()
             if not isinstance(body, dict):
                 self.send_json(400, {"error": "invalid json"})
@@ -790,10 +879,7 @@ class Handler(BaseHTTPRequestHandler):
             }
             with LOCK:
                 conn = db()
-                conn.execute(
-                    "INSERT INTO reports(request_id,client_id,created,payload) VALUES(?,?,?,?)",
-                    (None, "admin", now_iso(), json.dumps(payload, ensure_ascii=False)[:200000]),
-                )
+                insert_report(conn, None, "admin", payload)
                 conn.commit()
                 conn.close()
             self.send_json(200, {
@@ -814,6 +900,9 @@ class Handler(BaseHTTPRequestHandler):
             self.admin_import()
             return
         if path == "/api/v2/state":
+            if not rate_allow(self, "state", CONFIG.get("rate_limit_per_minute", 120)):
+                self.send_json(429, {"error": "too many requests"})
+                return
             body = self.read_json() or {}
             auth = self.headers.get("Authorization", "")
             if not auth.startswith("Bearer "):
@@ -838,6 +927,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, {"ok": True})
             return
         if path == "/api/v2/report":
+            if not rate_allow(self, "report", CONFIG.get("rate_limit_per_minute", 120)):
+                self.send_json(429, {"error": "too many requests"})
+                return
             body = self.read_json()
             if not isinstance(body, dict):
                 self.send_json(400, {"error": "invalid json"})
@@ -851,32 +943,35 @@ class Handler(BaseHTTPRequestHandler):
             if is_link and not valid_link(body.get("url")):
                 self.send_json(400, {"error": "only http(s) URLs are allowed"})
                 return
+            supplied_hash = sha256(supplied)
             with LOCK:
                 conn = db()
-                row = conn.execute("SELECT * FROM requests WHERE pending_hash=? OR device_hash=?", (sha256(supplied), sha256(supplied))).fetchone()
+                expire_pending(conn)
                 client = None
-                # device tokens are matched against clients through request_id
-                if row is None:
-                    for c in conn.execute("SELECT c.*, r.device_hash AS dh FROM clients c JOIN requests r ON r.id=c.request_id WHERE c.status='active'").fetchall():
-                        if c["dh"] and hmac.compare_digest(sha256(supplied), c["dh"]):
-                            client = c
-                            break
-                if row is None and client is None:
+                for c in conn.execute(
+                    "SELECT c.*, r.device_hash AS dh FROM clients c JOIN requests r ON r.id=c.request_id WHERE c.status='active'"
+                ).fetchall():
+                    if c["dh"] and hmac.compare_digest(supplied_hash, c["dh"]):
+                        client = c
+                        break
+                pending_row = conn.execute(
+                    "SELECT * FROM requests WHERE pending_hash=?", (supplied_hash,)
+                ).fetchone()
+                pending_ok = bool(
+                    pending_row
+                    and pending_row["status"] == "pending"
+                    and hmac.compare_digest(supplied_hash, pending_row["pending_hash"])
+                    and not request_expired(pending_row)
+                )
+                if client is None and not pending_ok:
+                    conn.commit()
                     conn.close()
                     self.send_json(401, {"error": "unknown token"})
                     return
-                seen_id = client["id"] if client else None
-                if not seen_id and row is not None:
-                    c = conn.execute("SELECT id FROM clients WHERE request_id=? AND status='active'", (row["id"],)).fetchone()
-                    if c:
-                        seen_id = c["id"]
-                request_id = row["id"] if row else None
-                device_ok = bool(
-                    row
-                    and row["status"] == "approved"
-                    and row["device_hash"]
-                    and hmac.compare_digest(sha256(supplied), row["device_hash"])
-                ) or bool(client and client["status"] == "active" and client["dh"] and hmac.compare_digest(sha256(supplied), client["dh"]))
+                request_id = client["request_id"] if client is not None else pending_row["id"]
+                seen_id = client["id"] if client is not None else None
+                device_ok = client is not None
+                conn.commit()
                 conn.close()
             if is_link and not device_ok:
                 self.send_json(403, {"error": "active device token required"})
@@ -899,10 +994,7 @@ class Handler(BaseHTTPRequestHandler):
                     response[key] = verdict[key]
             with LOCK:
                 conn = db()
-                conn.execute(
-                    "INSERT INTO reports(request_id,client_id,created,payload) VALUES(?,?,?,?)",
-                    (request_id, seen_id, now_iso(), json.dumps(body, ensure_ascii=False)[:200000]),
-                )
+                insert_report(conn, request_id, seen_id, body)
                 if seen_id:
                     conn.execute("UPDATE clients SET last_seen=? WHERE id=?", (now_iso(), seen_id))
                 conn.commit()
@@ -915,6 +1007,9 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         if path.startswith("/api/v2/admin/"):
             self.admin_get(path)
+            return
+        if path.startswith("/api/v2/request/") and not rate_allow(self, "poll", CONFIG.get("rate_limit_per_minute", 120)):
+            self.send_json(429, {"error": "too many requests"})
             return
         m = re.match(r"^/api/v2/request/([A-Za-z0-9_]+)$", path)
         if not m:
@@ -932,12 +1027,16 @@ class Handler(BaseHTTPRequestHandler):
                 conn.close()
                 self.send_json(401, {"error": "unknown token"})
                 return
+            if row["status"] == "pending" and request_expired(row):
+                conn.execute("UPDATE requests SET status='expired', rejected_at=? WHERE id=?", (now_iso(), rid))
+                conn.commit()
+                conn.close()
+                self.send_json(200, {"status": "expired"})
+                return
             if row["status"] == "approved" and row["profile"]:
                 body = {"status": "approved", "profile_id": "profile-" + rid, "profile": row["profile"]}
                 if row["device_plain"]:
                     body["device_token"] = row["device_plain"]
-                    conn.execute("UPDATE requests SET device_plain=NULL WHERE id=?", (rid,))
-                    conn.commit()
                 conn.close()
                 self.send_json(200, body)
                 return
@@ -952,6 +1051,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, server_status())
             return
         conn = db()
+        expire_pending(conn)
+        conn.commit()
         if path == "/api/v2/admin/requests":
             rows = conn.execute("SELECT id,name,machine_id,public_key,status,created,expires,slot,ip,approved_at,rejected_at FROM requests ORDER BY created DESC LIMIT 200").fetchall()
             conn.close()
@@ -1052,6 +1153,12 @@ class Handler(BaseHTTPRequestHandler):
                 conn.commit()
                 conn.close()
                 self.send_json(200, {"status": "rejected"})
+                return
+            if request_expired(row):
+                conn.execute("UPDATE requests SET status='expired', rejected_at=? WHERE id=?", (now_iso(), rid))
+                conn.commit()
+                conn.close()
+                self.send_json(409, {"error": "request expired"})
                 return
             try:
                 result = approve_request_locked(conn, row, body.get("slot"))

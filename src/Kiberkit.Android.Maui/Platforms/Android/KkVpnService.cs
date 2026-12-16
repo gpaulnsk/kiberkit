@@ -24,7 +24,13 @@ public class KkVpnService : VpnService
     private const string ChannelId = "kiberkit-vpn";
     private const int NotificationId = 1;
 
-    private volatile bool _stopRequested;
+    // Start/stop commands are serialized by a generation counter: a cancelled
+    // tunnel task can only clean up its own resources and never stops/publishes
+    // state for a newer start that has already been requested.
+    private readonly object _sync = new();
+    private readonly SemaphoreSlim _tunnelGate = new(1, 1);
+    private CancellationTokenSource? _cts;
+    private int _generation;
     private ParcelFileDescriptor? _descriptor;
 
     public override void OnCreate()
@@ -41,13 +47,15 @@ public class KkVpnService : VpnService
     {
         if (intent?.Action == ActionStop)
         {
-            _stopRequested = true;
-            StopTunnel();
+            var stopGeneration = BeginStop();
+            StopTunnel(stopGeneration);
             StopSelf();
             return StartCommandResult.NotSticky;
         }
 
-        _stopRequested = false;
+        // A service started with startForegroundService must post a notification
+        // before any early return, otherwise Android kills the app.
+        StartForeground(NotificationId, BuildNotification("Подключение..."));
 
         var profile = intent?.GetStringExtra(ExtraProfile);
         var key = intent?.GetStringExtra(ExtraKey);
@@ -60,6 +68,7 @@ public class KkVpnService : VpnService
             if (saved is not { } stored)
             {
                 global::Android.Util.Log.Error("KiberkitVpn", "no extras and no saved vpn params");
+                StopForeground(StopForegroundFlags.Remove);
                 StopSelf();
                 return StartCommandResult.NotSticky;
             }
@@ -70,19 +79,37 @@ public class KkVpnService : VpnService
             mtu = stored.Mtu;
         }
 
-        StartForeground(NotificationId, BuildNotification("Подключение..."));
-        WriteState("starting");
-        _ = Task.Run(() => StartTunnel(profile, key, address, mtu));
+        int generation;
+        CancellationToken token;
+        lock (_sync)
+        {
+            _cts?.Cancel();
+            _cts = new CancellationTokenSource();
+            token = _cts.Token;
+            generation = ++_generation;
+        }
+
+        PublishState("starting", generation);
+        _ = Task.Run(() => StartTunnel(profile!, key!, address!, mtu, generation, token));
         return StartCommandResult.Sticky;
     }
 
-    private void StartTunnel(string profile, string key, string address, int mtu)
+    private bool IsCurrent(int generation, CancellationToken token)
     {
+        if (token.IsCancellationRequested) return false;
+        lock (_sync)
+        {
+            return generation == _generation;
+        }
+    }
+
+    private void StartTunnel(string profile, string key, string address, int mtu, int generation, CancellationToken token)
+    {
+        _tunnelGate.Wait();
         try
         {
-            if (_stopRequested)
+            if (!IsCurrent(generation, token))
             {
-                WriteState("stopped");
                 return;
             }
 
@@ -102,7 +129,7 @@ public class KkVpnService : VpnService
             var allowed = VpnAllowlist.LoadEffective();
             if (allowed.Count == 0)
             {
-                StopTunnel();
+                StopTunnel(generation);
                 StopSelf();
                 return;
             }
@@ -118,13 +145,21 @@ public class KkVpnService : VpnService
                 }
             }
 
-            _descriptor = builder.Establish() ?? throw new InvalidOperationException("VpnService.Establish returned null");
-            var fd = _descriptor.DetachFd();
+            var descriptor = builder.Establish() ?? throw new InvalidOperationException("VpnService.Establish returned null");
+            _descriptor = descriptor;
+            var fd = descriptor.DetachFd();
 
-            if (_stopRequested)
+            if (!IsCurrent(generation, token))
             {
                 try { ParcelFileDescriptor.AdoptFd(fd)?.Close(); } catch (Exception) { }
-                WriteState("stopped");
+                lock (_sync)
+                {
+                    if (ReferenceEquals(_descriptor, descriptor))
+                    {
+                        try { descriptor.Close(); descriptor.Dispose(); } catch (Exception) { }
+                        _descriptor = null;
+                    }
+                }
                 return;
             }
 
@@ -132,37 +167,61 @@ public class KkVpnService : VpnService
             var config = MihomoAndroidConfig.Build(profile, fd, key, secret);
             StartMihomo(fd, config);
 
-            if (_stopRequested)
+            if (!IsCurrent(generation, token))
             {
-                StopTunnel();
+                // A newer start is waiting on the tunnel gate; stop this core
+                // silently and let the newer command publish its own state.
+                StopTunnelCore();
                 return;
             }
 
             var manager = (NotificationManager?)GetSystemService(NotificationService);
             manager?.Notify(NotificationId, BuildNotification("Подключено"));
             global::Android.Util.Log.Info("KiberkitVpn", "mihomo started, fd=" + fd);
-            WriteState("connected mihomo " + MihomoVersion());
+            PublishState("connected mihomo " + MihomoVersion(), generation);
         }
         catch (Exception ex)
         {
             global::Android.Util.Log.Error("KiberkitVpn", "start failed: " + ex);
-            StopTunnel();
-            StopSelf();
+            if (IsCurrent(generation, token))
+            {
+                StopTunnel(generation);
+                StopSelf();
+            }
+            else
+            {
+                StopTunnelCore();
+            }
+        }
+        finally
+        {
+            _tunnelGate.Release();
         }
     }
 
     public override void OnRevoke()
     {
-        StopTunnel();
+        var generation = BeginStop();
+        StopTunnel(generation);
         StopSelf();
         base.OnRevoke();
     }
 
     public override void OnDestroy()
     {
-        _stopRequested = true;
-        StopTunnel();
+        var generation = BeginStop();
+        StopTunnel(generation);
         base.OnDestroy();
+    }
+
+    private int BeginStop()
+    {
+        lock (_sync)
+        {
+            _cts?.Cancel();
+            _cts = null;
+            return ++_generation;
+        }
     }
 
     private static Java.Lang.Class LoadMobileClass()
@@ -183,7 +242,13 @@ public class KkVpnService : VpnService
         method.Invoke(null, Java.Lang.Long.ValueOf(fd), new Java.Lang.String(config), new Java.Lang.String(home));
     }
 
-    private void StopTunnel()
+    private void StopTunnel(int generation)
+    {
+        StopTunnelCore();
+        PublishState("stopped", generation);
+    }
+
+    private void StopTunnelCore()
     {
         try
         {
@@ -195,18 +260,28 @@ public class KkVpnService : VpnService
             global::Android.Util.Log.Warn("KiberkitVpn", "mihomo stop failed: " + ex.Message);
         }
 
+        ParcelFileDescriptor? descriptor;
+        lock (_sync)
+        {
+            descriptor = _descriptor;
+            _descriptor = null;
+        }
         try
         {
-            _descriptor?.Close();
-            _descriptor?.Dispose();
-            _descriptor = null;
+            descriptor?.Close();
+            descriptor?.Dispose();
         }
         catch (Exception)
         {
         }
 
-        StopForeground(StopForegroundFlags.Remove);
-        WriteState("stopped");
+        try
+        {
+            StopForeground(StopForegroundFlags.Remove);
+        }
+        catch (Exception)
+        {
+        }
     }
 
     private Notification BuildNotification(string text)
@@ -275,9 +350,18 @@ public class KkVpnService : VpnService
         return secret;
     }
 
+    private void PublishState(string text, int generation)
+    {
+        lock (_sync)
+        {
+            if (generation != _generation) return;
+            WriteState(text);
+        }
+    }
+
     private static void WriteState(string text)
     {
-        CurrentState = text;
+        _currentState = text;
         try
         {
             System.IO.File.WriteAllText(System.IO.Path.Combine(VpnDir(), "state.txt"), text);
@@ -287,8 +371,10 @@ public class KkVpnService : VpnService
         }
     }
 
+    private static volatile string _currentState = "stopped";
+
     /// <summary>Last service state in this process; UI polls it to avoid a stale label.</summary>
-    public static string CurrentState { get; private set; } = "stopped";
+    public static string CurrentState => _currentState;
 
     private static string MihomoVersion()
     {

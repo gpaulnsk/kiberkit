@@ -11,8 +11,8 @@ public sealed record MihomoRunResult(int Pid, string Version, string Secret, str
 public sealed record MihomoStatus(bool Running, int Pid, bool ProxyListening);
 
 /// <summary>
-/// Start/stop of the mihomo core, mirroring Start-MiniCore/Stop-MiniCore:
-/// pid file, log rotation, API readiness, then waiting for the proxy ports.
+/// Start/stop of the mihomo core: pid file, log rotation, API readiness, then
+/// waiting for the proxy ports. Failed or cancelled starts clean up the process.
 /// </summary>
 public sealed class MihomoProcess : IDisposable
 {
@@ -66,7 +66,21 @@ public sealed class MihomoProcess : IDisposable
         startInfo.ArgumentList.Add(runtimePath);
 
         var process = new Process { StartInfo = startInfo };
-        if (!process.Start()) throw new InvalidOperationException("cannot start mihomo");
+        bool started;
+        try
+        {
+            started = process.Start();
+        }
+        catch
+        {
+            process.Dispose();
+            throw;
+        }
+        if (!started)
+        {
+            process.Dispose();
+            throw new InvalidOperationException("cannot start mihomo");
+        }
         _started = process;
 
         _ = PumpAsync(process.StandardOutput, outLog);
@@ -74,49 +88,50 @@ public sealed class MihomoProcess : IDisposable
         File.WriteAllText(PidFile, process.Id.ToString(), Encoding.ASCII);
 
         string? version = null;
-        var deadline = DateTime.UtcNow.AddSeconds(25);
-        while (DateTime.UtcNow < deadline)
+        try
         {
-            if (process.HasExited) break;
-            try
+            var deadline = DateTime.UtcNow.AddSeconds(25);
+            while (DateTime.UtcNow < deadline)
             {
-                version = await GetVersionAsync(apiPort, secret, ct).ConfigureAwait(false);
-                break;
+                if (process.HasExited) break;
+                try
+                {
+                    version = await GetVersionAsync(apiPort, secret, ct).ConfigureAwait(false);
+                    break;
+                }
+                catch (Exception ex) when (!ct.IsCancellationRequested &&
+                    (ex is HttpRequestException or TaskCanceledException or JsonException))
+                {
+                    await Task.Delay(400, ct).ConfigureAwait(false);
+                }
             }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
-            {
-                await Task.Delay(400, ct).ConfigureAwait(false);
-            }
-        }
 
-        if (version is null)
+            if (version is null)
+            {
+                throw new InvalidOperationException("core did not start: " + Tail(errLog, outLog));
+            }
+
+            var portsReady = false;
+            var portDeadline = DateTime.UtcNow.AddSeconds(15);
+            while (DateTime.UtcNow < portDeadline)
+            {
+                if (NetworkPorts.IsListening(proxyPort) && NetworkPorts.IsListening(dnsPort))
+                {
+                    portsReady = true;
+                    break;
+                }
+                await Task.Delay(200, ct).ConfigureAwait(false);
+            }
+
+            if (!portsReady) throw new InvalidOperationException("proxy ports did not open");
+        }
+        catch
         {
             Kill(process);
             process.Dispose();
-            _started = null;
-            File.Delete(PidFile);
-            throw new InvalidOperationException("core did not start: " + Tail(errLog, outLog));
-        }
-
-        var portsReady = false;
-        var portDeadline = DateTime.UtcNow.AddSeconds(15);
-        while (DateTime.UtcNow < portDeadline)
-        {
-            if (NetworkPorts.IsListening(proxyPort) && NetworkPorts.IsListening(dnsPort))
-            {
-                portsReady = true;
-                break;
-            }
-            await Task.Delay(200, ct).ConfigureAwait(false);
-        }
-
-        if (!portsReady)
-        {
-            Kill(process);
-            process.Dispose();
-            _started = null;
-            File.Delete(PidFile);
-            throw new InvalidOperationException("proxy ports did not open");
+            if (ReferenceEquals(_started, process)) _started = null;
+            TryDelete(PidFile);
+            throw;
         }
 
         return new MihomoRunResult(process.Id, version, secret, runtimePath);
@@ -124,12 +139,19 @@ public sealed class MihomoProcess : IDisposable
 
     public bool Stop(string coreDir)
     {
-        var orphans = StopOrphans(coreDir);
-        if (!File.Exists(PidFile)) return orphans > 0;
-        if (!int.TryParse(File.ReadAllText(PidFile).Trim(), out var pid) || pid <= 0)
+        var stopped = StopOrphans(coreDir) > 0;
+        _started?.Dispose();
+        _started = null;
+        if (!File.Exists(PidFile))
         {
-            File.Delete(PidFile);
-            return orphans > 0;
+            TryDelete(PidFile);
+            return stopped;
+        }
+
+        if (!int.TryParse(TryReadText(PidFile), out var pid) || pid <= 0)
+        {
+            TryDelete(PidFile);
+            return stopped;
         }
 
         Process? process = null;
@@ -143,35 +165,44 @@ public sealed class MihomoProcess : IDisposable
 
         if (process is null)
         {
-            File.Delete(PidFile);
-            return orphans > 0;
+            TryDelete(PidFile);
+            return stopped;
         }
 
-        if (!process.ProcessName.StartsWith("mihomo", StringComparison.OrdinalIgnoreCase))
+        using (process)
         {
-            File.Delete(PidFile);
-            return orphans > 0;
+            try
+            {
+                if (!process.ProcessName.StartsWith("mihomo", StringComparison.OrdinalIgnoreCase))
+                {
+                    TryDelete(PidFile);
+                    return stopped;
+                }
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+            {
+                TryDelete(PidFile);
+                return stopped;
+            }
+
+            Kill(process);
+            stopped = true;
         }
 
-        try
-        {
-            process.Kill(entireProcessTree: true);
-            process.WaitForExit(5000);
-        }
-        catch (InvalidOperationException)
-        {
-        }
-
-        File.Delete(PidFile);
-        _started?.Dispose();
-        _started = null;
-        return true;
+        TryDelete(PidFile);
+        return stopped;
     }
 
     public MihomoStatus GetStatus(int proxyPort)
     {
         var pid = 0;
-        if (File.Exists(PidFile) && int.TryParse(File.ReadAllText(PidFile).Trim(), out var parsed)) pid = parsed;
+        try
+        {
+            if (File.Exists(PidFile) && int.TryParse(File.ReadAllText(PidFile).Trim(), out var parsed)) pid = parsed;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
 
         var running = false;
         if (pid > 0)
@@ -181,7 +212,7 @@ public sealed class MihomoProcess : IDisposable
                 using var process = Process.GetProcessById(pid);
                 running = process.ProcessName.StartsWith("mihomo", StringComparison.OrdinalIgnoreCase);
             }
-            catch (ArgumentException)
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
             {
             }
         }
@@ -203,18 +234,23 @@ public sealed class MihomoProcess : IDisposable
     private static int StopOrphans(string coreDir)
     {
         var stopped = 0;
+        var dir = coreDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var prefix = dir + Path.DirectorySeparatorChar;
         foreach (var process in Process.GetProcessesByName("mihomo"))
         {
             try
             {
                 var path = process.MainModule?.FileName;
-                if (path is not null && path.StartsWith(coreDir, StringComparison.OrdinalIgnoreCase))
+                if (path is not null &&
+                    (path.Equals(dir, StringComparison.OrdinalIgnoreCase) ||
+                     path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
                 {
-                    process.Kill();
+                    if (!process.HasExited) process.Kill(entireProcessTree: true);
+                    process.WaitForExit(3000);
                     stopped++;
                 }
             }
-            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
             {
             }
             finally
@@ -229,10 +265,36 @@ public sealed class MihomoProcess : IDisposable
     {
         try
         {
-            if (!process.HasExited) process.Kill(entireProcessTree: true);
-            process.WaitForExit(3000);
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+                process.WaitForExit(3000);
+            }
         }
-        catch (InvalidOperationException)
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+        {
+        }
+    }
+
+    private static string TryReadText(string path)
+    {
+        try
+        {
+            return File.ReadAllText(path).Trim();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return string.Empty;
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
         }
     }
@@ -244,7 +306,7 @@ public sealed class MihomoProcess : IDisposable
             var info = new FileInfo(path);
             if (info.Exists && info.Length > 5 * 1024 * 1024) File.Move(path, path + ".1", overwrite: true);
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
         }
     }
@@ -261,7 +323,7 @@ public sealed class MihomoProcess : IDisposable
                 await writer.FlushAsync().ConfigureAwait(false);
             }
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException)
         {
         }
     }
@@ -286,6 +348,7 @@ public sealed class MihomoProcess : IDisposable
     public void Dispose()
     {
         _started?.Dispose();
+        _started = null;
         _http.Dispose();
     }
 }

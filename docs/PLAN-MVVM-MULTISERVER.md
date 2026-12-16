@@ -72,11 +72,13 @@
 - Сервер обновлён на VPS (0.5.19 + новые API); проверены status, export/import,
   SSRF-ответ 400, клиентский отчёт с активным токеном.
 
-## Этап 5. Релиз и финальная проверка — в работе
+## Этап 5. Релиз и финальная проверка — выполнено (0.6.0, 0.6.1)
 
-- [x] Сборка всех проектов и 86 unit-тестов PASS.
+- [x] Сборка всех проектов и 87 unit-тестов PASS.
 - [x] Проверка API на VPS: status/export/import/revoke, SSRF, client report.
-- [ ] Финальный релиз новой версии, манифесты/сайт, установка админки/клиента.
-- [ ] Остаточные пункты review (rate-limit отчётов, TTL токенов, lock
-  `ResourceRuleApplier`, `MihomoProcess`, Android VpnService race) — в
-  `docs/REVIEW-20261216.md`.
+- [x] Финальный релиз 0.6.0: манифесты/сайт, установка админки/сервера.
+- [x] Остаточные пункты review 0.6.1: rate-limit/TTL токенов, lock
+  `ResourceRuleApplier`, `MihomoProcess`, Android VpnService race; live-тесты
+  сервера на VPS PASS.
+- [ ] Остаётся: импорт пакета переноса на клиенте, установка AmneziaWG на чистом
+  VPS, ручной E2E Android на устройстве.

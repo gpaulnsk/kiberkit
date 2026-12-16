@@ -79,6 +79,7 @@ public interface IAutostartService
 public sealed class WindowsAutostartService : IAutostartService
 {
     private const string DefaultName = "Kiberkit";
+    private const string LegacyName = "KiberkitMini";
     private readonly string _name;
 
     public WindowsAutostartService(string name = DefaultName)
@@ -90,7 +91,14 @@ public sealed class WindowsAutostartService : IAutostartService
     {
         try
         {
-            return Autostart.IsEnabled(_name);
+            if (Autostart.IsEnabled(_name)) return true;
+            if (string.Equals(_name, DefaultName, StringComparison.OrdinalIgnoreCase) && Autostart.IsEnabled(LegacyName))
+            {
+                Autostart.Set(_name, Command());
+                Autostart.Remove(LegacyName);
+                return true;
+            }
+            return false;
         }
         catch (Exception)
         {
@@ -98,9 +106,17 @@ public sealed class WindowsAutostartService : IAutostartService
         }
     }
 
-    public void Set() => Autostart.Set(_name, Command());
+    public void Set()
+    {
+        Autostart.Set(_name, Command());
+        if (string.Equals(_name, DefaultName, StringComparison.OrdinalIgnoreCase)) Autostart.Remove(LegacyName);
+    }
 
-    public void Remove() => Autostart.Remove(_name);
+    public void Remove()
+    {
+        Autostart.Remove(_name);
+        if (string.Equals(_name, DefaultName, StringComparison.OrdinalIgnoreCase)) Autostart.Remove(LegacyName);
+    }
 
     private static string Command()
     {

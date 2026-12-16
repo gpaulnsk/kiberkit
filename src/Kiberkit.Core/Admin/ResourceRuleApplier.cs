@@ -26,6 +26,10 @@ public sealed class ResourceRuleApplier
 {
     public const string VpsGroup = "ChatGPT-Швеция";
 
+    // Serializes rule edits inside one process (admin + client share the same files);
+    // cross-process writers are protected by unique temp files and move retries.
+    private static readonly SemaphoreSlim ApplyGate = new(1, 1);
+
     public static string? TargetForRoute(string? route) => route?.Trim().ToUpperInvariant() switch
     {
         "DIRECT" => "DIRECT",
@@ -187,6 +191,25 @@ public sealed class ResourceRuleApplier
         string? repoRootOverride = null,
         string? liveRootOverride = null,
         CancellationToken ct = default)
+    {
+        await ApplyGate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            return await ApplyCoreAsync(url, route, settings, repoRootOverride, liveRootOverride, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            ApplyGate.Release();
+        }
+    }
+
+    private static async Task<RuleApplyResult> ApplyCoreAsync(
+        string url,
+        string route,
+        AdminSettings settings,
+        string? repoRootOverride,
+        string? liveRootOverride,
+        CancellationToken ct)
     {
         var domain = ExtractDomain(url);
         var rule = BuildRule(domain, route);
@@ -390,22 +413,56 @@ public sealed class ResourceRuleApplier
 
         if (newText.StartsWith('\uFEFF')) newText = newText[1..];
         var bytes = new UTF8Encoding(false).GetBytes(newText);
-        var temp = path + ".tmp";
-        if (hasBom)
+        var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
         {
-            var withBom = new byte[bytes.Length + 3];
-            withBom[0] = 0xEF;
-            withBom[1] = 0xBB;
-            withBom[2] = 0xBF;
-            Buffer.BlockCopy(bytes, 0, withBom, 3, bytes.Length);
-            await File.WriteAllBytesAsync(temp, withBom, ct).ConfigureAwait(false);
+            if (hasBom)
+            {
+                var withBom = new byte[bytes.Length + 3];
+                withBom[0] = 0xEF;
+                withBom[1] = 0xBB;
+                withBom[2] = 0xBF;
+                Buffer.BlockCopy(bytes, 0, withBom, 3, bytes.Length);
+                await File.WriteAllBytesAsync(temp, withBom, ct).ConfigureAwait(false);
+            }
+            else
+            {
+                await File.WriteAllBytesAsync(temp, bytes, ct).ConfigureAwait(false);
+            }
+            await MoveWithRetryAsync(temp, path, ct).ConfigureAwait(false);
         }
-        else
+        catch
         {
-            await File.WriteAllBytesAsync(temp, bytes, ct).ConfigureAwait(false);
+            try
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+            }
+            throw;
         }
-        File.Move(temp, path, overwrite: true);
         changed.Add($"{path} ({status})");
+    }
+
+    private static async Task MoveWithRetryAsync(string source, string target, CancellationToken ct)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                File.Move(source, target, overwrite: true);
+                return;
+            }
+            catch (IOException) when (attempt < 4)
+            {
+                await Task.Delay(80 * (attempt + 1), ct).ConfigureAwait(false);
+            }
+            catch (UnauthorizedAccessException) when (attempt < 4)
+            {
+                await Task.Delay(80 * (attempt + 1), ct).ConfigureAwait(false);
+            }
+        }
     }
 
     private static string Truncate(string value, int length) => value.Length <= length ? value : value[..length];

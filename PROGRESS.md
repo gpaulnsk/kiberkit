@@ -3,7 +3,31 @@
 > Для новой сессии сначала прочитать `HANDOFF.md` (статус + план P0/P1/P2),
 > затем этот файл и `git log --oneline -6`.
 
-Обновлено: 16.12.2026. Текущая версия: **0.6.0** (Windows/Android/Admin/Server, VersionCode 600).
+Обновлено: 16.12.2026. Текущая версия: **0.6.1** (Windows/Android/Admin/Server, VersionCode 601).
+
+## 0.6.1 — остаточные пункты review (безопасность сервера, TTL, стабильность)
+
+- **Сервер:** per-IP лимит частоты (`rate_limit_per_minute=120`,
+  `rate_limit_register_per_minute=12`; request/poll/state/report/admin-report → 429),
+  истечение pending-заявок по `expires` (`status=expired`, approve → 409, очистка
+  при записи/админ-запросах), идемпотентная выдача `device_token` при повторном GET,
+  отчёты принимаются только от активного клиента или валидной pending-заявки
+  (отозванные/отклонённые → 401, client-link → только активный), хранение отчётов
+  до 5000 записей. Проверено live-тестами на VPS (rate 12×400→429, TTL expired/409,
+  idempotent token, active report 200, revoked 401, pending link 403).
+- **Клиенты:** `ResourceRuleApplier` — static `ApplyGate` (SemaphoreSlim), уникальные
+  `.tmp`, retry `File.Move`; `MihomoProcess` — очистка процесса/pid при ошибке или
+  отмене, kill дерева orphan-процессов с ожиданием/Dispose, безопасное чтение pid;
+  Android `KkVpnService` — сериализация start/stop через generation/CTS и tunnel
+  gate, `startForeground` до раннего возврата, volatile `CurrentState`; обработка
+  статусов `expired`/`rejected` в опросе заявки (Windows/Android) с остановкой
+  опроса; миграция старых записей автозапуска `KiberkitMini` → `Kiberkit`.
+- **Тесты:** добавлен `ResourceRuleApplierTests` (конкурентная запись правил без
+  temp-файлов); сборка всех проектов и 87 unit-тестов PASS.
+- **Релиз v0.6.1:** `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.6.1`.
+- Осталось (см. `docs/REVIEW-20261216.md`): импорт пакета переноса на клиенте
+  (пакет пока только сохраняется админкой), автоматическая установка AmneziaWG на
+  «чистом» VPS, ручной E2E Android-клиента на устройстве/эмуляторе.
 
 ## 0.6.0 — review, MVVM, мультисерверность, SSH-деплой
 

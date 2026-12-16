@@ -451,7 +451,20 @@ public sealed class ClientMainViewModel : ObservableObject
         {
             var service = new EnrollmentService(_enrollment, _enrollmentState, _installer);
             var result = await service.PollAsync();
-            if (!result.Installed || result.Install is null) return false;
+            if (!result.Installed || result.Install is null)
+            {
+                if (string.Equals(result.Status, "rejected", StringComparison.OrdinalIgnoreCase))
+                {
+                    EnrollStatus = "заявка отклонена";
+                    return true;
+                }
+                if (string.Equals(result.Status, "expired", StringComparison.OrdinalIgnoreCase))
+                {
+                    EnrollStatus = "заявка истекла";
+                    return true;
+                }
+                return false;
+            }
 
             _installedProfile = result.Install.YamlPath;
             EnrollStatus = "профиль установлен: " + result.Install.Name;
@@ -475,9 +488,13 @@ public sealed class ClientMainViewModel : ObservableObject
         }
 
         EnrollName = state.Name;
-        EnrollStatus = string.Equals(state.Status, "approved", StringComparison.OrdinalIgnoreCase)
-            ? "одобрено: " + state.Name
-            : "ожидает одобрения: " + state.Name;
+        EnrollStatus = state.Status.ToLowerInvariant() switch
+        {
+            "approved" => "одобрено: " + state.Name,
+            "rejected" => "заявка отклонена",
+            "expired" => "заявка истекла",
+            _ => "ожидает одобрения: " + state.Name,
+        };
     }
 
     private async Task ConnectAsync()

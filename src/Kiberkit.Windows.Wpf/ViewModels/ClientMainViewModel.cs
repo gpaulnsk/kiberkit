@@ -749,6 +749,8 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         var state = _enrollmentState.Load();
         if (state is null) return;
         if (state.Status == "approved" && _profilePath is not null) return;
+        if (string.Equals(state.Status, "rejected", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(state.Status, "expired", StringComparison.OrdinalIgnoreCase)) return;
 
         _polling = true;
         try
@@ -767,9 +769,12 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
             }
             else
             {
-                EnrollStatus = string.Equals(result.Status, "rejected", StringComparison.OrdinalIgnoreCase)
-                    ? "заявка отклонена"
-                    : "ожидает одобрения";
+                EnrollStatus = result.Status.ToLowerInvariant() switch
+                {
+                    "rejected" => "заявка отклонена",
+                    "expired" => "заявка истекла",
+                    _ => "ожидает одобрения",
+                };
             }
         }
         catch (Exception ex)
@@ -796,6 +801,7 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         {
             "approved" => "одобрено: " + state.Name,
             "rejected" => "заявка отклонена",
+            "expired" => "заявка истекла",
             _ => "ожидает одобрения: " + state.Name,
         };
     }
