@@ -1,36 +1,36 @@
 {
     "schema":  2,
     "product":  "Kiberkit",
-    "version":  "0.6.4",
-    "published_at":  "2026-12-16T12:31:22Z",
+    "version":  "0.6.5",
+    "published_at":  "2026-12-16T13:15:23Z",
     "downloads":  {
                       "windows":  {
                                       "zip":  "https://kiberkit.duckdns.org/downloads/kiberkit-win.zip",
-                                      "zip_size":  104876613,
-                                      "zip_sha256":  "c885165fb955272dcd35ef687cbc6813e28ba7721837ef9c8e36352566d439d6",
+                                      "zip_size":  104880765,
+                                      "zip_sha256":  "86bcc666a6e72b8f5ef67df2994c5d0a901a93093690242823b988cff6eb5213",
                                       "setup":  "https://kiberkit.duckdns.org/downloads/kiberkit-setup.exe",
-                                      "setup_size":  73379663,
-                                      "setup_sha256":  "12d198406ae99b8cd54fdac9b68d47c7d233d70763e5d7b402db20a16811c5f0"
+                                      "setup_size":  73376137,
+                                      "setup_sha256":  "ec59fd75c2dbf5ce330a1870b8fc8c7b5f0d830ca341d01f1d0f148cc960c08d"
                                   },
                       "android":  {
                                       "url":  "https://kiberkit.duckdns.org/downloads/kiberkit-android.apk",
-                                      "size":  124953243,
-                                      "sha256":  "ef4059252a1a3ee256edb55e71f8e805f69ea17f16cd972e7b0294263dd3e9ee"
+                                      "size":  124957339,
+                                      "sha256":  "b57d2b18ec52ddf12fe936ffbb8737759f40103be269a58a23df7c9221e1631b"
                                   },
                       "admin":  {
                                     "url":  "https://kiberkit.duckdns.org/downloads/kiberkit-admin-win.zip",
-                                    "size":  82053136,
-                                    "sha256":  "aa38e99053a2669d72f46325cccd751306204ce75eab51230223cb5864b66304",
+                                    "size":  82057925,
+                                    "sha256":  "1696440e2ac9654d22bde55ab19c14740e4f1601a8a79e81fb677240369fbed3",
                                     "android":  {
                                                     "url":  "https://kiberkit.duckdns.org/downloads/kiberkit-admin-android.apk",
-                                                    "size":  34279405,
-                                                    "sha256":  "bcc23d2dda1b82ca5a26be1f164bbb590c1a46f76908475f5d7b7f33c6c1c1ff"
+                                                    "size":  34328557,
+                                                    "sha256":  "8264677b5c3e88931f5072f22be931ffb3566801683196c9d9ce962a6eadbba0"
                                                 }
                                 },
                       "server":  {
                                      "url":  "https://kiberkit.duckdns.org/downloads/kiberkit-server.zip",
                                      "size":  29137,
-                                     "sha256":  "1397fcf5f9d9b0e3785eeb7cf5db80b3061c7f580123665159001f9f9d00a8af"
+                                     "sha256":  "cbea98ab9fa6bb45e48bb7506e1f12326c6332d8c9b9d837b60a2e060d7fe27d"
                                  }
                   },
     "updates":  {
