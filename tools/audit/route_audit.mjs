@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// mini_route_audit.mjs - full route sweep over the Mini profile rules and lists.
+// route_audit.mjs - full route sweep over the Kiberkit profile rules and lists.
 //
 // Sources:
-//   %APPDATA%/Kiberkit/Mini/data/runtime.yaml    explicit rules + RULE-SET targets
-//   %APPDATA%/Kiberkit/Mini/data/ruleset/*.yaml  rule-provider payloads
+//   %APPDATA%/Kiberkit/Client/data/runtime.yaml    explicit rules + RULE-SET targets
+//   %APPDATA%/Kiberkit/Client/data/ruleset/*.yaml  rule-provider payloads
 //   tools/lists/{whitelist,category-ru,category-geoblock-ru}.txt
 //
 // For every unique domain: direct (no proxy) and proxy (127.0.0.1:7890) probes
-// with curl --parallel. Writes artifacts/mini_route_audit.{csv,md}.
+// with curl --parallel. Writes artifacts/route_audit.{csv,md}.
 //
-// Usage: node tools/audit/mini_route_audit.mjs [--catalog-only] [--threads 32] [--timeout 6]
+// Usage: node tools/audit/route_audit.mjs [--catalog-only] [--threads 32] [--timeout 6]
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,11 +18,11 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '..', '..');
-const DATA = path.join(process.env.APPDATA ?? '', 'Kiberkit', 'Mini', 'data');
+const DATA = path.join(process.env.APPDATA ?? '', 'Kiberkit', 'Client', 'data');
 const RUNTIME = path.join(DATA, 'runtime.yaml');
 const LISTS = path.join(ROOT, 'tools', 'lists');
-const OUT_CSV = path.join(ROOT, 'artifacts', 'mini_route_audit.csv');
-const OUT_MD = path.join(ROOT, 'artifacts', 'mini_route_audit.md');
+const OUT_CSV = path.join(ROOT, 'artifacts', 'route_audit.csv');
+const OUT_MD = path.join(ROOT, 'artifacts', 'route_audit.md');
 const PROXY = 'http://127.0.0.1:7890';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36';
 
@@ -270,7 +270,7 @@ function writeOutputs(rows, threads, timeout, note) {
     }
   }
 
-  const md = [`# Аудит маршрутов Mini (${rows.length} доменов)`, '',
+  const md = [`# Аудит маршрутов Киберкит (${rows.length} доменов)`, '',
     note,
     '',
     '| источник | доменов | current | direct жив | proxy жив | guard direct | both | fail | мед. direct, с | мед. proxy, с |',

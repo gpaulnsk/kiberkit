@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// route_compare.mjs - WARP vs VPS on the same domains, using the running Mini core.
+// route_compare.mjs - WARP vs VPS on the same domains, using the running Kiberkit core.
 //
 // Temporarily adds two local listeners (127.0.0.1:7901 -> WARP, 7902 -> ChatGPT-Швеция)
 // to the live runtime config, reloads the core through its external controller,
@@ -20,9 +20,9 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '..', '..');
-const DATA = path.join(process.env.APPDATA ?? '', 'Kiberkit', 'Mini', 'data');
+const DATA = path.join(process.env.APPDATA ?? '', 'Kiberkit', 'Client', 'data');
 const RUNTIME = path.join(DATA, 'runtime.yaml');
-const AUDIT_CSV = path.join(ROOT, 'artifacts', 'mini_route_audit.csv');
+const AUDIT_CSV = path.join(ROOT, 'artifacts', 'route_audit.csv');
 const OUT_CSV = path.join(ROOT, 'artifacts', 'route_compare.csv');
 const OUT_MD = path.join(ROOT, 'artifacts', 'route_compare.md');
 const TEST_CONFIG = path.join(DATA, 'audit-runtime.yaml');
@@ -224,7 +224,7 @@ async function main() {
     fs.mkdirSync(path.dirname(OUT_CSV), { recursive: true });
     fs.writeFileSync(OUT_CSV, csv.join('\r\n') + '\r\n', 'utf8');
 
-    const md = ['# WARP vs VPS (Mini, тот же профиль)', '',
+    const md = ['# WARP vs VPS (Киберкит, тот же профиль)', '',
       `Выборка: до ${perGroup} доменов на группу; WARP — listener 7901, VPS — 7902; таймаут 10 с.`,
       `Exit IP: WARP=${warpIp || '?'}, VPS=${vpsIp || '?'}.`, '',
       '| группа | доменов | WARP жив | VPS жив | оба | только WARP | только VPS | ни одного | мед. WARP | мед. VPS |',

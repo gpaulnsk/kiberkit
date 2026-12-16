@@ -21,10 +21,20 @@
   Android `KkVpnService` — сериализация start/stop через generation/CTS и tunnel
   gate, `startForeground` до раннего возврата, volatile `CurrentState`; обработка
   статусов `expired`/`rejected` в опросе заявки (Windows/Android) с остановкой
-  опроса; миграция старых записей автозапуска `KiberkitMini` → `Kiberkit`.
+  опроса; миграция старых записей автозапуска на актуальное имя и путь.
 - **Тесты:** добавлен `ResourceRuleApplierTests` (конкурентная запись правил без
   temp-файлов); сборка всех проектов и 87 unit-тестов PASS.
-- **Релиз v0.6.1:** `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.6.1`.
+- **Релиз v0.6.1:** `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.6.1`;
+  ассеты GitHub (win/admin/setup/server/android/aab/admin-android/SHA256SUMS),
+  манифесты обновлены на 0.6.1.
+- **Компоненты 0.6.1:** VPS обновлён через `deploy_vps.sh` (`version=0.6.1`,
+  `profile_rules=417`, `peers=25`); локальная админка Windows 0.6.1 запущена;
+  Windows-клиент обновлён установщиком из 0.5.19 (старая папка `KiberkitMini`):
+  данные `%APPDATA%\Kiberkit\Mini` мигрированы в `%APPDATA%\Kiberkit\Client`,
+  автозапуск переписан на `Kiberkit` с путём новой установки, порт 7890 слушается
+  (mihomo из `Programs\Kiberkit\core`, gstatic generate_204 = 204); старые
+  каталоги/ярлыки/установка `KiberkitMini` удалены; легаси-артефакты репозитория
+  (`mini/`, `artifacts/mini*`) удалены, аудит-скрипты переименованы.
 - Осталось (см. `docs/REVIEW-20261216.md`): импорт пакета переноса на клиенте
   (пакет пока только сохраняется админкой), автоматическая установка AmneziaWG на
   «чистом» VPS, ручной E2E Android-клиента на устройстве/эмуляторе.
@@ -55,7 +65,7 @@
   `server/deploy_vps.sh` (install/update, зависимости, бэкап/откат, unit,
   config/endpoint/public_url, Caddy `/api/v2/*`, health-check);
   `server/merge_template.py` (только секция `rules:`).
-- **Бренд:** удалены старые легаси-каталоги/скрипты/доки «Мини»; активные
+- **Бренд:** удалены старые легаси-каталоги/скрипты/доки старого названия; активные
   тексты и интерфейс — «Киберкит / Киберкит Админ / Киберкит Сервер»; каталог
   данных клиента `%APPDATA%\Kiberkit\Client` с миграцией старого.
 - **Проверки:** сборка всех проектов и 86 тестов PASS; CI windows/android/

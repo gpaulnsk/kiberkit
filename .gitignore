@@ -76,24 +76,8 @@ portal_wg/*.jpg
 kiberkit-client-distr/
 report-*.json
 
-# Mini PoC binaries/configs (contain client keys)
+# PoC/sandbox binaries and configs (contain client keys)
 poc/
-
-# Kiberkit Mini build artifacts
-artifacts/mini/
-artifacts/mini-site/
-artifacts/mini-pilot/
-
-# Kiberkit Mini runtime (client keys, core binary, logs)
-mini/configs/
-mini/data/
-mini/logs/
-mini/backups/
-mini/settings.json
-mini/core/*.exe
-mini/bin/machine-id.txt
-mini/bin/reports/
-mini/bin/allow-shared.txt
 
 # Kiberkit Admin local settings and pending data
 admin/settings.json
@@ -104,8 +88,6 @@ server/control.db
 server/admin.token
 server/__pycache__/
 server/*.pyc
-mini/bootstrap/warp.yaml
-mini/bootstrap/warp.secret.yaml
 
 # .NET solution (src/, tests/)
 src/**/bin/
