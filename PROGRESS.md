@@ -23,6 +23,12 @@
   http control_url, отсутствие локального ключа, сброс control-url при новом
   enroll); сборка всех проектов и unit-тесты PASS.
 - **Релиз v0.6.2:** `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.6.2`.
+- **Компоненты 0.6.2:** VPS обновлён `deploy_vps.sh` (`version=0.6.2`,
+  `profile_rules=417`, `peers=25`); манифесты и сайт отдают 0.6.2; локально
+  установлены админка `0.6.2.0` и Windows-клиент `0.6.2.0` (прокси 7890 → 204);
+  E2E импорта переноса на изолированном `KK_CLIENT_ROOT` (`--import-transfer` +
+  `--screenshot`): exit 0, профиль/токен/`control-url.txt` записаны, enrollment
+  `approved`, скриншот создан; временный каталог с копией ключа удалён.
 
 ## 0.6.1 — остаточные пункты review (безопасность сервера, TTL, стабильность)
 
