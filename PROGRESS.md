@@ -28,6 +28,15 @@
 - **Админка/деплой:** `ServerDeployService` нормализует LF и в `amnezia/*`;
   `config.example.json` дополнен `warp_private_key`/`warp_public_key`; README.
 - **Релиз v0.6.3:** `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.6.3`.
+- **Раскатка 0.6.3:** GitHub-ассеты (win/setup/admin/server/android/aab/
+  admin-android/SHA256SUMS), манифесты и сайт — 0.6.3. Старый VPS
+  (`https://kiberkit.duckdns.org`) обновлён `deploy_vps.sh update` до 0.6.3
+  (417 правил, 25 пиров). Новый чистый VPS (Ubuntu 24.04, HTTP
+  `http://77.221.137.215`) обновлён до 0.6.3, 417 правил, 0 пиров (тестовые
+  записи/пиры удалены), `amnezia-wg` Up. Локально установлены админка и
+  Windows-клиент `0.6.3.0` (прокси 7890 → 204). На новом VPS в
+  `/root/.ssh/authorized_keys` добавлен ключ этой машины для автоматизации;
+  пароль root не менялся (сменит пользователь).
 
 ## 0.6.2 — импорт пакета переноса на клиенте
 
