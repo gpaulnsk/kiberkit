@@ -19,10 +19,14 @@
 - **Умолчание для `*.com`:** в `decide_route` неизвестные/недоступные `.com`
   сначала проверяют текущий WARP-маршрут (в профиле default `MATCH,WARP`):
   если proxy-probe 2xx/3xx — маршрут остаётся рабочим (CURRENT/WARP), если
-  WARP даёт 403/ошибку — выбирается VPS (`ChatGPT-Швеция`). mihomo delay-API
-  для WARP может вернуть «200» при HTTP 403, поэтому для `.com` он не
-  считается доказательством работы. Matterport: WARP реально 403 → правило
-  `DOMAIN-SUFFIX,matterport.com,ChatGPT-Швеция`, `curl -x 7890` → 200.
+  WARP даёт 403/ошибку — выбирается VPS (`ChatGPT-Швеция`) как резерв даже
+  если серверная проверка с IP VPS заблокирована антиботом (403). mihomo
+  delay-API для WARP может вернуть «200» при HTTP 403, поэтому для `.com` он
+  не считается доказательством работы; `probe_url` использует браузерный
+  User-Agent. Matterport/my.matterport: WARP реально 403 → правила
+  `DOMAIN-SUFFIX,matterport.com,ChatGPT-Швеция` и
+  `DOMAIN-SUFFIX,my.matterport.com,ChatGPT-Швеция`, локальный runtime
+  обновлён и перезагружен, `curl -x 7890` для show-ссылки → 200 (напрямую 403).
 
 - **Сервер (`kk_control.py`):** `/join/<token>/windows` создаёт/кэширует копию
   `kiberkit-setup.exe` с именем

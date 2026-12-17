@@ -422,7 +422,10 @@ def admin_ok(handler):
 
 def probe_url(url, timeout=8):
     started = time.monotonic()
-    req = urllib.request.Request(url, headers={"User-Agent": "Kiberkit/1.0"}, method="GET")
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    }, method="GET")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return {
@@ -524,14 +527,12 @@ def decide_route(probes, server_probe, url=""):
         # Unknown *.com resources use the profile default WARP (MATCH,WARP):
         # if the current proxy probe (through WARP/default) works, keep it.
         # If WARP fails, fall back to VPS. The mihomo delay probe can report a
-        # latency for HTTP 403, so trust the actual probe/current route first.
+        # latency for HTTP 403, so trust the actual probe/current route first;
+        # the server-side probe may also be blocked by anti-bot TLS checks, so
+        # VPS is still selected as the .com fallback when WARP fails.
         if proxy_ok:
             return "CURRENT"
-        if probe_reachable(server_probe):
-            return "VPS"
-        if probe_reachable(probes.get("warp")):
-            return "WARP"
-        return "UNREACHABLE"
+        return "VPS"
     if probe_reachable(server_probe):
         return "VPS"
     if probe_reachable(probes.get("warp")):
@@ -662,7 +663,11 @@ def evaluate_link(url, probes):
         "WARP": clean.get("warp"),
         "CURRENT": clean.get("proxy"),
     }.get(route) or server_probe
-    result = ROUTE_LABELS.get(route, route) + " \u00b7 " + format_probe(chosen)
+    host = resource_domain(url) if url else ""
+    if host.endswith(".com") and route == "VPS" and not probe_reachable(server_probe):
+        result = ROUTE_LABELS.get(route, route) + " \u00b7 \u0440\u0435\u0437\u0435\u0440\u0432 \u0434\u043b\u044f .com (WARP \u043d\u0435 \u043f\u0440\u043e\u0448\u0451\u043b)"
+    else:
+        result = ROUTE_LABELS.get(route, route) + " \u00b7 " + format_probe(chosen)
     if rule_status == "added":
         result += " \u00b7 \u043f\u0440\u0430\u0432\u0438\u043b\u043e \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e"
     elif rule_status == "updated":
