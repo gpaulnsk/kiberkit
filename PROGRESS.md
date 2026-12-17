@@ -19,8 +19,17 @@
   `%TEMP%\opencode\admin-0700.dll.bak`); Android-админка собирается; коммит
   `8eb08ed` в локальном hub. Функциональность 0.7.0 (self-signed TLS, pin,
   поколения, QR/deep-link, ротация) включена без изменений.
-- **Релиз 0.7.1:** версия VersionCode 701; релизные артефакты/манифесты/сайт
-  обновляются для проверки установки нового клиента на соседнем ПК.
+- **Релиз 0.7.1 (17.12.2026):** VersionCode 701; CI-windows success, Android
+  AAB/APK и admin-android APK собраны на VM с релизным keystore (0.7.1/701);
+  GitHub-релиз `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.7.1`
+  (SHA256SUMS, win zip/setup, admin zip, server zip, android apk/aab,
+  admin-android apk); манифесты `updates/*` = 0.7.1 и артефакты выложены на
+  `https://kiberkit.duckdns.org/downloads/` (+ `/updates/*`, `index.html`),
+  бэкап сайта 0.7.0 — `/root/kk-backup-070`. VERSION на обоих VPS = 0.7.1.
+- **Хост обновлён до 0.7.1:** клиент и админка переустановлены из релизных
+  zip (`%LOCALAPPDATA%\Programs\Kiberkit`, `C:\Users\Paul\.kiberkit\admin`),
+  бэкапы 0.7.0 — `C:\Users\Paul\.kiberkit\backup-070-{client,admin}.zip`;
+  запущены, FileVersion 0.7.1.0, прокси 7890 → 204. Эмулятор остался на 0.7.0.
 
 ## 0.7.0 — self-signed TLS без домена: поколения сертификатов, pin, QR/deep-link, авто-ротация
 
