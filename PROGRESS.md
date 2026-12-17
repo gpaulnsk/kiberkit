@@ -16,6 +16,13 @@
   `DOMAIN-SUFFIX,matterport.com,ChatGPT-Швеция`; локальный профиль `paul-pc`
   и `runtime.yaml` на хосте обновлены и mihomo перезагружен через API:
   проверка `curl -x 7890` → HTTP 200, напрямую → 403.
+- **Умолчание для `*.com`:** в `decide_route` неизвестные/недоступные `.com`
+  сначала проверяют текущий WARP-маршрут (в профиле default `MATCH,WARP`):
+  если proxy-probe 2xx/3xx — маршрут остаётся рабочим (CURRENT/WARP), если
+  WARP даёт 403/ошибку — выбирается VPS (`ChatGPT-Швеция`). mihomo delay-API
+  для WARP может вернуть «200» при HTTP 403, поэтому для `.com` он не
+  считается доказательством работы. Matterport: WARP реально 403 → правило
+  `DOMAIN-SUFFIX,matterport.com,ChatGPT-Швеция`, `curl -x 7890` → 200.
 
 - **Сервер (`kk_control.py`):** `/join/<token>/windows` создаёт/кэширует копию
   `kiberkit-setup.exe` с именем
