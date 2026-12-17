@@ -506,7 +506,13 @@ def clean_probe(value):
 
 
 def probe_reachable(probe):
-    return isinstance(probe, dict) and int(probe.get("http") or 0) > 0
+    # Only a successful HTTP response (2xx/3xx) means the resource works on
+    # this route. 4xx (e.g. 403 geo/anti-bot block) must not be treated as a
+    # working DIRECT route.
+    if not isinstance(probe, dict):
+        return False
+    code = int(probe.get("http") or 0)
+    return 200 <= code < 400
 
 
 def decide_route(probes, server_probe):

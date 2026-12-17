@@ -7,6 +7,16 @@
 
 ## 0.7.4 — установщик по ссылке сразу настроен на сервер (без второго шага)
 
+- **Фикс выбора маршрута (17.12, после релиза):** `probe_reachable` в
+  `server/kk_control.py` считал рабочим любой HTTP-код > 0, включая 403.
+  Из-за этого для `matterport.com` (direct/proxy 403, VPS 200) выбирался
+  `DIRECT` и добавлялось правило `DOMAIN-SUFFIX,matterport.com,DIRECT`.
+  Теперь рабочими считаются только 2xx/3xx. Код обновлён и перезапущен на
+  обоих VPS; шаблон на `46.226.165.226` исправлен на
+  `DOMAIN-SUFFIX,matterport.com,ChatGPT-Швеция`; локальный профиль `paul-pc`
+  и `runtime.yaml` на хосте обновлены и mihomo перезагружен через API:
+  проверка `curl -x 7890` → HTTP 200, напрямую → 403.
+
 - **Сервер (`kk_control.py`):** `/join/<token>/windows` создаёт/кэширует копию
   `kiberkit-setup.exe` с именем
   `kiberkit-setup-<host>_<port>_<pin>.exe` в `/var/www/kit/downloads/invites/`
