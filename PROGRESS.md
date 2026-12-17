@@ -62,10 +62,25 @@
   оставил gen9 (0 активных после отзыва тестового). Android-админка: QR и
   TLS-блок отрисованы (на старом сервере — fallback public URL).
 - **Документация:** `docs/SELF-SIGNED-TLS.md`.
-- **Релиз 0.7.0:** версия поднята до 0.7.0 (VersionCode 700); релизные
-  артефакты собираются CI/VM, манифесты `updates/*` и сайт обновляются,
-  сервер `46.226.165.226` обновляется серверным пакетом (новые маршруты через
-  `patch_caddy.py`).
+- **Релиз 0.7.0 (17.12.2026):** версия поднята до 0.7.0 (VersionCode 700);
+  CI-сборки Windows/Android/Admin-Android — success; GitHub-релиз
+  `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.7.0` (win zip, setup,
+  admin-win zip, server zip, android apk/aab, admin-android apk, SHA256SUMS).
+  Манифесты `updates/*` и `updates/latest.json` = 0.7.0; артефакты и манифесты
+  выложены на `https://kiberkit.duckdns.org/downloads/` и `/updates/*`,
+  `latest.json`/`index.html` сайта обновлены (бэкап старого сайта на VPS:
+  `/root/kk-backup-066`).
+- **Серверы после релиза:** `46.226.165.226` обновлён серверным пакетом
+  0.7.0 (`deploy_vps.sh update`): `handled=0`, Caddy перезагружен, маршруты
+  `/api/v2/info`, `/api/v2/client/*`, `/join*` добавлены, `/api/v2/info`
+  отвечает version=0.7.0, статус: peers=25, активных клиентов=5, правила 417;
+  `tls.managed=false` (публичный домен, pin не требуется). Второй VPS
+  `77.221.137.215`: VERSION=0.7.0, gen10 `https://77.221.137.215:8452`.
+- **WPF-админка 0.7.0 проверена вживую на Windows:** опубликована
+  self-contained сборка, профиль «Сервер Дельта» (`77.221.137.215`) выбран
+  активным; статус «ДОСТУПЕН», блок TLS показывает поколение 10, URL и pin,
+  QR-код и ссылки `https://77.221.137.215:8452/join` /
+  `kiberkit://enroll?...` отрисованы; версия в заголовке v0.7.0.
 
 ## 0.6.6 — админка: компактные закладки, объединённая карточка сервера, защита опасных действий
 
