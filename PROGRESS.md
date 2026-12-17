@@ -3,7 +3,13 @@
 > Для новой сессии сначала прочитать `HANDOFF.md` (статус + план P0/P1/P2),
 > затем этот файл и `git log --oneline -6`.
 
-Обновлено: 17.12.2026. Текущая версия: **0.7.1** (Windows/Android/Admin/Server, VersionCode 701) — self-signed TLS без домена + компактная админка.
+Обновлено: 17.12.2026. Текущая версия: **0.7.2** (Windows/Android/Admin/Server, VersionCode 702) — self-signed TLS, компактная админка, `/join` со скачиванием клиента.
+
+## 0.7.2 — ссылка для мессенджера: `/join` сама скачивает клиента
+
+- **Админка:** показывается одна обычная HTTPS-ссылка `https://<сервер>/join` и QR; длинный `kiberkit://enroll?...` убран из полей копирования (остался кнопкой «Открыть в Киберкит» на странице `/join`).
+- **Сервер (`kk_control.py`):** `/join` auto-detect Windows/Android и через скрытый iframe запускает скачивание (`/join/windows` → `kiberkit-setup.exe`, `/join/android` → `kiberkit-android.apk`, `/join/download` по UA), плюс крупные кнопки ручного скачивания и кнопка «Открыть в Киберкит» с server/pin. Развёрнуто на обоих VPS; проверено: `/join/windows` → 302 → `application/x-msdownload`.
+- **Релиз 0.7.2:** версия VersionCode 702; артефакты/манифесты/сайт/GitHub обновляются.
 
 ## 0.7.1 — финализация: компактная админка и читаемые заголовки
 
