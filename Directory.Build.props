@@ -6,7 +6,7 @@
     <Deterministic>true</Deterministic>
     <Company>Kiberkit</Company>
     <Product>Kiberkit</Product>
-    <Version>0.6.6</Version>
-    <VersionCode>606</VersionCode>
+    <Version>0.7.0</Version>
+    <VersionCode>700</VersionCode>
   </PropertyGroup>
 </Project>
