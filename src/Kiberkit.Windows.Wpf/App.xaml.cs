@@ -1,10 +1,13 @@
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Kiberkit.Core.Runtime;
 using Kiberkit.Core.Update;
+using Microsoft.Win32;
 
 namespace Kiberkit.Windows.Wpf;
 
@@ -25,6 +28,37 @@ public partial class App : System.Windows.Application
 
             Shutdown(0);
             return;
+        }
+
+        RegisterProtocol();
+        var joinArg = e.Args.FirstOrDefault(a => a.StartsWith("kiberkit://enroll", StringComparison.OrdinalIgnoreCase));
+        if (!string.IsNullOrWhiteSpace(joinArg))
+        {
+            try
+            {
+                var root = ClientPaths.RootFromEnvironment();
+                var dataDir = Path.Combine(root, "data");
+                Directory.CreateDirectory(dataDir);
+                File.WriteAllText(Path.Combine(dataDir, "pending-join.txt"), joinArg, new UTF8Encoding(false));
+                var handedOff = false;
+                try
+                {
+                    using var signal = EventWaitHandle.OpenExisting("Kiberkit.Join");
+                    signal.Set();
+                    handedOff = true;
+                }
+                catch (Exception)
+                {
+                }
+                if (handedOff)
+                {
+                    Shutdown(0);
+                    return;
+                }
+            }
+            catch (Exception)
+            {
+            }
         }
 
         var importIndex = Array.IndexOf(e.Args, "--import-transfer");
@@ -92,6 +126,27 @@ public partial class App : System.Windows.Application
         }
 
         base.OnStartup(e);
+    }
+
+    private static void RegisterProtocol()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(exe) || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(Path.GetFileName(exe), "dotnet.exe", StringComparison.OrdinalIgnoreCase))
+                return;
+            using var key = Registry.CurrentUser.CreateSubKey(@"Software\Classes\kiberkit");
+            key.SetValue(string.Empty, "URL:Kiberkit enrollment");
+            key.SetValue("URL Protocol", string.Empty);
+            using var icon = key.CreateSubKey("DefaultIcon");
+            icon.SetValue(string.Empty, "\"" + exe + "\",0");
+            using var command = key.CreateSubKey(@"shell\open\command");
+            command.SetValue(string.Empty, "\"" + exe + "\" \"%1\"");
+        }
+        catch (Exception)
+        {
+        }
     }
 
     private void ApplyUpdate(string zip, string target, int waitPid, bool restart)

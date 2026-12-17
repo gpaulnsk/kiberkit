@@ -69,6 +69,8 @@
                         <Entry Text="{Binding EditRemoteDir, Mode=TwoWay}" Style="{StaticResource KkEntry}" />
                         <Label Text="Control URL (HTTPS)" Style="{StaticResource KkCaption}" />
                         <Entry Text="{Binding EditControlUrl, Mode=TwoWay}" Keyboard="Url" Style="{StaticResource KkEntry}" />
+                        <Label Text="TLS pin (SHA-256, для самоподписанного сертификата)" Style="{StaticResource KkCaption}" />
+                        <Entry Text="{Binding EditTlsPin, Mode=TwoWay}" Style="{StaticResource KkEntry}" />
                         <Label Text="Токен админа" Style="{StaticResource KkCaption}" />
                         <Entry Text="{Binding EditAdminToken, Mode=TwoWay}" IsPassword="True" Style="{StaticResource KkEntry}" />
                         <Label Text="Описание" Style="{StaticResource KkCaption}" />
@@ -77,11 +79,22 @@
                             <Button Text="СОХРАНИТЬ" Style="{StaticResource KkPrimary}" Command="{Binding UpdateServerCommand}" />
                             <Button Text="УДАЛИТЬ" Style="{StaticResource KkDangerButton}" Command="{Binding DeleteServerCommand}" />
                         </HorizontalStackLayout>
+                        <Button Text="ПЕРЕВЫПУСТИТЬ СЕРТИФИКАТ" Style="{StaticResource KkSecondary}" Command="{Binding RotateTlsCommand}" />
                         <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" />
                         <Label Text="СОСТОЯНИЕ СЕРВЕРА" Style="{StaticResource KkCaption}" FontAttributes="Bold" />
                         <Label Text="{Binding ServerStatusText}" Style="{StaticResource KkSectionTitle}" />
                         <Label Text="{Binding AutoApproveText}" Style="{StaticResource KkCaption}" />
                         <Label Text="{Binding ServerDetails}" Style="{StaticResource KkCaption}" LineBreakMode="WordWrap" />
+                        <BoxView HeightRequest="1" Color="{StaticResource KkHairline}" />
+                        <Label Text="TLS-СЕРТИФИКАТ" Style="{StaticResource KkCaption}" FontAttributes="Bold" />
+                        <Label Text="{Binding TlsStatusText}" Style="{StaticResource KkCaption}" LineBreakMode="WordWrap" />
+                        <Image x:Name="QrImage" WidthRequest="180" HeightRequest="180" Aspect="AspectFit" HorizontalOptions="Start" />
+                        <Label Text="QR (Android) — ссылка /join" Style="{StaticResource KkCaption}" />
+                        <Label Text="{Binding JoinUrl}" Style="{StaticResource KkCaption}" LineBreakMode="CharacterWrap" />
+                        <Button Text="КОПИРОВАТЬ QR-ССЫЛКУ" Style="{StaticResource KkSecondary}" Clicked="CopyJoinUrl_Click" />
+                        <Label Text="Ссылка (Windows) — kiberkit://enroll" Style="{StaticResource KkCaption}" />
+                        <Label Text="{Binding JoinWindowsLink}" Style="{StaticResource KkCaption}" LineBreakMode="CharacterWrap" />
+                        <Button Text="КОПИРОВАТЬ ССЫЛКУ" Style="{StaticResource KkSecondary}" Clicked="CopyJoinLink_Click" />
                     </VerticalStackLayout>
                 </Border>
 

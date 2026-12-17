@@ -3,7 +3,8 @@
 # Usage: deploy_vps.sh [install|update|auto]
 # Env: KK_DIR (default /opt/kiberkit-control), KK_PUBLIC_URL, KK_ENDPOINT_HOST,
 #      KK_SERVER_PUBLIC_KEY, KK_AWG_INSTALL (default 1 on install), KK_AWG_DIR,
-#      KK_WARP_PRIVATE_KEY / KK_WARP_PUBLIC_KEY (MASQUE credentials for profiles)
+#      KK_WARP_PRIVATE_KEY / KK_WARP_PUBLIC_KEY (MASQUE credentials for profiles),
+#      KK_TLS_MODE (auto default self-signed for IP; plain-http to disable)
 set -eu
 export DEBIAN_FRONTEND=noninteractive
 
@@ -51,7 +52,7 @@ BK=""
 if [ "$MODE" = "update" ]; then
   BK="$DIR/backups/deploy-$TS"
   mkdir -p "$BK"
-  for f in kk_control.py kkctl.py VERSION README.md profile.full.template.yaml profile.template.yaml deploy_vps.sh merge_template.py patch_caddy.py kit-control.service config.example.json; do
+  for f in kk_control.py kkctl.py VERSION README.md profile.full.template.yaml profile.template.yaml deploy_vps.sh merge_template.py patch_caddy.py kit-control.service config.example.json tls_manager.py; do
     if [ -f "$DIR/$f" ]; then cp -a "$DIR/$f" "$BK/$f"; fi
   done
 fi
@@ -64,7 +65,7 @@ rollback() {
   fi
 }
 
-for f in kk_control.py kkctl.py VERSION README.md profile.template.yaml profile.full.template.yaml deploy_vps.sh merge_template.py patch_caddy.py dump_profile.py config.example.json; do
+for f in kk_control.py kkctl.py VERSION README.md profile.template.yaml profile.full.template.yaml deploy_vps.sh merge_template.py patch_caddy.py dump_profile.py config.example.json tls_manager.py; do
   if [ -f "$SRC/$f" ]; then cp -f "$SRC/$f" "$DIR/$f"; fi
 done
 chmod +x "$DIR/deploy_vps.sh" 2>/dev/null || true
@@ -283,7 +284,24 @@ if ! python3 -m py_compile "$DIR/kk_control.py" "$DIR/kkctl.py"; then
   exit 1
 fi
 
-if command -v caddy >/dev/null 2>&1; then
+TLS_RESULT=/tmp/kk-tls-result.txt
+rm -f "$TLS_RESULT"
+if python3 "$DIR/tls_manager.py" deploy --base "$DIR" --caddyfile /etc/caddy/Caddyfile --url "${KK_PUBLIC_URL:-}" --mode "${KK_TLS_MODE:-auto}" --result "$TLS_RESULT" >/tmp/kk-tls-deploy.log 2>&1; then
+  cat /tmp/kk-tls-deploy.log || true
+else
+  cat /tmp/kk-tls-deploy.log >&2 || true
+  echo "FATAL: TLS deploy failed" >&2
+  rollback
+  exit 1
+fi
+TLS_HANDLED=0
+if [ -f "$TLS_RESULT" ] && grep -q '^handled=1$' "$TLS_RESULT"; then
+  TLS_HANDLED=1
+fi
+
+if [ "$TLS_HANDLED" = "1" ]; then
+  echo "caddy=managed"
+elif command -v caddy >/dev/null 2>&1; then
   FRESH_CADDY=0
   if [ ! -f /etc/caddy/Caddyfile ]; then
     FRESH_CADDY=1
@@ -332,6 +350,15 @@ $SITE {
 		reverse_proxy 127.0.0.1:8098
 	}
 	handle /api/v2/report {
+		reverse_proxy 127.0.0.1:8098
+	}
+	handle /api/v2/info {
+		reverse_proxy 127.0.0.1:8098
+	}
+	handle /api/v2/client/* {
+		reverse_proxy 127.0.0.1:8098
+	}
+	handle /join* {
 		reverse_proxy 127.0.0.1:8098
 	}
 	file_server

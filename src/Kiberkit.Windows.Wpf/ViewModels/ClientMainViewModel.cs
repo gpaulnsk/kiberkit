@@ -41,6 +41,7 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
     private string? _profilePath;
     private bool _busy;
     private bool _polling;
+    private bool _tlsChecking;
     private int _ticks;
     private bool _disposed;
     private bool _initialized;
@@ -410,6 +411,8 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         UpdateStatus();
         RefreshLogs();
         RefreshEnrollmentStatus();
+        await ProcessPendingJoinAsync();
+        await CheckTlsAsync();
 
         if (string.Equals(Environment.GetEnvironmentVariable("KK_CLIENT_NO_REFRESH"), "1", StringComparison.Ordinal))
             return;
@@ -434,6 +437,86 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         UpdateStatus();
         RefreshLogs();
         if (++_ticks % 4 == 0) await PollEnrollmentAsync();
+        if (_ticks % 20 == 1) await CheckTlsAsync();
+    }
+
+    /// <summary>Applies a pending kiberkit://enroll link (first launch or second-instance signal).</summary>
+    public async Task<bool> ProcessPendingJoinAsync()
+    {
+        var path = Path.Combine(_root, "data", "pending-join.txt");
+        if (!File.Exists(path)) return false;
+        string link;
+        try
+        {
+            link = File.ReadAllText(path, Encoding.UTF8).Trim();
+            File.Delete(path);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+        if (link.Length == 0) return false;
+        try
+        {
+            var data = ServerJoinLinkApplier.Apply(_root, link);
+            _enrollment = CreateEnrollmentClient();
+            if (string.IsNullOrWhiteSpace(EnrollName)) EnrollName = Environment.MachineName.ToLowerInvariant();
+            var message = "Сервер выбран: " + data.Server.AbsoluteUri.TrimEnd('/') +
+                          (data.Pin.Length > 0 ? " · сертификат закреплён" : string.Empty);
+            EnrollStatus = message;
+            StatusLine = message;
+            ActivePage = "profile";
+            if (!_isEnrollCardOpen)
+            {
+                _isEnrollCardOpen = true;
+                OnPropertyChanged(nameof(IsEnrollCardOpen));
+                OnPropertyChanged(nameof(EnrollHeader));
+            }
+            await Task.CompletedTask;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            EnrollStatus = "Ссылка kiberkit://: " + ex.Message;
+            return false;
+        }
+    }
+
+    /// <summary>Checks the server certificate generation and switches URL/pin after rotation.</summary>
+    private async Task CheckTlsAsync()
+    {
+        if (_tlsChecking) return;
+        var profile = _settings.Profile;
+        if (_profilePath is not null)
+        {
+            var configDir = Path.GetDirectoryName(Path.GetDirectoryName(_profilePath));
+            if (!string.IsNullOrEmpty(configDir)) profile = Path.GetFileName(configDir);
+        }
+        if (string.IsNullOrWhiteSpace(profile)) return;
+        var tokenPath = Path.Combine(_root, "configs", profile, "device-token.txt");
+        if (!File.Exists(tokenPath)) return;
+        _tlsChecking = true;
+        try
+        {
+            var token = (await File.ReadAllTextAsync(tokenPath, Encoding.UTF8)).Trim();
+            if (token.Length == 0) return;
+            var outcome = await ServerTlsSync.CheckinAsync(
+                _root, profile, token, Environment.GetEnvironmentVariable("KK_ENROLL_SERVER"));
+            if (outcome.Changed)
+            {
+                _enrollment = CreateEnrollmentClient();
+                StatusLine = "Сертификат сервера обновлён: " + outcome.ServerUrl;
+                EnrollStatus = "Сертификат сервера обновлён";
+            }
+        }
+        catch (Exception)
+        {
+            // Keep working on the current certificate when the server is unreachable.
+        }
+        finally
+        {
+            _tlsChecking = false;
+        }
     }
 
     public void ShowPage(string page)
@@ -499,9 +582,9 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
 
     private EnrollmentClient CreateEnrollmentClient()
     {
-        var control = ClientControlUrl.ResolveBase(
+        var connection = ClientControlUrl.Resolve(
             Environment.GetEnvironmentVariable("KK_ENROLL_SERVER"), _root, _settings.Profile);
-        return new EnrollmentClient(_enrollmentHttp, control is null ? null : new Uri(control));
+        return EnrollmentClient.CreatePinned(connection.BaseUri, connection.Pin);
     }
 
     private Task ImportTransferAsync()

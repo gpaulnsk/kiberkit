@@ -72,6 +72,19 @@ unit, сохраняет `config.json`/`control.db`/`admin.token`, объеди�
 схема `http://` (тест по IP), Caddy создаётся как HTTP-site; для домена —
 обычный HTTPS. `update` существующий контейнер и его `wg0.conf` не трогает.
 
+**Self-signed TLS по IP (managed TLS):** если `KK_PUBLIC_URL` — `https://<IP>`
+без домена (или `KK_TLS_MODE` не `plain-http`), `tls_manager.py deploy` выпускает
+самоподписанный сертификат на 100 лет с IP SAN, хранит поколения в
+`tls/state.json` и запускает каждое активное поколение отдельным systemd-юнитом
+`kk-caddy-gen<id>.service` на своём порту (с 8443; системный `caddy.service`
+отключается). Клиенты закрепляют SHA-256 сертификата (`cert-pin.txt`,
+`PinnedHttp`); ротация — `kkctl.py tls-rotate` или кнопка в админке, старые
+поколения живут пока на них есть активные клиенты и удаляются автоматически
+после их checkin на новом поколении. Подробности — `docs/SELF-SIGNED-TLS.md`.
+Для домена (`https://host`) managed-режим не включается: работает обычный
+сертификат Caddy/ACME, а `patch_caddy.py` добавляет маршруты `/api/v2/info`,
+`/api/v2/client/*`, `/join*`.
+
 В Windows-админке: «Серверы → ПРОВЕРИТЬ SSH / УСТАНОВИТЬ / ОБНОВИТЬ СЕРВЕР»
 (пакет берётся из `/updates/server/latest.json`, проверяется SHA-256; обновление
 с бэкапом и откатом). Там же — реестр нескольких серверов и перенос клиента
@@ -95,7 +108,14 @@ python3 /opt/kiberkit-control/kkctl.py reprofile <request_id>
 python3 /opt/kiberkit-control/kkctl.py revoke <client_id>
 python3 /opt/kiberkit-control/kkctl.py export <client_id>
 python3 /opt/kiberkit-control/kkctl.py import <base64-json>
+python3 /opt/kiberkit-control/kkctl.py tls-status
+python3 /opt/kiberkit-control/kkctl.py tls-rotate
 ```
+
+Публичные точки: `GET /api/v2/info`, `GET /join` (HTML-подключение с QR-ссылкой
+`kiberkit://enroll?...`), `POST /api/v2/client/checkin` (Bearer токен устройства;
+Caddy добавляет `X-KK-Tls-Gen`). В `/api/v2/admin/status` есть блок `tls` с
+поколениями и числом клиентов.
 
 Киберкит Админ вызывает его по SSH; токен не покидает VPS.
 

@@ -3,7 +3,69 @@
 > Для новой сессии сначала прочитать `HANDOFF.md` (статус + план P0/P1/P2),
 > затем этот файл и `git log --oneline -6`.
 
-Обновлено: 16.12.2026. Текущая версия: **0.6.6** (Windows/Android/Admin/Server, VersionCode 606).
+Обновлено: 17.12.2026. Текущая версия: **0.6.6** (Windows/Android/Admin/Server, VersionCode 606; в ветке готов кандидат 0.7.0 — self-signed TLS, версия/релиз ещё не подняты).
+
+## 0.7.0 (в работе) — self-signed TLS без домена: поколения сертификатов, pin, QR/deep-link, авто-ротация
+
+- **Сервер:** `server/tls_manager.py` — выпуск self-signed сертификатов RSA-2048
+  на 100 лет с IP/DNS SAN, поколения в `tls/state.json`, отдельный порт с 8443
+  (443 свободен под домен), pin SHA-256. Caddy 2.6 не выбирает два сертификата
+  с одинаковым SAN по разным портам в одном процессе — каждое поколение
+  работает отдельным systemd-юнитом `kk-caddy-gen<id>.service` со своим
+  Caddyfile (`admin off`), системный `caddy.service` в managed-режиме отключён.
+  `deploy`/`rotate`/`retire`: валидация Caddyfile до применения, откат при
+  сбое, удаление юнита/конфига/каталога ключей старого поколения; переход на
+  домен создаёт поколение `kind=domain` с ACME, старое IP+pin остаётся до
+  перехода клиентов.
+- **Control plane (`kk_control.py`, `kkctl.py`):** миграции `tls_gen`,
+  `GET /api/v2/info`, `GET /join` (HTML с `kiberkit://enroll?server&pin&name`),
+  `POST /api/v2/client/checkin` (по `X-KK-Tls-Gen` от Caddy: отметка поколения,
+  выдача текущего URL/pin, авто-retire при 0 клиентов на старом),
+  `POST /api/v2/admin/tls/rotate`, блок `tls` в `/api/v2/admin/status`,
+  `kkctl tls-rotate|tls-status`. Исправлен keep-alive баг: `route_post` всегда
+  вычитывает тело (кэш сбрасывается в `do_POST`), иначе после rotate
+  следующий запрос получал `501 ('{}GET')`.
+- **Core:** `ServerJoinLink`/`CertPin`/`ClientServerSettingsStore`
+  (`data/server.json`), `cert-pin.txt` в `ClientControlUrl`, `PinnedHttp`
+  (SHA-256 + срок, без pin — обычная цепочка), `EnrollmentClient.Checkin/GetInfo`,
+  `ServerTlsSync` (проверка нового сервера через `/api/v2/info` и переключение
+  URL/pin только после успешной проверки), `QrCode` (свой QR-энкодер byte/ECC M
+  + PNG), `cert_pin` в пакете переноса, поля в installer/enrollment.
+- **Админки:** `ServerProfile.TlsPin`, `AdminServerStatus.Tls`,
+  `RotateTlsAsync` (HTTP и kkctl), `TlsStatusText` (поколения и счётчики
+  клиентов), `JoinUrl`/`JoinWindowsLink`/`JoinQrPng`, синхронизация
+  ControlUrl/TlsPin после status/rotate; WPF и Android — поле TLS PIN, кнопка
+  «ПЕРЕВЫПУСТИТЬ СЕРТИФИКАТ», QR, ссылки, копирование; HTTP-админка Android
+  ходит через `PinnedHttp`.
+- **Клиенты:** Windows — протокол `kiberkit` в HKCU + installer, pending-файл
+  и событие `Kiberkit.Join` для второго экземпляра, `ProcessPendingJoinAsync`,
+  `CheckTlsAsync` на старте/периодически; Android — intent-filter
+  `kiberkit://enroll`, обработка cold/warm intent, pinned enrollment,
+  `CheckTlsAsync` на старте. Исправлена гонка OnAppearing/OnLoaded на Android
+  (лишний вызов ProcessPendingJoin из OnAppearing убран).
+- **Проверено:** 105 unit-тестов PASS; VM-сборка Core/WPF/Admin/Maui/Tests и
+  Android-админки PASS; реальный `PinnedHttp` против второго VPS (верный pin OK,
+  неверный/пустой отклонён). На втором VPS `77.221.137.215` Python E2E:
+  register→approve→poll→checkin→rotate (старое поколение остаётся с 1
+  клиентом)→checkin старого порта advertises новый URL/pin→checkin нового
+  поколения→старое удалено (порт закрыт, юнит и каталог удалены). После тестов
+  на VPS одно текущее поколение **gen10** `https://77.221.137.215:8452`,
+  pin `68f0170b677be3422e093dacf45fd21c8174f3fbf3b02fb4db85a95f0568b1ac`,
+  0 активных клиентов. Ротация с 0 клиентов через HTTPS-админку также
+  проверена: ответ старого порта успевает уйти, старое поколение удаляется
+  отложенным таймером через 2 с (`gen9` → `gen10`).
+- **Android-эмулятор (API 35):** установлен подписанный APK с изменениями;
+  deep link `kiberkit://enroll?...` (URL должен быть корректно закавычен при
+  передаче через adb) сохранил сервер+pin; enrollment по pinned HTTPS →
+  approve на сервере → профиль установлен; после ротации gen8→gen9 и
+  перезапуска клиент показал «Сертификат обновлён», сервер удалил gen8 и
+  оставил gen9 (0 активных после отзыва тестового). Android-админка: QR и
+  TLS-блок отрисованы (на старом сервере — fallback public URL).
+- **Документация:** `docs/SELF-SIGNED-TLS.md`.
+- **Осталось до релиза:** поднять версию (0.7.0), при необходимости проверить
+  WPF-админку/клиент на Windows вживую, обновить сервер `46.226.165.226`
+  серверным пакетом (новые маршруты через `patch_caddy.py`), собрать релизные
+  артефакты/манифесты и раскатать.
 
 ## 0.6.6 — админка: компактные закладки, объединённая карточка сервера, защита опасных действий
 

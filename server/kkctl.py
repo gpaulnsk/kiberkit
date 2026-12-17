@@ -32,7 +32,7 @@ def request(method, path, body=None):
 def main():
     args = sys.argv[1:]
     if not args:
-        print("usage: kkctl status|requests|clients|reports|report <base64-url> [<base64-probes>]|approve <id> [slot]|reject <id>|reprofile <id>|revoke <id>|export <client_id>|import <base64-json>", file=sys.stderr)
+        print("usage: kkctl status|requests|clients|reports|report <base64-url> [<base64-probes>]|approve <id> [slot]|reject <id>|reprofile <id>|revoke <id>|export <client_id>|import <base64-json>|tls-rotate|tls-status", file=sys.stderr)
         return 2
     cmd = args[0]
     if cmd == "status":
@@ -83,6 +83,10 @@ def main():
         if len(args) < 2:
             raise SystemExit("export requires client id")
         return print(json.dumps(request("GET", "/api/v2/admin/clients/" + args[1] + "/export"), ensure_ascii=False))
+    if cmd == "tls-rotate":
+        return print(json.dumps(request("POST", "/api/v2/admin/tls/rotate", {}), ensure_ascii=False))
+    if cmd == "tls-status":
+        return print(json.dumps(request("GET", "/api/v2/admin/status").get("tls", {}), ensure_ascii=False))
     if cmd == "import":
         if len(args) < 2:
             raise SystemExit("import requires base64-encoded JSON")

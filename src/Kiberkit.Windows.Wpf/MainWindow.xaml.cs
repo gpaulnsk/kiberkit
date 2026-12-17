@@ -40,6 +40,7 @@ public partial class MainWindow : Window
 
         InitializeTray();
         StartExitListener();
+        StartJoinListener();
 
         Loaded += async (_, _) => await _vm.InitializeAsync();
         Closing += (_, args) =>
@@ -122,6 +123,33 @@ public partial class MainWindow : Window
                     _vm.Disconnect();
                     Close();
                 });
+            }
+            catch (Exception)
+            {
+            }
+        })
+        {
+            IsBackground = true,
+        };
+        thread.Start();
+    }
+
+    private void StartJoinListener()
+    {
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, "Kiberkit.Join");
+                while (true)
+                {
+                    signal.WaitOne();
+                    Dispatcher.BeginInvoke(async () =>
+                    {
+                        await _vm.ProcessPendingJoinAsync();
+                        RestoreWindow();
+                    });
+                }
             }
             catch (Exception)
             {

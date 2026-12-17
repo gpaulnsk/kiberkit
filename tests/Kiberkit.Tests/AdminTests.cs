@@ -507,8 +507,59 @@ public sealed class AdminTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task Refresh_applies_tls_status_and_builds_join_qr_and_link()
+    {
+        var path = Path.Combine(_dir, "servers.json");
+        var store = new ServerRegistryStore(path);
+        var s1 = ServerProfile.Normalize(new ServerProfile { Id = "s1", Name = "Delta", Host = "192.0.2.10", ControlUrl = "https://old.test" });
+        store.Save(new ServersDocument { ActiveServerId = "s1", Servers = [s1] });
+        const string pin = "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
+        var fake = new FakeServerClient
+        {
+            Status = new AdminServerStatus
+            {
+                Ok = true,
+                PublicUrl = "https://192.0.2.10:8444",
+                Tls = new AdminTlsStatus
+                {
+                    Managed = true,
+                    Current = new AdminTlsCurrentInfo { Id = "2", Url = "https://192.0.2.10:8444", CertPin = pin, Current = true },
+                    Generations =
+                    [
+                        new AdminTlsGeneration { Id = "2", Url = "https://192.0.2.10:8444", CertPin = pin, Current = true, Clients = 1 },
+                        new AdminTlsGeneration { Id = "1", Url = "https://192.0.2.10:8443", CertPin = new string('e', 64), Clients = 2 },
+                    ],
+                },
+            },
+        };
+        var vm = new AdminMainViewModel(new AdminViewModelOptions
+        {
+            RegistryStore = store,
+            AdminVersion = "1.0.0",
+            ClientFactory = _ => Task.FromResult<IAdminServerClient>(fake),
+            ConfirmAsync = _ => Task.FromResult(true),
+        });
+
+        await vm.RefreshAsync();
+
+        Assert.NotNull(vm.SelectedServer);
+        Assert.Equal("https://192.0.2.10:8444", vm.SelectedServer!.ControlUrl);
+        Assert.Equal(pin, vm.SelectedServer.TlsPin);
+        Assert.Equal("https://192.0.2.10:8444/join", vm.JoinUrl);
+        Assert.StartsWith("kiberkit://enroll?server=", vm.JoinWindowsLink);
+        Assert.Contains(pin, vm.JoinWindowsLink);
+        Assert.NotNull(vm.JoinQrPng);
+        Assert.True(vm.JoinQrPng!.Length > 100);
+        Assert.Contains("поколение 2", vm.TlsStatusText);
+        Assert.Contains("клиентов 2", vm.TlsStatusText);
+        var reloaded = store.Load();
+        Assert.Equal(pin, reloaded.Servers.Single().TlsPin);
+    }
+
     private sealed class FakeServerClient : IAdminServerClient
     {
+        public AdminServerStatus Status { get; set; } = new() { Ok = true };
         public List<AdminClientItem> Clients { get; init; } = [];
         public List<AdminRequestItem> Requests { get; init; } = [];
         public List<AdminReportItem> Reports { get; init; } = [];
@@ -517,7 +568,7 @@ public sealed class AdminTests : IDisposable
         public ClientImportRequest? Imported { get; private set; }
         public bool Revoked { get; private set; }
 
-        public Task<AdminServerStatus> GetStatusAsync(CancellationToken ct = default) => Task.FromResult(new AdminServerStatus { Ok = true });
+        public Task<AdminServerStatus> GetStatusAsync(CancellationToken ct = default) => Task.FromResult(Status);
         public Task<IReadOnlyList<AdminRequestItem>> GetRequestsAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<AdminRequestItem>>(Requests);
         public Task<IReadOnlyList<AdminClientItem>> GetClientsAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<AdminClientItem>>(Clients);
         public Task<IReadOnlyList<AdminReportItem>> GetReportsAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<AdminReportItem>>(Reports);
@@ -528,6 +579,7 @@ public sealed class AdminTests : IDisposable
         public Task<ControlActionResult> RevokeClientAsync(string id, CancellationToken ct = default) { Revoked = true; return Task.FromResult(new ControlActionResult { Status = "revoked" }); }
         public Task<ClientExport> ExportClientAsync(string id, CancellationToken ct = default) => Task.FromResult(Export);
         public Task<ClientImportResult> ImportClientAsync(ClientImportRequest request, CancellationToken ct = default) { Imported = request; return Task.FromResult(ImportResult); }
+        public Task<AdminServerStatus> RotateTlsAsync(CancellationToken ct = default) => Task.FromResult(new AdminServerStatus { Ok = true });
     }
 
     private sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler

@@ -124,6 +124,42 @@ public sealed class AdminServerStatus
     [JsonPropertyName("version")] public string Version { get; set; } = string.Empty;
     [JsonPropertyName("profile_rules")] public int ProfileRules { get; set; }
     [JsonPropertyName("public_url")] public string? PublicUrl { get; set; }
+    [JsonPropertyName("tls")] public AdminTlsStatus? Tls { get; set; }
+}
+
+public sealed class AdminTlsCurrentInfo
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = string.Empty;
+    [JsonPropertyName("kind")] public string Kind { get; set; } = string.Empty;
+    [JsonPropertyName("host")] public string Host { get; set; } = string.Empty;
+    [JsonPropertyName("port")] public int Port { get; set; }
+    [JsonPropertyName("url")] public string Url { get; set; } = string.Empty;
+    [JsonPropertyName("cert_pin")] public string CertPin { get; set; } = string.Empty;
+    [JsonPropertyName("active")] public bool Active { get; set; }
+    [JsonPropertyName("current")] public bool Current { get; set; }
+    [JsonPropertyName("created")] public string? Created { get; set; }
+    [JsonPropertyName("clients")] public int Clients { get; set; }
+}
+
+public sealed class AdminTlsGeneration
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = string.Empty;
+    [JsonPropertyName("kind")] public string Kind { get; set; } = string.Empty;
+    [JsonPropertyName("host")] public string Host { get; set; } = string.Empty;
+    [JsonPropertyName("port")] public int Port { get; set; }
+    [JsonPropertyName("url")] public string Url { get; set; } = string.Empty;
+    [JsonPropertyName("cert_pin")] public string CertPin { get; set; } = string.Empty;
+    [JsonPropertyName("active")] public bool Active { get; set; }
+    [JsonPropertyName("current")] public bool Current { get; set; }
+    [JsonPropertyName("created")] public string? Created { get; set; }
+    [JsonPropertyName("clients")] public int Clients { get; set; }
+}
+
+public sealed class AdminTlsStatus
+{
+    [JsonPropertyName("managed")] public bool Managed { get; set; }
+    [JsonPropertyName("current")] public AdminTlsCurrentInfo? Current { get; set; }
+    [JsonPropertyName("generations")] public List<AdminTlsGeneration> Generations { get; set; } = [];
 }
 
 public sealed class AdminRequestsResponse

@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Kiberkit.Core.Admin;
 using Kiberkit.Core.Diagnostics;
@@ -54,6 +55,11 @@ public partial class MainWindow : Window
             LocalRuleApplier = ApplyLocalRuleAsync,
         });
         DataContext = _vm;
+        _vm.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(AdminMainViewModel.JoinQrPng)) UpdateQrImage();
+        };
+        UpdateQrImage();
 
         ChkAdminAutostart.IsChecked = SafeAdminAutostartEnabled();
         InitializeTray();
@@ -82,6 +88,38 @@ public partial class MainWindow : Window
 
     private static string CurrentVersion =>
         (typeof(MainWindow).Assembly.GetName().Version ?? new Version(0, 0, 0)).ToString(3);
+
+    private void UpdateQrImage()
+    {
+        var png = _vm.JoinQrPng;
+        if (png is null || png.Length == 0)
+        {
+            JoinQrImage.Source = null;
+            return;
+        }
+        using var stream = new MemoryStream(png);
+        var image = new BitmapImage();
+        image.BeginInit();
+        image.CacheOption = BitmapCacheOption.OnLoad;
+        image.StreamSource = stream;
+        image.EndInit();
+        image.Freeze();
+        JoinQrImage.Source = image;
+    }
+
+    private void CopyJoinUrl_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_vm.JoinUrl)) return;
+        try { Clipboard.SetText(_vm.JoinUrl); _vm.StatusLine = "QR-ссылка скопирована"; }
+        catch (Exception ex) { _vm.StatusLine = "буфер обмена: " + ex.Message; }
+    }
+
+    private void CopyJoinLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_vm.JoinWindowsLink)) return;
+        try { Clipboard.SetText(_vm.JoinWindowsLink); _vm.StatusLine = "ссылка kiberkit://enroll скопирована"; }
+        catch (Exception ex) { _vm.StatusLine = "буфер обмена: " + ex.Message; }
+    }
 
     private AdminSettings SettingsFor(ServerProfile profile) => AdminSettings.Normalize(new AdminSettings
     {

@@ -12,6 +12,8 @@ public partial class MainPage : ContentPage
         _viewModel = new ClientMainViewModel(new AndroidClientPlatform());
         BindingContext = _viewModel;
         Loaded += OnLoaded;
+        MainActivity.PendingJoinReady = () =>
+            MainThread.BeginInvokeOnMainThread(async () => await _viewModel.ProcessPendingJoinAsync());
     }
 
     private async void OnLoaded(object? sender, EventArgs e)

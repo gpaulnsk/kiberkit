@@ -7,7 +7,7 @@ using Kiberkit.Core.Settings;
 
 namespace Kiberkit.Core.Profiles;
 
-public sealed record ProfileInstallResult(string Name, string YamlPath, string? DeviceTokenPath, string? BackupDirectory);
+public sealed record ProfileInstallResult(string Name, string YamlPath, string? DeviceTokenPath, string? BackupDirectory, string? CertPin = null);
 
 /// <summary>
 /// Installs an issued profile the same way the PowerShell client does:
@@ -24,17 +24,22 @@ public sealed partial class ProfileInstaller
         _root = root;
     }
 
+    public string Root => _root;
+
     public ProfileInstallResult Install(
         string name,
         string profileText,
         string? deviceToken = null,
         DateTimeOffset? timestamp = null,
-        string? controlUrl = null)
+        string? controlUrl = null,
+        string? certPin = null)
     {
         if (string.IsNullOrWhiteSpace(profileText)) throw new ArgumentException("profile text is required", nameof(profileText));
         var normalizedControl = ClientControlUrl.Normalize(controlUrl);
         if (!string.IsNullOrWhiteSpace(controlUrl) && normalizedControl is null)
             throw new ArgumentException("controlUrl must be https or loopback http", nameof(controlUrl));
+        var normalizedPin = string.IsNullOrWhiteSpace(certPin) ? null : CertPin.Normalize(certPin)
+            ?? throw new ArgumentException("certPin must be a 64-character SHA-256 hex string", nameof(certPin));
 
         var safeName = SanitizeName(name);
         var configDir = Path.Combine(_root, "configs", safeName);
@@ -68,6 +73,12 @@ public sealed partial class ProfileInstaller
         else if (File.Exists(controlPath))
             File.Delete(controlPath);
 
+        var pinPath = Path.Combine(configDir, CertPin.FileName);
+        if (normalizedPin is not null)
+            File.WriteAllText(pinPath, normalizedPin, new UTF8Encoding(false));
+        else if (File.Exists(pinPath))
+            File.Delete(pinPath);
+
         var settingsStore = new SettingsStore(Path.Combine(_root, "settings.json"));
         var settings = settingsStore.Load();
         settings.Profile = safeName;
@@ -76,7 +87,7 @@ public sealed partial class ProfileInstaller
 
         MergeFeatures(Path.Combine(_root, "data", "features.json"));
 
-        return new ProfileInstallResult(safeName, yamlPath, tokenPath, backupDir);
+        return new ProfileInstallResult(safeName, yamlPath, tokenPath, backupDir, normalizedPin);
     }
 
     public static string SanitizeName(string? name) =>

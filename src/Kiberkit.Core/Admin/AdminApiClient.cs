@@ -88,6 +88,9 @@ public sealed class AdminApiClient : IAdminServerClient
         return SendAsync<ClientImportResult>(HttpMethod.Post, "api/v2/admin/clients/import", request, ct);
     }
 
+    public Task<AdminServerStatus> RotateTlsAsync(CancellationToken ct = default) =>
+        SendAsync<AdminServerStatus>(HttpMethod.Post, "api/v2/admin/tls/rotate", new { }, ct);
+
     private async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(method, new Uri(_baseUri, path));

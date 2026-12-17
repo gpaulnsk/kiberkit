@@ -32,11 +32,45 @@ public sealed class EnrollmentStatus
     [JsonPropertyName("profile_id")] public string? ProfileId { get; set; }
     [JsonPropertyName("device_token")] public string? DeviceToken { get; set; }
     [JsonPropertyName("profile")] public string? Profile { get; set; }
+    [JsonPropertyName("control_url")] public string? ControlUrl { get; set; }
+    [JsonPropertyName("cert_pin")] public string? CertPin { get; set; }
+    [JsonPropertyName("tls_generation")] public string? TlsGeneration { get; set; }
 
     [JsonIgnore]
     public bool IsApproved =>
         string.Equals(Status, "approved", StringComparison.OrdinalIgnoreCase) &&
         !string.IsNullOrWhiteSpace(Profile);
+}
+
+/// <summary>Current TLS generation advertised by the control plane.</summary>
+public sealed class TlsCurrentInfo
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = string.Empty;
+    [JsonPropertyName("url")] public string Url { get; set; } = string.Empty;
+    [JsonPropertyName("cert_pin")] public string CertPin { get; set; } = string.Empty;
+}
+
+public sealed class CheckinTls
+{
+    [JsonPropertyName("current")] public TlsCurrentInfo? Current { get; set; }
+}
+
+/// <summary>200 response of GET /api/v2/info.</summary>
+public sealed class ServerInfoResponse
+{
+    [JsonPropertyName("ok")] public bool Ok { get; set; }
+    [JsonPropertyName("product")] public string Product { get; set; } = string.Empty;
+    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+    [JsonPropertyName("version")] public string Version { get; set; } = string.Empty;
+    [JsonPropertyName("public_url")] public string PublicUrl { get; set; } = string.Empty;
+    [JsonPropertyName("tls")] public CheckinTls? Tls { get; set; }
+}
+
+/// <summary>200 response of POST /api/v2/client/checkin.</summary>
+public sealed class CheckinResponse
+{
+    [JsonPropertyName("ok")] public bool Ok { get; set; }
+    [JsonPropertyName("tls")] public CheckinTls? Tls { get; set; }
 }
 
 /// <summary>Local enrollment state (data/enrollment.json).</summary>

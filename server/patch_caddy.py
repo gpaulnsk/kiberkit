@@ -28,6 +28,22 @@ if "/api/v2/admin/" not in text:
             text = text[:legacy.start()] + block + text[legacy.start():]
             changed = True
 
+def ensure_handle(text, route, marker="handle /api/v2/request*"):
+    if ("handle " + route) in text or ("reverse_proxy " + route) in text:
+        return text
+    m = re.search(r"(?m)^([ \t]*)" + re.escape(marker), text)
+    if m:
+        indent = m.group(1)
+        block = indent + "handle " + route + " {\n" + indent + "\treverse_proxy 127.0.0.1:8098\n" + indent + "}\n"
+        return text[:m.start()] + block + text[m.start():]
+    return text
+
+for _route in ("/api/v2/info", "/api/v2/client/*", "/join*"):
+    _old = text
+    text = ensure_handle(text, _route)
+    if text != _old:
+        changed = True
+
 if "/api/v2/request" not in text:
     # fresh Caddyfile: insert into the last site block before file_server or closing brace
     lines = text.splitlines()
@@ -55,6 +71,15 @@ if "/api/v2/request" not in text:
         "\t\treverse_proxy 127.0.0.1:8098",
         "\t}",
         "\thandle /api/v2/report {",
+        "\t\treverse_proxy 127.0.0.1:8098",
+        "\t}",
+        "\thandle /api/v2/info {",
+        "\t\treverse_proxy 127.0.0.1:8098",
+        "\t}",
+        "\thandle /api/v2/client/* {",
+        "\t\treverse_proxy 127.0.0.1:8098",
+        "\t}",
+        "\thandle /join* {",
         "\t\treverse_proxy 127.0.0.1:8098",
         "\t}",
     ]

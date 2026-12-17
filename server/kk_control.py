@@ -41,7 +41,8 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from urllib.parse import urlparse
+from html import escape as html_escape
+from urllib.parse import urlparse, quote
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -68,6 +69,7 @@ DEFAULT_CONFIG = {
 
 LOCK = threading.Lock()
 TEMPLATE_LOCK = threading.Lock()
+TLS_LOCK = threading.RLock()
 RATE_LOCK = threading.Lock()
 RATE_BUCKETS = {}
 REPORT_KEEP = 5000
@@ -194,6 +196,98 @@ def run_cmd(args, timeout=10):
         return str(e)
 
 
+def server_version():
+    try:
+        with open(os.path.join(BASE, "VERSION"), "r", encoding="utf-8") as f:
+            return f.read().strip()[:40]
+    except Exception:
+        return ""
+
+
+def _tls_info_raw():
+    try:
+        import tls_manager
+        return tls_manager.info(BASE)
+    except Exception:
+        return {
+            "managed": False,
+            "current": {
+                "id": "", "kind": "public", "host": "", "port": 443,
+                "url": str(CONFIG.get("public_url") or ""), "cert_pin": "",
+                "active": True, "current": True, "created": "", "hostname": "",
+            },
+            "generations": [],
+        }
+
+
+def tls_status():
+    info = _tls_info_raw()
+    counts = {}
+    try:
+        conn = db()
+        for row in conn.execute("SELECT COALESCE(tls_gen,'') AS g, COUNT(*) AS n FROM clients WHERE status='active' GROUP BY COALESCE(tls_gen,'')").fetchall():
+            counts[str(row["g"])] = int(row["n"])
+        conn.close()
+    except Exception:
+        pass
+    cur = info.get("current")
+    if isinstance(cur, dict) and cur.get("id"):
+        cur["clients"] = counts.get(str(cur.get("id")), 0)
+    gens = []
+    for g in info.get("generations") or []:
+        if not isinstance(g, dict):
+            continue
+        g["clients"] = counts.get(str(g.get("id", "")), 0)
+        gens.append(g)
+    info["generations"] = gens
+    return info
+
+
+def tls_current_info():
+    info = _tls_info_raw()
+    cur = info.get("current") or {}
+    return {
+        "id": str(cur.get("id") or ""),
+        "url": str(cur.get("url") or CONFIG.get("public_url") or ""),
+        "cert_pin": str(cur.get("cert_pin") or ""),
+    }
+
+
+def req_tls_gen(handler):
+    value = (handler.headers.get("X-KK-Tls-Gen", "") or "").strip()
+    if value and re.fullmatch(r"[A-Za-z0-9_-]{1,32}", value):
+        return value
+    return ""
+
+
+def maybe_retire_old_tls():
+    try:
+        import tls_manager
+        with TLS_LOCK:
+            state = tls_manager.load_state(BASE)
+            if not state.get("managed"):
+                return
+            cur = tls_manager.current_gen(state)
+            if not cur:
+                return
+            cur_id = str(cur.get("id"))
+            counts = {}
+            with LOCK:
+                conn = db()
+                for row in conn.execute("SELECT COALESCE(tls_gen,'') AS g, COUNT(*) AS n FROM clients WHERE status='active' GROUP BY COALESCE(tls_gen,'')").fetchall():
+                    counts[str(row["g"])] = int(row["n"])
+                conn.close()
+            retire_ids = []
+            for g in state.get("generations") or []:
+                gid = str(g.get("id"))
+                if g.get("active", True) and gid != cur_id and counts.get(gid, 0) == 0:
+                    retire_ids.append(gid)
+            if retire_ids:
+                tls_manager.retire(BASE, "/etc/caddy/Caddyfile", retire_ids)
+    except Exception as e:
+        sys.stderr.write("tls retire skipped: %s\n" % e)
+
+
 def server_status():
     host = run_cmd(["hostname"])
     cont_raw = run_cmd(["docker", "ps", "--format", "{{.Names}}={{.Status}}"])
@@ -235,6 +329,7 @@ def server_status():
         "version": version,
         "profile_rules": rules,
         "public_url": str(CONFIG.get("public_url") or ""),
+        "tls": tls_status(),
     }
 
 
@@ -294,6 +389,10 @@ def init_db():
         );
         """
     )
+    for table in ("requests", "clients"):
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(" + table + ")").fetchall()}
+        if "tls_gen" not in cols:
+            conn.execute("ALTER TABLE " + table + " ADD COLUMN tls_gen TEXT DEFAULT ''")
     conn.commit()
     conn.close()
 
@@ -731,9 +830,16 @@ def approve_request_locked(conn, row, requested_slot=None):
             (slot, ip, profile, sha256(device), device, now, row["id"]),
         )
         cid = "client_" + secrets.token_hex(8)
+        gen = ""
+        try:
+            gen = str(row["tls_gen"] or "")
+        except Exception:
+            gen = ""
+        if not gen:
+            gen = str(tls_current_info().get("id") or "")
         conn.execute(
-            "INSERT INTO clients(id,request_id,name,public_key,ip,slot,status,created) VALUES(?,?,?,?,?,?,?,?)",
-            (cid, row["id"], row["name"], row["public_key"], ip, slot, "active", now),
+            "INSERT INTO clients(id,request_id,name,public_key,ip,slot,status,created,tls_gen) VALUES(?,?,?,?,?,?,?,?,?)",
+            (cid, row["id"], row["name"], row["public_key"], ip, slot, "active", now, gen),
         )
         conn.commit()
         return {"status": "approved", "client_id": cid, "ip": ip, "slot": slot}
@@ -766,15 +872,29 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def read_json(self):
+        # Body is read once per request and cached so that keep-alive connections
+        # from Caddy never see leftover request bytes after a handler that does
+        # not inspect the body (route_post drains it at the very start).
+        if hasattr(self, "_json_cache"):
+            return self._json_cache
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length < 1 or length > 1024 * 1024:
+                self._json_cache = None
+                if length > 1024 * 1024:
+                    self.close_connection = True
                 return None
-            return json.loads(self.rfile.read(length).decode("utf-8"))
+            raw = self.rfile.read(length)
+            self._json_cache = json.loads(raw.decode("utf-8")) if raw else None
+            return self._json_cache
         except Exception:
+            self._json_cache = None
             return None
 
     def do_POST(self):
+        # One handler instance serves multiple keep-alive requests, so the
+        # parsed-body cache must be reset for every new POST.
+        self.__dict__.pop("_json_cache", None)
         try:
             self.route_post()
         except Exception as e:
@@ -786,7 +906,104 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             self.send_json(500, {"error": str(e)})
 
+    def send_join_page(self):
+        cur = tls_current_info()
+        url = str(cur.get("url") or "").rstrip("/")
+        pin = str(cur.get("cert_pin") or "")
+        name = str(CONFIG.get("server_name") or "Киберкит Сервер")
+        link = "kiberkit://enroll?server=" + quote(url, safe="") + "&pin=" + quote(pin, safe="") + "&name=" + quote(name, safe="")
+        page = """<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>%s — подключение</title>
+<style>body{font-family:system-ui,sans-serif;background:#201D1D;color:#FDFCFC;margin:0;padding:24px;line-height:1.5}
+.box{max-width:520px;margin:0 auto;background:#262222;border:1px solid #3D3838;border-radius:8px;padding:20px}
+a.btn{display:block;text-align:center;background:#007AFF;color:#fff;text-decoration:none;padding:12px;border-radius:6px;margin:12px 0;font-weight:600}
+a.sec{background:#302C2C;border:1px solid #3D3838}code{word-break:break-all;color:#9A9898;font-size:12px}
+.small{color:#9A9898;font-size:13px}</style></head><body><div class="box">
+<h2>%s</h2><p>Сервер: <code>%s</code></p>
+<p class="small">Сертификат самоподписанный — браузер может показать предупреждение. Приложение Киберкит проверяет отпечаток сертификата автоматически.</p>
+<a class="btn" href="%s">Открыть в Киберкит</a>
+<a class="btn sec" href="https://github.com/gpaulnsk/kiberkit/releases/latest">Скачать клиент (GitHub Releases)</a>
+<p class="small">Для Android: установите APK и откройте эту страницу/QR ещё раз. Для Windows: установите клиент и откройте ссылку.</p>
+<p class="small">Отпечаток сертификата: <code>%s</code></p>
+</div></body></html>""" % (
+            html_escape(name), html_escape(name), html_escape(url), html_escape(link, quote=True), html_escape(pin)
+        )
+        body = page.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def client_checkin(self):
+        self.read_json()
+        auth = self.headers.get("Authorization", "")
+        if not auth.startswith("Bearer "):
+            self.send_json(401, {"error": "missing token"})
+            return
+        supplied_hash = sha256(auth[7:].strip())
+        gen = req_tls_gen(self)
+        with LOCK:
+            conn = db()
+            hit = None
+            for c in conn.execute(
+                "SELECT c.*, r.device_hash AS dh FROM clients c JOIN requests r ON r.id=c.request_id WHERE c.status='active'"
+            ).fetchall():
+                if c["dh"] and hmac.compare_digest(supplied_hash, c["dh"]):
+                    hit = c
+                    break
+            if hit is None:
+                conn.close()
+                self.send_json(401, {"error": "unknown token"})
+                return
+            if gen:
+                conn.execute("UPDATE clients SET last_seen=?, tls_gen=? WHERE id=?", (now_iso(), gen, hit["id"]))
+            else:
+                conn.execute("UPDATE clients SET last_seen=? WHERE id=?", (now_iso(), hit["id"]))
+            conn.commit()
+            conn.close()
+        maybe_retire_old_tls()
+        self.send_json(200, {"ok": True, "tls": {"current": tls_current_info()}})
+
+    def admin_tls_rotate(self):
+        if not admin_ok(self):
+            self.send_json(401, {"error": "admin token required"})
+            return
+        try:
+            with TLS_LOCK:
+                import tls_manager
+                state = tls_manager.load_state(BASE)
+                cur = tls_manager.current_gen(state)
+                if cur:
+                    with LOCK:
+                        conn = db()
+                        conn.execute(
+                            "UPDATE clients SET tls_gen=? WHERE status='active' AND (tls_gen IS NULL OR tls_gen='')",
+                            (str(cur.get("id")),),
+                        )
+                        conn.commit()
+                        conn.close()
+                new_state = tls_manager.rotate(BASE, "/etc/caddy/Caddyfile")
+                new_cur = tls_manager.current_gen(new_state) or {}
+                CONFIG["public_url"] = str(new_cur.get("url") or CONFIG.get("public_url") or "")
+        except Exception as e:
+            self.send_json(409, {"error": str(e)})
+            return
+        # Do not stop the old generation (which may be serving this very HTTP
+        # request) before the response is flushed; retire it shortly after.
+        status = server_status()
+        self.send_json(200, status)
+        timer = threading.Timer(2.0, maybe_retire_old_tls)
+        timer.daemon = True
+        timer.start()
+
     def route_post(self):
+        # Always consume the request body up front (cached by read_json), even
+        # for actions that ignore it; otherwise a keep-alive upstream connection
+        # would start the next request with leftover "{}" bytes.
+        self.read_json()
         path = self.path.split("?", 1)[0]
         if path == "/api/v2/request":
             if not rate_allow(self, "register", CONFIG.get("rate_limit_register_per_minute", 12)):
@@ -813,8 +1030,8 @@ class Handler(BaseHTTPRequestHandler):
                 created = now_iso()
                 expires = datetime.fromtimestamp(time.time() + int(CONFIG["request_ttl_seconds"]), timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
                 conn.execute(
-                    "INSERT INTO requests(id,name,machine_id,public_key,status,pending_hash,created,expires) VALUES(?,?,?,?,?,?,?,?)",
-                    (rid, name, machine, public_key, "pending", sha256(pending), created, expires),
+                    "INSERT INTO requests(id,name,machine_id,public_key,status,pending_hash,created,expires,tls_gen) VALUES(?,?,?,?,?,?,?,?,?)",
+                    (rid, name, machine, public_key, "pending", sha256(pending), created, expires, req_tls_gen(self)),
                 )
                 conn.commit()
                 status = "pending"
@@ -896,6 +1113,12 @@ class Handler(BaseHTTPRequestHandler):
                 "server_check": verdict["server_check"],
             })
             return
+        if path == "/api/v2/client/checkin":
+            self.client_checkin()
+            return
+        if path == "/api/v2/admin/tls/rotate":
+            self.admin_tls_rotate()
+            return
         if path == "/api/v2/admin/clients/import":
             self.admin_import()
             return
@@ -921,9 +1144,14 @@ class Handler(BaseHTTPRequestHandler):
                     conn.close()
                     self.send_json(401, {"error": "unknown token"})
                     return
-                conn.execute("UPDATE clients SET last_seen=? WHERE id=?", (now_iso(), hit["id"]))
+                gen = req_tls_gen(self)
+                if gen:
+                    conn.execute("UPDATE clients SET last_seen=?, tls_gen=? WHERE id=?", (now_iso(), gen, hit["id"]))
+                else:
+                    conn.execute("UPDATE clients SET last_seen=? WHERE id=?", (now_iso(), hit["id"]))
                 conn.commit()
                 conn.close()
+            maybe_retire_old_tls()
             self.send_json(200, {"ok": True})
             return
         if path == "/api/v2/report":
@@ -995,10 +1223,15 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 conn = db()
                 insert_report(conn, request_id, seen_id, body)
+                gen = req_tls_gen(self)
                 if seen_id:
-                    conn.execute("UPDATE clients SET last_seen=? WHERE id=?", (now_iso(), seen_id))
+                    if gen:
+                        conn.execute("UPDATE clients SET last_seen=?, tls_gen=? WHERE id=?", (now_iso(), gen, seen_id))
+                    else:
+                        conn.execute("UPDATE clients SET last_seen=? WHERE id=?", (now_iso(), seen_id))
                 conn.commit()
                 conn.close()
+            maybe_retire_old_tls()
             self.send_json(200, response)
             return
         self.send_json(404, {"error": "not found"})
@@ -1007,6 +1240,22 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         if path.startswith("/api/v2/admin/"):
             self.admin_get(path)
+            return
+        if path == "/api/v2/info":
+            if not rate_allow(self, "info", CONFIG.get("rate_limit_per_minute", 120)):
+                self.send_json(429, {"error": "too many requests"})
+                return
+            self.send_json(200, {
+                "ok": True,
+                "product": "Kiberkit",
+                "name": str(CONFIG.get("server_name") or "Киберкит Сервер"),
+                "version": server_version(),
+                "public_url": str(CONFIG.get("public_url") or ""),
+                "tls": {"current": tls_current_info()},
+            })
+            return
+        if path in ("/join", "/join/"):
+            self.send_join_page()
             return
         if path.startswith("/api/v2/request/") and not rate_allow(self, "poll", CONFIG.get("rate_limit_per_minute", 120)):
             self.send_json(429, {"error": "too many requests"})
@@ -1034,7 +1283,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(200, {"status": "expired"})
                 return
             if row["status"] == "approved" and row["profile"]:
-                body = {"status": "approved", "profile_id": "profile-" + rid, "profile": row["profile"]}
+                cur = tls_current_info()
+                body = {"status": "approved", "profile_id": "profile-" + rid, "profile": row["profile"],
+                        "control_url": cur.get("url") or str(CONFIG.get("public_url") or ""),
+                        "cert_pin": cur.get("cert_pin") or "", "tls_generation": cur.get("id") or ""}
                 if row["device_plain"]:
                     body["device_token"] = row["device_plain"]
                 conn.close()
@@ -1209,14 +1461,15 @@ class Handler(BaseHTTPRequestHandler):
                 expires = datetime.fromtimestamp(time.time() + int(CONFIG["request_ttl_seconds"]), timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
                 rid = "req_" + secrets.token_hex(8)
                 cid = "client_" + secrets.token_hex(8)
+                import_gen = req_tls_gen(self) or str(tls_current_info().get("id") or "")
                 conn.execute(
-                    "INSERT INTO requests(id,name,machine_id,public_key,status,pending_hash,created,expires,slot,ip,profile,device_hash,device_plain,approved_at) "
-                    "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (rid, name, machine, public_key, "approved", sha256(pending), now, expires, slot, ip, profile, sha256(device), None, now),
+                    "INSERT INTO requests(id,name,machine_id,public_key,status,pending_hash,created,expires,slot,ip,profile,device_hash,device_plain,approved_at,tls_gen) "
+                    "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (rid, name, machine, public_key, "approved", sha256(pending), now, expires, slot, ip, profile, sha256(device), None, now, import_gen),
                 )
                 conn.execute(
-                    "INSERT INTO clients(id,request_id,name,public_key,ip,slot,status,created) VALUES(?,?,?,?,?,?,?,?)",
-                    (cid, rid, name, public_key, ip, slot, "active", now),
+                    "INSERT INTO clients(id,request_id,name,public_key,ip,slot,status,created,tls_gen) VALUES(?,?,?,?,?,?,?,?,?)",
+                    (cid, rid, name, public_key, ip, slot, "active", now, import_gen),
                 )
                 conn.commit()
                 conn.close()

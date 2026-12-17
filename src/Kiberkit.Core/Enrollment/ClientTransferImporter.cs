@@ -84,8 +84,17 @@ public static class ClientTransferImporter
             if (controlUrl is null) throw new InvalidOperationException("control_url в пакете переноса должен быть https");
         }
 
+        string? certPin = null;
+        if (!string.IsNullOrWhiteSpace(package.CertPin))
+        {
+            certPin = CertPin.Normalize(package.CertPin)
+                ?? throw new InvalidOperationException("cert_pin в пакете переноса должен быть SHA-256 (64 hex)");
+        }
+
         var install = new ProfileInstaller(root).Install(
-            name, package.Profile!, package.DeviceToken!.Trim(), controlUrl: controlUrl);
+            name, package.Profile!, package.DeviceToken!.Trim(), controlUrl: controlUrl, certPin: certPin);
+        if (controlUrl is not null)
+            new ClientServerSettingsStore(root).Save(controlUrl, certPin, package.TargetServer);
 
         new EnrollmentStateStore(Path.Combine(root, "data", "enrollment.json")).Save(new EnrollmentState
         {

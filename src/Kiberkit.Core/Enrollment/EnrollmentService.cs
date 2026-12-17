@@ -1,4 +1,5 @@
 using Kiberkit.Core.Profiles;
+using Kiberkit.Core.Runtime;
 
 namespace Kiberkit.Core.Enrollment;
 
@@ -62,7 +63,10 @@ public sealed class EnrollmentService
             return new EnrollmentPollResult(status.Status, false, null);
         }
 
-        var install = _installer.Install(state.Name, status.Profile!, status.DeviceToken);
+        var controlUrl = ClientControlUrl.Normalize(status.ControlUrl) ?? _client.BaseUri.AbsoluteUri;
+        var pin = CertPin.Normalize(status.CertPin) ?? string.Empty;
+        var install = _installer.Install(state.Name, status.Profile!, status.DeviceToken, controlUrl: controlUrl, certPin: pin);
+        new ClientServerSettingsStore(_installer.Root).Save(controlUrl, pin);
         state.Status = "approved";
         _stateStore.Save(state);
         return new EnrollmentPollResult("approved", true, install);

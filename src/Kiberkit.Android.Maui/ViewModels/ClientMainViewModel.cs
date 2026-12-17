@@ -30,6 +30,7 @@ public sealed class ClientMainViewModel : ObservableObject
     private string? _installedProfile;
     private bool _busy;
     private bool _updating;
+    private bool _tlsChecking;
     private bool _loaded;
     private CancellationTokenSource? _statePoll;
     private UpdateService? _updateService;
@@ -243,6 +244,8 @@ public sealed class ClientMainViewModel : ObservableObject
         }
 
         RefreshEnrollmentStatus();
+        await ProcessPendingJoinAsync();
+        await CheckTlsAsync();
 
         if (_platform.AutoStart)
         {
@@ -254,6 +257,74 @@ public sealed class ClientMainViewModel : ObservableObject
         var state = _enrollmentState.Load();
         if (state is not null && !string.Equals(state.Status, "approved", StringComparison.OrdinalIgnoreCase))
             _ = PollLoopAsync(autoConnect: false);
+    }
+
+    /// <summary>Applies a pending kiberkit://enroll link and selects that server for enrollment.</summary>
+    public async Task<bool> ProcessPendingJoinAsync()
+    {
+        var path = Path.Combine(_root, "data", "pending-join.txt");
+        if (!File.Exists(path)) return false;
+        string link;
+        try
+        {
+            link = (await File.ReadAllTextAsync(path)).Trim();
+            File.Delete(path);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+        if (link.Length == 0) return false;
+        try
+        {
+            var data = ServerJoinLinkApplier.Apply(_root, link);
+            _enrollment = CreateEnrollmentClient();
+            var message = "Сервер выбран: " + data.Server.AbsoluteUri.TrimEnd('/') +
+                          (data.Pin.Length > 0 ? " · сертификат закреплён" : string.Empty);
+            EnrollStatus = message;
+            StatusText = "Сервер выбран";
+            IsEnrollExpanded = true;
+            await Task.CompletedTask;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            EnrollStatus = "Ссылка kiberkit://: " + ex.Message;
+            return false;
+        }
+    }
+
+    /// <summary>Checks the certificate generation and switches to the new URL/pin after rotation.</summary>
+    private async Task CheckTlsAsync()
+    {
+        if (_tlsChecking) return;
+        var profilePath = FindProfilePath();
+        var profileDir = profilePath is null ? null : Path.GetDirectoryName(profilePath);
+        var clientDir = profileDir is null ? null : Path.GetDirectoryName(profileDir);
+        if (clientDir is null) return;
+        var tokenPath = Path.Combine(clientDir, "device-token.txt");
+        if (!File.Exists(tokenPath)) return;
+        var profile = Path.GetFileName(clientDir);
+        _tlsChecking = true;
+        try
+        {
+            var token = (await File.ReadAllTextAsync(tokenPath)).Trim();
+            if (token.Length == 0) return;
+            var outcome = await ServerTlsSync.CheckinAsync(_root, profile, token, null);
+            if (outcome.Changed)
+            {
+                _enrollment = CreateEnrollmentClient();
+                EnrollStatus = "Сертификат сервера обновлён";
+                StatusText = "Сертификат обновлён";
+            }
+        }
+        catch (Exception)
+        {
+        }
+        finally
+        {
+            _tlsChecking = false;
+        }
     }
 
     public void OnAppearing()
@@ -434,7 +505,9 @@ public sealed class ClientMainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            EnrollStatus = "error: " + ex.Message;
+            EnrollStatus = "error: " + ex.GetType().Name + ": " + ex.Message +
+                           (ex.InnerException is null ? string.Empty : " / " + ex.InnerException.Message);
+            _platform.LogInfo("KiberkitEnroll", ex.ToString());
         }
         finally
         {
@@ -496,8 +569,8 @@ public sealed class ClientMainViewModel : ObservableObject
         var profileName = profilePath is null
             ? null
             : Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(profilePath)) ?? string.Empty);
-        var control = ClientControlUrl.ResolveBase(null, _root, profileName);
-        return new EnrollmentClient(_enrollmentHttp, control is null ? null : new Uri(control));
+        var connection = ClientControlUrl.Resolve(null, _root, profileName);
+        return EnrollmentClient.CreatePinned(connection.BaseUri, connection.Pin);
     }
 
     private async Task ImportTransferAsync()

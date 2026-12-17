@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using System.Text.Json;
 using Kiberkit.Core.Enrollment;
 using Kiberkit.Core.Json;
+using Kiberkit.Core.Qr;
+using Kiberkit.Core.Runtime;
 using Kiberkit.Core.Mvvm;
 using Kiberkit.Core.Update;
 
@@ -111,7 +113,13 @@ public sealed class AdminMainViewModel : ObservableObject
     private string _editSshKeyPath = string.Empty;
     private string _editRemoteDir = "/opt/kiberkit-control";
     private string _editControlUrl = "https://kiberkit.duckdns.org";
+    private string _editTlsPin = string.Empty;
     private string _editDescription = string.Empty;
+    private string _tlsStatusText = "TLS: -";
+    private string _joinUrl = string.Empty;
+    private string _joinWindowsLink = string.Empty;
+    private string _joinPin = string.Empty;
+    private byte[]? _joinQrPng;
     private string _editAdminToken = string.Empty;
 
     private bool _isWriteEnabled;
@@ -156,6 +164,7 @@ public sealed class AdminMainViewModel : ObservableObject
         ReprofileCommand = new AsyncRelayCommand(ReprofileAsync, () => CanWrite && SelectedRequest?.Status == "approved");
         RevokeCommand = new AsyncRelayCommand(RevokeAsync, () => CanWrite && SelectedClient?.Status == "active");
         MoveClientCommand = new AsyncRelayCommand(MoveClientAsync, () => CanMoveClient);
+        RotateTlsCommand = new AsyncRelayCommand(RotateTlsAsync, () => CanWrite && SelectedServer is { IsDraft: false } && !_busy);
         CheckLinkCommand = new AsyncRelayCommand(CheckLinkAsync);
         CopyTransferInfoCommand = new RelayCommand(() => { if (!string.IsNullOrEmpty(LastMoveSummary)) StatusLine = LastMoveSummary; });
         ApproveItemCommand = new AsyncRelayCommand<AdminRequestItem>(async item => { SelectedRequest = item; await ApproveAsync(); }, item => _isWriteEnabled && item.Status == "pending");
@@ -194,6 +203,7 @@ public sealed class AdminMainViewModel : ObservableObject
     public AsyncRelayCommand ReprofileCommand { get; }
     public AsyncRelayCommand RevokeCommand { get; }
     public AsyncRelayCommand MoveClientCommand { get; }
+    public AsyncRelayCommand RotateTlsCommand { get; }
     public AsyncRelayCommand CheckLinkCommand { get; }
     public RelayCommand CopyTransferInfoCommand { get; }
     public AsyncRelayCommand<AdminRequestItem> ApproveItemCommand { get; }
@@ -317,7 +327,13 @@ public sealed class AdminMainViewModel : ObservableObject
     public string EditSshKeyPath { get => _editSshKeyPath; set => SetProperty(ref _editSshKeyPath, value); }
     public string EditRemoteDir { get => _editRemoteDir; set => SetProperty(ref _editRemoteDir, value); }
     public string EditControlUrl { get => _editControlUrl; set => SetProperty(ref _editControlUrl, value); }
+    public string EditTlsPin { get => _editTlsPin; set => SetProperty(ref _editTlsPin, value); }
     public string EditDescription { get => _editDescription; set => SetProperty(ref _editDescription, value); }
+    public string TlsStatusText { get => _tlsStatusText; set => SetProperty(ref _tlsStatusText, value); }
+    public string JoinUrl { get => _joinUrl; set => SetProperty(ref _joinUrl, value); }
+    public string JoinWindowsLink { get => _joinWindowsLink; set => SetProperty(ref _joinWindowsLink, value); }
+    public string JoinPin { get => _joinPin; set => SetProperty(ref _joinPin, value); }
+    public byte[]? JoinQrPng { get => _joinQrPng; set => SetProperty(ref _joinQrPng, value); }
     public string EditAdminToken { get => _editAdminToken; set => SetProperty(ref _editAdminToken, value); }
 
     public async Task InitializeAsync(CancellationToken ct = default)
@@ -337,6 +353,7 @@ public sealed class AdminMainViewModel : ObservableObject
         EditSshKeyPath = server?.SshKeyPath ?? string.Empty;
         EditRemoteDir = server?.RemoteDir ?? "/opt/kiberkit-control";
         EditControlUrl = server?.ControlUrl ?? "https://kiberkit.duckdns.org";
+        EditTlsPin = server?.TlsPin ?? string.Empty;
         EditDescription = server?.Description ?? string.Empty;
         EditAdminToken = string.Empty;
     }
@@ -388,10 +405,13 @@ public sealed class AdminMainViewModel : ObservableObject
             AutoApproveActive = false;
             ServerDetails = "заполните имя и хост, затем СОХРАНИТЬ";
             StatusLine = "новый сервер: заполните настройки";
+            ResetTlsView();
             UpdateActionStates();
             return;
         }
         SaveDocument();
+        ResetTlsView();
+        TlsStatusText = "TLS: проверка...";
         ServerStatusText = "проверка...";
         ServerReachable = false;
         AutoApproveText = "Автоодобрение: —";
@@ -440,8 +460,14 @@ public sealed class AdminMainViewModel : ObservableObject
             SshKeyPath = EditSshKeyPath,
             RemoteDir = EditRemoteDir,
             ControlUrl = EditControlUrl,
+            TlsPin = EditTlsPin,
             Description = EditDescription,
         });
+        if (profile.TlsPin.Length > 0 && !CertPin.IsValid(profile.TlsPin))
+        {
+            StatusLine = "TLS pin: нужно 64 hex-символа SHA-256 или пусто";
+            return false;
+        }
         return true;
     }
 
@@ -451,7 +477,8 @@ public sealed class AdminMainViewModel : ObservableObject
         !string.Equals(a.SshUser, b.SshUser, StringComparison.Ordinal) ||
         !string.Equals(a.SshKeyPath, b.SshKeyPath, StringComparison.OrdinalIgnoreCase) ||
         !string.Equals(a.RemoteDir, b.RemoteDir, StringComparison.Ordinal) ||
-        !string.Equals(a.ControlUrl, b.ControlUrl, StringComparison.OrdinalIgnoreCase);
+        !string.Equals(a.ControlUrl, b.ControlUrl, StringComparison.OrdinalIgnoreCase) ||
+        !string.Equals(a.TlsPin, b.TlsPin, StringComparison.OrdinalIgnoreCase);
 
     private bool Confirm(string message) => _options.Confirm?.Invoke(message) ?? true;
     private Task<bool> ConfirmAsync(string message) =>
@@ -872,6 +899,7 @@ public sealed class AdminMainViewModel : ObservableObject
             AutoApproveText = "Автоодобрение: —";
             AutoApproveActive = false;
             ServerDetails = SelectedServer is null ? string.Empty : SelectedServer.Host;
+            ResetTlsView();
             return;
         }
         ServerStatusText = status.Ok ? "ДОСТУПЕН" : "НЕДОСТУПЕН";
@@ -884,6 +912,117 @@ public sealed class AdminMainViewModel : ObservableObject
             $"{status.Container}\npeers: {status.Peers}\n{status.Awg}\n{status.Go}\n" +
             $"версия: {(string.IsNullOrWhiteSpace(status.Version) ? "-" : status.Version)} · правил: {status.ProfileRules}" +
             (string.IsNullOrWhiteSpace(status.PublicUrl) ? string.Empty : "\n" + status.PublicUrl);
+
+        var server = SelectedServer;
+        if (server is not null && status.Tls?.Current is { } current && !string.IsNullOrWhiteSpace(current.Url))
+        {
+            var newUrl = current.Url.Trim().TrimEnd('/');
+            var newPin = CertPin.Normalize(current.CertPin) ?? string.Empty;
+            if (!string.Equals(server.ControlUrl, newUrl, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(server.TlsPin, newPin, StringComparison.OrdinalIgnoreCase))
+            {
+                RemoveClient(server.Id);
+                server.ControlUrl = newUrl;
+                server.TlsPin = newPin;
+                SaveDocument();
+                foreach (var tab in ServerTabs) tab.Refresh();
+                if (ReferenceEquals(SelectedServer, server))
+                {
+                    EditControlUrl = server.ControlUrl;
+                    EditTlsPin = server.TlsPin;
+                }
+            }
+        }
+        UpdateTlsView(status, server);
+    }
+
+    private void ResetTlsView()
+    {
+        TlsStatusText = "TLS: -";
+        JoinUrl = string.Empty;
+        JoinWindowsLink = string.Empty;
+        JoinPin = string.Empty;
+        JoinQrPng = null;
+    }
+
+    private void UpdateTlsView(AdminServerStatus status, ServerProfile? server)
+    {
+        var tls = status.Tls;
+        var url = (tls?.Current?.Url ?? string.Empty).Trim().TrimEnd('/');
+        if (url.Length == 0) url = (status.PublicUrl ?? string.Empty).Trim().TrimEnd('/');
+        var pin = CertPin.Normalize(tls?.Current?.CertPin) ?? string.Empty;
+
+        if (tls is null)
+        {
+            TlsStatusText = url.Length == 0 ? "TLS: нет данных" : "TLS: " + url;
+        }
+        else if (!tls.Managed)
+        {
+            TlsStatusText = "TLS: публичный сертификат (без pin)" + (url.Length == 0 ? string.Empty : "\nURL: " + url);
+        }
+        else
+        {
+            var text = $"TLS: самоподписанный · поколение {tls.Current?.Id}" +
+                       (url.Length == 0 ? string.Empty : "\nURL: " + url) +
+                       (pin.Length == 0 ? string.Empty : "\npin: " + pin);
+            var generations = tls.Generations ?? [];
+            if (generations.Count > 1)
+            {
+                text += "\nПоколения: " + string.Join(", ", generations.Select(g =>
+                    $"{g.Id}{(g.Current ? " (текущее)" : string.Empty)}: клиентов {g.Clients}"));
+            }
+            TlsStatusText = text;
+        }
+
+        JoinPin = pin;
+        if (url.Length == 0 || ClientControlUrl.Parse(url) is not { } serverUri)
+        {
+            JoinUrl = string.Empty;
+            JoinWindowsLink = string.Empty;
+            JoinQrPng = null;
+            return;
+        }
+        try
+        {
+            var joinUrl = ServerJoinLink.BuildJoinPageUrl(serverUri);
+            JoinUrl = joinUrl;
+            JoinWindowsLink = ServerJoinLink.Build(serverUri, pin, server?.Name);
+            JoinQrPng = joinUrl.Length <= 213 ? QrCode.EncodePng(joinUrl, 4, 4) : null;
+        }
+        catch (Exception)
+        {
+            JoinUrl = string.Empty;
+            JoinWindowsLink = string.Empty;
+            JoinQrPng = null;
+        }
+    }
+
+    private async Task RotateTlsAsync()
+    {
+        if (!EnsureWrite()) return;
+        var server = SelectedServer;
+        if (server is null || server.IsDraft) { StatusLine = "выберите сохранённый сервер"; return; }
+        if (!await ConfirmAsync(
+                $"Перевыпустить TLS-сертификат сервера <{server.Name}> ({server.Host})?\n\n" +
+                "Будет выпущено новое поколение самоподписанного сертификата на новом HTTPS-порту. " +
+                "Новые клиенты, QR-код и ссылка сразу переключатся на него. " +
+                "Старый сертификат останется в работе, пока на нём есть активные клиенты; " +
+                "после их перехода на новый он будет удалён автоматически."))
+            return;
+        try
+        {
+            StatusLine = "Ротация TLS-сертификата...";
+            var client = await GetClientAsync(server, default);
+            var status = await client.RotateTlsAsync();
+            ApplyServer(status);
+            StatusLine = status.Tls?.Current is { } cur && !string.IsNullOrWhiteSpace(cur.Url)
+                ? $"Сертификат перевыпущен: поколение {cur.Id} · {cur.Url}"
+                : "Сертификат перевыпущен";
+        }
+        catch (Exception ex)
+        {
+            StatusLine = "Ошибка ротации TLS: " + ex.Message;
+        }
     }
 
     private static AdminReportRow MapReport(AdminReportItem item, string serverName = "")
@@ -1032,6 +1171,7 @@ public sealed class AdminMainViewModel : ObservableObject
         ReprofileCommand.RaiseCanExecuteChanged();
         RevokeCommand.RaiseCanExecuteChanged();
         MoveClientCommand.RaiseCanExecuteChanged();
+        RotateTlsCommand.RaiseCanExecuteChanged();
         CheckLinkCommand.RaiseCanExecuteChanged();
         ApproveItemCommand.RaiseCanExecuteChanged();
         RejectItemCommand.RaiseCanExecuteChanged();
@@ -1046,6 +1186,7 @@ public sealed class AdminMainViewModel : ObservableObject
         ReprofileCommand.RaiseCanExecuteChanged();
         RevokeCommand.RaiseCanExecuteChanged();
         MoveClientCommand.RaiseCanExecuteChanged();
+        RotateTlsCommand.RaiseCanExecuteChanged();
         TestSshCommand.RaiseCanExecuteChanged();
         DeployServerCommand.RaiseCanExecuteChanged();
         DeleteServerCommand.RaiseCanExecuteChanged();

@@ -18,6 +18,7 @@ public interface IAdminServerClient
     Task<ControlActionResult> RevokeClientAsync(string id, CancellationToken ct = default);
     Task<ClientExport> ExportClientAsync(string id, CancellationToken ct = default);
     Task<ClientImportResult> ImportClientAsync(ClientImportRequest request, CancellationToken ct = default);
+    Task<AdminServerStatus> RotateTlsAsync(CancellationToken ct = default);
 }
 
 public sealed class ServerProfile
@@ -29,6 +30,7 @@ public sealed class ServerProfile
     public string SshUser { get; set; } = "root";
     public string SshKeyPath { get; set; } = string.Empty;
     public string ControlUrl { get; set; } = string.Empty;
+    public string TlsPin { get; set; } = string.Empty;
     public string RemoteDir { get; set; } = "/opt/kiberkit-control";
     public string Description { get; set; } = string.Empty;
     [JsonIgnore] public bool IsDraft { get; set; }
@@ -43,6 +45,7 @@ public sealed class ServerProfile
         profile.SshUser = string.IsNullOrWhiteSpace(profile.SshUser) ? "root" : profile.SshUser.Trim();
         profile.SshKeyPath = profile.SshKeyPath?.Trim() ?? string.Empty;
         profile.ControlUrl = (profile.ControlUrl ?? string.Empty).Trim().TrimEnd('/');
+        profile.TlsPin = (profile.TlsPin ?? string.Empty).Trim().ToLowerInvariant();
         var remoteDir = string.IsNullOrWhiteSpace(profile.RemoteDir) ? "/opt/kiberkit-control" : profile.RemoteDir.Trim().TrimEnd('/');
         profile.RemoteDir = System.Text.RegularExpressions.Regex.IsMatch(remoteDir, "^/[A-Za-z0-9_./-]+$") ? remoteDir : "/opt/kiberkit-control";
         profile.Description = profile.Description?.Trim() ?? string.Empty;
