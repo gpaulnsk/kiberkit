@@ -546,7 +546,8 @@ public sealed class AdminTests : IDisposable
         Assert.NotNull(vm.SelectedServer);
         Assert.Equal("https://192.0.2.10:8444", vm.SelectedServer!.ControlUrl);
         Assert.Equal(pin, vm.SelectedServer.TlsPin);
-        Assert.Equal("https://192.0.2.10:8444/join", vm.JoinUrl);
+        Assert.StartsWith("https://kiberkit.duckdns.org/join/", vm.JoinUrl);
+        Assert.DoesNotContain(" ", vm.JoinUrl);
         Assert.StartsWith("kiberkit://enroll?server=", vm.JoinWindowsLink);
         Assert.Contains(pin, vm.JoinWindowsLink);
         Assert.NotNull(vm.JoinQrPng);

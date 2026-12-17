@@ -984,7 +984,7 @@ public sealed class AdminMainViewModel : ObservableObject
         }
         try
         {
-            var joinUrl = ServerJoinLink.BuildJoinPageUrl(serverUri);
+            var joinUrl = ServerJoinLink.BuildShareLink(serverUri, pin, server?.Name);
             JoinUrl = joinUrl;
             JoinWindowsLink = ServerJoinLink.Build(serverUri, pin, server?.Name);
             JoinQrPng = joinUrl.Length <= 213 ? QrCode.EncodePng(joinUrl, 4, 4) : null;

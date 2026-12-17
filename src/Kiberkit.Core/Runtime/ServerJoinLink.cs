@@ -113,12 +113,31 @@ public static class ServerJoinLink
         return builder.ToString();
     }
 
+    public const string DefaultShareBase = "https://kiberkit.duckdns.org";
+
     public static string BuildJoinPageUrl(Uri server)
     {
         ArgumentNullException.ThrowIfNull(server);
         var normalized = ClientControlUrl.Parse(server.AbsoluteUri)
             ?? throw new ArgumentException("server url must be https or loopback http", nameof(server));
         return normalized.AbsoluteUri.TrimEnd('/') + "/join";
+    }
+
+    /// <summary>
+    /// Clean HTTPS link for messengers: https://kiberkit.duckdns.org/join/&lt;base64url(server|pin|name)&gt;.
+    /// The landing page downloads the client for the user's OS and offers kiberkit://enroll.
+    /// </summary>
+    public static string BuildShareLink(Uri server, string? pin, string? name = null, string? shareBase = null)
+    {
+        ArgumentNullException.ThrowIfNull(server);
+        var normalized = ClientControlUrl.Parse(server.AbsoluteUri)
+            ?? throw new ArgumentException("server url must be https or loopback http", nameof(server));
+        var normalizedPin = string.IsNullOrWhiteSpace(pin) ? string.Empty
+            : CertPin.Normalize(pin) ?? throw new ArgumentException("cert pin must be a 64-character SHA-256 hex string", nameof(pin));
+        var payload = normalized.AbsoluteUri.TrimEnd('/') + "|" + normalizedPin + "|" + (name ?? string.Empty).Trim();
+        var token = Convert.ToBase64String(Encoding.UTF8.GetBytes(payload)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var root = string.IsNullOrWhiteSpace(shareBase) ? DefaultShareBase : shareBase!.Trim().TrimEnd('/');
+        return root + "/join/" + token;
     }
 
     public static ServerJoinLinkData? Parse(string? value)

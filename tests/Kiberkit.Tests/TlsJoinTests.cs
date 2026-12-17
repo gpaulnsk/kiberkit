@@ -50,6 +50,14 @@ public sealed class TlsJoinTests : IDisposable
         Assert.Null(ServerJoinLink.Parse("kiberkit://enroll?server=ftp://example.test"));
         Assert.Null(ServerJoinLink.Parse("kiberkit://enroll?server=https%3A%2F%2Fexample.test&pin=bad"));
         Assert.Equal("https://example.test/join", ServerJoinLink.BuildJoinPageUrl(new Uri("https://example.test")));
+
+        var share = ServerJoinLink.BuildShareLink(new Uri("https://77.221.137.215:8452"), PinA, "Delta");
+        Assert.StartsWith("https://kiberkit.duckdns.org/join/", share);
+        Assert.DoesNotContain("?", share);
+        var token = share[(share.LastIndexOf('/') + 1)..];
+        var b64 = token.Replace('-', '+').Replace('_', '/');
+        b64 = b64.PadRight(b64.Length + (4 - b64.Length % 4) % 4, '=');
+        Assert.Equal("https://77.221.137.215:8452|" + PinA + "|Delta", Encoding.UTF8.GetString(Convert.FromBase64String(b64)));
     }
 
     [Fact]

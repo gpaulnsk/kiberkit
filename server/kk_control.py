@@ -855,6 +855,28 @@ def approve_request_locked(conn, row, requested_slot=None):
         raise
 
 
+def decode_join_token(token):
+    """Share token: urlsafe-base64 of server_url|pin|name (name optional)."""
+    try:
+        text = str(token or "").strip().strip("/")
+        if not text or len(text) > 1024:
+            return None
+        pad = "=" * (-len(text) % 4)
+        raw = base64.urlsafe_b64decode((text + pad).encode("ascii")).decode("utf-8")
+        parts = raw.split("|", 2)
+        url = parts[0].strip().rstrip("/")
+        pin = parts[1].strip().lower() if len(parts) > 1 else ""
+        name = parts[2].strip()[:80] if len(parts) > 2 else ""
+        u = urlparse(url)
+        if u.scheme not in ("http", "https") or not u.netloc:
+            return None
+        if pin and not re.fullmatch(r"[0-9a-f]{64}", pin):
+            return None
+        return {"id": "", "url": url, "cert_pin": pin, "name": name}
+    except Exception:
+        return None
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "KiberkitControl/1"
     protocol_version = "HTTP/1.1"
@@ -921,11 +943,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-    def send_join_page(self):
-        cur = tls_current_info()
+    def send_join_page(self, target=None):
+        cur = target or tls_current_info()
         url = str(cur.get("url") or "").rstrip("/")
         pin = str(cur.get("cert_pin") or "")
-        name = str(CONFIG.get("server_name") or "Киберкит Сервер")
+        name = str(cur.get("name") or CONFIG.get("server_name") or "Киберкит Сервер")
         enroll_parts = ["kiberkit://enroll?server=" + quote(url, safe="")]
         if pin:
             enroll_parts.append("pin=" + quote(pin, safe=""))
@@ -1306,11 +1328,18 @@ a.sec{background:#302C2C;border:1px solid #3D3838}code{word-break:break-all;colo
                 "tls": {"current": tls_current_info()},
             })
             return
+        if path in ("/join/download", "/join/download/", "/join/windows", "/join/android"):
+            self.send_download(path)
+            return
         if path in ("/join", "/join/"):
             self.send_join_page()
             return
-        if path in ("/join/download", "/join/download/", "/join/windows", "/join/android"):
-            self.send_download(path)
+        if path.startswith("/join/"):
+            target = decode_join_token(path[len("/join/"):].strip("/"))
+            if target is None:
+                self.send_json(404, {"error": "invalid or expired invitation link"})
+                return
+            self.send_join_page(target)
             return
         if path.startswith("/api/v2/request/") and not rate_allow(self, "poll", CONFIG.get("rate_limit_per_minute", 120)):
             self.send_json(429, {"error": "too many requests"})

@@ -3,7 +3,22 @@
 > Для новой сессии сначала прочитать `HANDOFF.md` (статус + план P0/P1/P2),
 > затем этот файл и `git log --oneline -6`.
 
-Обновлено: 17.12.2026. Текущая версия: **0.7.2** (Windows/Android/Admin/Server, VersionCode 702) — self-signed TLS, компактная админка, `/join` со скачиванием клиента.
+Обновлено: 17.12.2026. Текущая версия: **0.7.3** (Windows/Android/Admin/Server, VersionCode 703) — self-signed TLS, компактная админка, доменная ссылка-приглашение со скачиванием клиента.
+
+## 0.7.3 — доменная ссылка для мессенджеров (полностью синяя)
+
+- **Причина:** WhatsApp Web не делал кликабельной ссылку с IP:портом (`https://77.221.137.215:8452/join`), а `kiberkit://` не распознавался как ссылка.
+- **Решение:** админка формирует normal HTTPS-ссылку на публичном домене без порта:
+  `https://kiberkit.duckdns.org/join/<base64url(server|pin|name)>` — WhatsApp/Telegram
+  выделяют её целиком; страница `/join/<token>` на `kk_control.py` валидирует токен,
+  показывает целевой сервер/pin, сама запускает скачивание клиента под ОС
+  (`/join/windows` → setup.exe, `/join/android` → APK) и оставляет кнопку
+  «Открыть в Киберкит» с внедрённым `kiberkit://enroll?...`.
+- **Проверено:** ссылка на Delta открывает страницу с `Server: https://77.221.137.215:8452`
+  и кнопкой `kiberkit://enroll?...name=Delta`; `/join/windows` отдаёт
+  `302` → `https://kiberkit.duckdns.org/downloads/kiberkit-setup.exe` →
+  `application/x-msdownload`; тесты 105 PASS; серверный код развёрнут на обоих VPS.
+- **Релиз 0.7.3:** VersionCode 703, артефакты/манифесты/сайт/GitHub обновляются.
 
 ## 0.7.2 — ссылка для мессенджера: `/join` сама скачивает клиента
 
