@@ -18,7 +18,15 @@
   и кнопкой `kiberkit://enroll?...name=Delta`; `/join/windows` отдаёт
   `302` → `https://kiberkit.duckdns.org/downloads/kiberkit-setup.exe` →
   `application/x-msdownload`; тесты 105 PASS; серверный код развёрнут на обоих VPS.
-- **Релиз 0.7.3:** VersionCode 703, артефакты/манифесты/сайт/GitHub обновляются.
+- **Релиз 0.7.3 (17.12.2026):** VersionCode 703; тесты 105 PASS; CI windows
+  success; Android AAB/APK и admin APK собраны на VM (0.7.3/703);
+  GitHub-релиз `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.7.3`;
+  манифесты `updates/*` = 0.7.3, артефакты и `index.html` выложены на сайт
+  (бэкап 0.7.2 — `/root/kk-backup-072`), VERSION на обоих VPS = 0.7.3;
+  хост-клиент и админка обновлены до 0.7.3.0 (бэкапы
+  `backup-072-{client,admin}.zip`), прокси 7890 → 204.
+  Новая ссылка в админке: `https://kiberkit.duckdns.org/join/<token>` — без
+  IP:порта, полностью выделяется мессенджером.
 
 ## 0.7.2 — ссылка для мессенджера: `/join` сама скачивает клиента
 
