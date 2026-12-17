@@ -943,11 +943,17 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-    def send_join_page(self, target=None):
+    def send_join_page(self, target=None, token=None):
         cur = target or tls_current_info()
         url = str(cur.get("url") or "").rstrip("/")
         pin = str(cur.get("cert_pin") or "")
         name = str(cur.get("name") or CONFIG.get("server_name") or "Киберкит Сервер")
+        if token:
+            win_dl = "https://kiberkit.duckdns.org/join/%s/windows" % token
+            android_dl = "https://kiberkit.duckdns.org/join/%s/android" % token
+        else:
+            win_dl = "/join/windows"
+            android_dl = "/join/android"
         enroll_parts = ["kiberkit://enroll?server=" + quote(url, safe="")]
         if pin:
             enroll_parts.append("pin=" + quote(pin, safe=""))
@@ -970,23 +976,25 @@ a.sec{background:#302C2C;border:1px solid #3D3838}code{word-break:break-all;colo
 <h2>%s</h2><p>Сервер: <code>%s</code></p>
 <p class="small">%s</p>
 <p class="small">Ссылка сама начнёт скачивание клиента для вашего устройства. Если браузер его заблокировал — нажмите кнопку ниже.</p>
-<a class="btn" href="/join/windows">Скачать для Windows (.exe)</a>
-<a class="btn" href="/join/android">Скачать для Android (.apk)</a>
-<p class="small">1. Установите скачанный клиент. 2. Вернитесь на эту страницу или отсканируйте QR ещё раз. 3. Нажмите «Открыть в Киберкит» — сервер и отпечаток подставятся автоматически.</p>
+<a class="btn" href="%s">Скачать для Windows (.exe)</a>
+<a class="btn" href="%s">Скачать для Android (.apk)</a>
+<p class="small">Windows: установщик уже настроен на этот сервер — после запуска клиент сразу отправит заявку сюда. Android: установите APK и нажмите «Открыть в Киберкит».</p>
 <a class="btn sec" href="%s">Открыть в Киберкит (после установки)</a>
 <p class="small">Отпечаток сертификата: <code>%s</code></p>
 </div>
 <script>
 (function(){
   var ua = navigator.userAgent || "";
-  var src = /Android/i.test(ua) ? "/join/android" : (/Windows/i.test(ua) ? "/join/windows" : "");
+  var src = /Android/i.test(ua) ? "%s" : (/Windows/i.test(ua) ? "%s" : "");
   if (!src) return;
   try { var f = document.createElement("iframe"); f.style.display = "none"; f.src = src; document.body.appendChild(f); } catch (e) {}
 })();
 </script>
 </body></html>""" % (
             html_escape(name), html_escape(name), html_escape(url), html_escape(cert_note),
-            html_escape(link, quote=True), html_escape(pin)
+            html_escape(win_dl, quote=True), html_escape(android_dl, quote=True),
+            html_escape(link, quote=True), html_escape(pin),
+            html_escape(android_dl, quote=True), html_escape(win_dl, quote=True)
         )
         body = page.encode("utf-8")
         self.send_response(200)
@@ -996,20 +1004,65 @@ a.sec{background:#302C2C;border:1px solid #3D3838}code{word-break:break-all;colo
         self.end_headers()
         self.wfile.write(body)
 
-    def send_download(self, path):
+    def _configured_windows_installer(self, token, target):
+        try:
+            u = urlparse(str(target.get("url") or ""))
+            host = (u.hostname or "").lower()
+            if u.scheme != "https" or not re.fullmatch(r"[a-z0-9.-]{1,100}", host):
+                return None
+            port = u.port or 443
+            pin = str(target.get("cert_pin") or "").lower()
+            if pin and not re.fullmatch(r"[0-9a-f]{64}", pin):
+                return None
+            fname = "kiberkit-setup-%s_%d_%s.exe" % (host, int(port), pin)
+            base_dir = str(CONFIG.get("downloads_dir") or os.environ.get("KK_DOWNLOADS_DIR") or "/var/www/kit/downloads")
+            src = os.path.join(base_dir, "kiberkit-setup.exe")
+            if not os.path.isfile(src):
+                return None
+            invdir = os.path.join(base_dir, "invites")
+            os.makedirs(invdir, exist_ok=True)
+            dst = os.path.join(invdir, fname)
+            if (not os.path.isfile(dst) or os.path.getsize(dst) != os.path.getsize(src)
+                    or os.path.getmtime(src) > os.path.getmtime(dst)):
+                tmp = dst + ".tmp"
+                shutil.copyfile(src, tmp)
+                os.replace(tmp, dst)
+                try:
+                    os.chmod(invdir, 0o755)
+                    os.chmod(dst, 0o644)
+                except Exception:
+                    pass
+            base = str(CONFIG.get("download_base_url") or os.environ.get("KK_DOWNLOAD_BASE") or "https://kiberkit.duckdns.org/downloads").rstrip("/")
+            return base + "/invites/" + fname
+        except Exception:
+            return None
+
+    def send_download(self, kind=None, token=None, target=None, path="/join/download"):
         ua = (self.headers.get("User-Agent", "") or "").lower()
-        if path in ("/join/windows", "/join/windows/"):
-            target = self._download_target("windows")
-        elif path in ("/join/android", "/join/android/"):
-            target = self._download_target("android")
-        elif "android" in ua:
-            target = self._download_target("android")
-        elif "windows" in ua:
-            target = self._download_target("windows")
-        else:
-            self.send_redirect("/join")
+        if kind is None:
+            if path in ("/join/windows", "/join/windows/"):
+                kind = "windows"
+            elif path in ("/join/android", "/join/android/"):
+                kind = "android"
+            elif "android" in ua:
+                kind = "android"
+            elif "windows" in ua:
+                kind = "windows"
+        if kind == "windows" and token and target:
+            cfg_url = self._configured_windows_installer(token, target)
+            if cfg_url:
+                self.send_redirect(cfg_url)
+                return
+            # Second VPS may not host downloads: bounce to the public site.
+            self.send_redirect("https://kiberkit.duckdns.org/join/%s/windows" % token)
             return
-        self.send_redirect(target)
+        if kind == "windows":
+            self.send_redirect(self._download_target("windows"))
+            return
+        if kind == "android":
+            self.send_redirect(self._download_target("android"))
+            return
+        self.send_redirect("/join")
 
     def client_checkin(self):
         self.read_json()
@@ -1329,17 +1382,28 @@ a.sec{background:#302C2C;border:1px solid #3D3838}code{word-break:break-all;colo
             })
             return
         if path in ("/join/download", "/join/download/", "/join/windows", "/join/android"):
-            self.send_download(path)
+            self.send_download(path=path)
             return
         if path in ("/join", "/join/"):
             self.send_join_page()
             return
-        if path.startswith("/join/"):
-            target = decode_join_token(path[len("/join/"):].strip("/"))
+        m_join_dl = re.match(r"^/join/([A-Za-z0-9_-]+)/(windows|android)$", path)
+        if m_join_dl:
+            token = m_join_dl.group(1)
+            target = decode_join_token(token)
             if target is None:
                 self.send_json(404, {"error": "invalid or expired invitation link"})
                 return
-            self.send_join_page(target)
+            self.send_download(kind=m_join_dl.group(2), token=token, target=target)
+            return
+        m_join = re.match(r"^/join/([A-Za-z0-9_-]+)$", path)
+        if m_join:
+            token = m_join.group(1)
+            target = decode_join_token(token)
+            if target is None:
+                self.send_json(404, {"error": "invalid or expired invitation link"})
+                return
+            self.send_join_page(target, token)
             return
         if path.startswith("/api/v2/request/") and not rate_allow(self, "poll", CONFIG.get("rate_limit_per_minute", 120)):
             self.send_json(429, {"error": "too many requests"})

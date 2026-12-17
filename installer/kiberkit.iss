@@ -67,6 +67,69 @@ Type: filesandordirs; Name: "{app}\backups"
 Type: files; Name: "{app}\update.log"
 
 [Code]
+function GetInviteConfig(var ServerUrl, CertPin: String): Boolean;
+var
+  FileName, Rest, Host, Port, Pin: String;
+  P1, P2, I, PrefixLen: Integer;
+begin
+  Result := False;
+  ServerUrl := '';
+  CertPin := '';
+  FileName := ExtractFileName(ExpandConstant('{srcexe}'));
+  if Pos('kiberkit-setup-', LowerCase(FileName)) <> 1 then Exit;
+  PrefixLen := Length('kiberkit-setup-');
+  Rest := Copy(FileName, PrefixLen + 1, Length(FileName) - PrefixLen);
+  if LowerCase(Copy(Rest, Length(Rest) - 3, 4)) = '.exe' then
+    Rest := Copy(Rest, 1, Length(Rest) - 4);
+  P1 := 0;
+  P2 := 0;
+  for I := Length(Rest) downto 1 do
+  begin
+    if Rest[I] = '_' then
+    begin
+      if P2 = 0 then
+        P2 := I
+      else
+      begin
+        P1 := I;
+        Break;
+      end;
+    end;
+  end;
+  if (P1 <= 1) or (P2 <= P1 + 1) then Exit;
+  Host := Copy(Rest, 1, P1 - 1);
+  Port := Copy(Rest, P1 + 1, P2 - P1 - 1);
+  Pin := Copy(Rest, P2 + 1, Length(Rest) - P2);
+  if Host = '' then Exit;
+  if Port = '' then Port := '443';
+  if Port = '443' then
+    ServerUrl := 'https://' + Host
+  else
+    ServerUrl := 'https://' + Host + ':' + Port;
+  CertPin := Pin;
+  Result := True;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ServerUrl, CertPin, Dir, Path, Json: String;
+  SL: TStringList;
+begin
+  if CurStep <> ssInstall then Exit;
+  if not GetInviteConfig(ServerUrl, CertPin) then Exit;
+  Dir := ExpandConstant('{userappdata}\Kiberkit\Client\data');
+  ForceDirectories(Dir);
+  Path := Dir + '\server.json';
+  Json := '{"server_url":"' + ServerUrl + '","cert_pin":"' + CertPin + '","name":""}';
+  SL := TStringList.Create;
+  try
+    SL.Text := Json;
+    SL.SaveToFile(Path);
+  finally
+    SL.Free;
+  end;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ResultCode: Integer;
