@@ -1,4 +1,4 @@
-<Project>
+﻿<Project>
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
@@ -6,7 +6,7 @@
     <Deterministic>true</Deterministic>
     <Company>Kiberkit</Company>
     <Product>Kiberkit</Product>
-    <Version>0.7.0</Version>
-    <VersionCode>700</VersionCode>
+    <Version>0.7.1</Version>
+    <VersionCode>701</VersionCode>
   </PropertyGroup>
 </Project>
