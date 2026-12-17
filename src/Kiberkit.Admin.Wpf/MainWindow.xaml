@@ -71,7 +71,7 @@
 
             <Grid x:Name="ContentHost" Grid.Row="1" Margin="24,0,24,16">
 
-                <ScrollViewer x:Name="ServerPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer x:Name="ServerPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -130,7 +130,7 @@
                                                 <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Text="КИБЕРКИТ СЕРВЕР: НАСТРОЙКИ И СОСТОЯНИЕ" Style="{StaticResource CardTitle}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                            <TextBlock Text="НАСТРОЙКА" Style="{StaticResource CardTitle}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                             <Button x:Name="ServerRefreshButton" Grid.Column="1" Content="ПРОВЕРИТЬ / ОБНОВИТЬ" Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding RefreshCommand}" />
                                             <Button Grid.Column="2" Content="СОХРАНИТЬ" Style="{StaticResource PrimaryButton}" FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding UpdateServerCommand}" />
                                             <Button Grid.Column="3" Content="УДАЛИТЬ" Style="{StaticResource DangerButton}" FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding DeleteServerCommand}" />
@@ -142,16 +142,16 @@
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
                                             <Grid.RowDefinitions>
-                                                <RowDefinition Height="30" />
-                                                <RowDefinition Height="30" />
-                                                <RowDefinition Height="30" />
-                                                <RowDefinition Height="30" />
-                                                <RowDefinition Height="30" />
-                                                <RowDefinition Height="30" />
-                                                <RowDefinition Height="30" />
-                                                <RowDefinition Height="30" />
-                                                <RowDefinition Height="30" />
-                                                <RowDefinition Height="30" />
+                                                <RowDefinition Height="28" />
+                                                <RowDefinition Height="28" />
+                                                <RowDefinition Height="28" />
+                                                <RowDefinition Height="28" />
+                                                <RowDefinition Height="28" />
+                                                <RowDefinition Height="28" />
+                                                <RowDefinition Height="28" />
+                                                <RowDefinition Height="28" />
+                                                <RowDefinition Height="28" />
+                                                <RowDefinition Height="28" />
                                             </Grid.RowDefinitions>
                                             <TextBlock Grid.Row="0" Text="НАЗВАНИЕ" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                                             <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
@@ -174,7 +174,7 @@
                                             <TextBlock Grid.Row="9" Text="ОПИСАНИЕ" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                                             <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding EditDescription, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,2" Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}" Padding="6,3" FontFamily="{StaticResource UiFont}" />
                                         </Grid>
-                                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                             <Button Content="ПРОВЕРИТЬ SSH" Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4"
                                                     Command="{Binding TestSshCommand}" />
                                             <Button Content="УСТАНОВИТЬ / ОБНОВИТЬ СЕРВЕР" Style="{StaticResource PrimaryButton}" FontSize="10" Padding="10,4"
@@ -182,49 +182,65 @@
                                             <Button x:Name="RotateTlsButton" Content="ПЕРЕВЫПУСТИТЬ СЕРТИФИКАТ" Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4"
                                                     Margin="8,0,0,0" Command="{Binding RotateTlsCommand}" />
                                         </StackPanel>
-                                        <TextBlock Text="{Binding SshStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                                        <TextBlock Text="{Binding DeployStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                                        <TextBlock Text="{Binding LastMoveSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                        <TextBlock Text="{Binding SshStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                        <TextBlock Text="{Binding DeployStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        <TextBlock Text="{Binding LastMoveSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
                                         <TextBlock Text="{Binding LastMovePackagePath}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                                        <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,10,0,8" />
-                                        <TextBlock Text="СОСТОЯНИЕ СЕРВЕРА" Style="{StaticResource Caption}" FontWeight="Bold" Margin="0,0,0,4" />
-                                        <TextBlock x:Name="SrvStatus" Text="{Binding ServerStatusText}" FontSize="12" FontWeight="Bold" Margin="0,0,0,6">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding ServerReachable}" Value="True">
-                                                            <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-                                        <TextBlock x:Name="AutoApproveLabel" Text="{Binding AutoApproveText}" Style="{StaticResource Caption}" Margin="0,0,0,6" />
-                                        <TextBlock x:Name="ServerInfo" Text="{Binding ServerDetails}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                                        <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,10,0,8" />
-                                        <TextBlock Text="TLS-СЕРТИФИКАТ" Style="{StaticResource Caption}" FontWeight="Bold" Margin="0,0,0,4" />
-                                        <TextBlock x:Name="TlsStatusLabel" Text="{Binding TlsStatusText}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                            <Image x:Name="JoinQrImage" Width="170" Height="170" Stretch="Uniform"
-                                                   RenderOptions.BitmapScalingMode="NearestNeighbor"
-                                                   HorizontalAlignment="Left" VerticalAlignment="Top" />
-                                            <StackPanel Margin="12,0,0,0" VerticalAlignment="Top">
-                                                <TextBlock Text="ПОДКЛЮЧЕНИЕ КЛИЕНТОВ" Style="{StaticResource Caption}" FontWeight="Bold" />
-                                                <TextBlock Text="QR (Android) — ссылка /join" Style="{StaticResource Caption}" Margin="0,4,0,2" />
-                                                <TextBox x:Name="JoinUrlBox" Text="{Binding JoinUrl, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
-                                                         Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}"
-                                                         FontFamily="{StaticResource UiFont}" FontSize="10" Padding="4,2" />
-                                                <Button Content="КОПИРОВАТЬ QR-ССЫЛКУ" Style="{StaticResource SecondaryButton}" FontSize="9" Padding="8,3"
-                                                        HorizontalAlignment="Left" Margin="0,4,0,8" Click="CopyJoinUrl_Click" />
-                                                <TextBlock Text="Ссылка (Windows) — kiberkit://enroll" Style="{StaticResource Caption}" Margin="0,0,0,2" />
-                                                <TextBox x:Name="JoinWindowsBox" Text="{Binding JoinWindowsLink, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
-                                                         Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}"
-                                                         FontFamily="{StaticResource UiFont}" FontSize="10" Padding="4,2" />
-                                                <Button Content="КОПИРОВАТЬ ССЫЛКУ" Style="{StaticResource SecondaryButton}" FontSize="9" Padding="8,3"
-                                                        HorizontalAlignment="Left" Margin="0,4,0,0" Click="CopyJoinLink_Click" />
+                                        <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,8,0,6" />
+                                        <TextBlock Text="СОСТОЯНИЕ" Style="{StaticResource CardTitle}" FontWeight="Bold" Margin="0,0,0,4" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                                <TextBlock x:Name="SrvStatus" Text="{Binding ServerStatusText}" FontSize="12" FontWeight="Bold" Margin="0,0,0,3">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding ServerReachable}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock x:Name="AutoApproveLabel" Text="{Binding AutoApproveText}" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                                                <TextBlock x:Name="ServerInfo" Text="{Binding ServerDetails}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                                                <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,8,0,6" />
+                                                <TextBlock Text="TLS-СЕРТИФИКАТ" Style="{StaticResource Caption}" FontWeight="Bold" Margin="0,0,0,3" />
+                                                <TextBlock x:Name="TlsStatusLabel" Text="{Binding TlsStatusText}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
                                             </StackPanel>
-                                        </StackPanel>
+                                            <StackPanel Grid.Column="1" Width="320" VerticalAlignment="Top">
+                                                <TextBlock Text="ПОДКЛЮЧЕНИЕ КЛИЕНТОВ" Style="{StaticResource Caption}" FontWeight="Bold" Margin="0,0,0,4" />
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="130" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Image x:Name="JoinQrImage" Width="130" Height="130" Stretch="Uniform"
+                                                           RenderOptions.BitmapScalingMode="NearestNeighbor"
+                                                           HorizontalAlignment="Left" VerticalAlignment="Top" />
+                                                    <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Top">
+                                                        <TextBlock Text="QR (Android) — /join" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,2" />
+                                                        <TextBox x:Name="JoinUrlBox" Text="{Binding JoinUrl, Mode=OneWay}" IsReadOnly="True"
+                                                                 TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto"
+                                                                 Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}"
+                                                                 FontFamily="{StaticResource UiFont}" FontSize="10" Padding="3,1" />
+                                                        <Button Content="КОПИРОВАТЬ" Style="{StaticResource SecondaryButton}" FontSize="9" Padding="7,2"
+                                                                HorizontalAlignment="Left" Margin="0,3,0,6" Click="CopyJoinUrl_Click" />
+                                                        <TextBlock Text="Ссылка Windows — kiberkit://enroll" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,2" />
+                                                        <TextBox x:Name="JoinWindowsBox" Text="{Binding JoinWindowsLink, Mode=OneWay}" IsReadOnly="True"
+                                                                 TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto"
+                                                                 Background="{StaticResource ElevatedBrush}" Foreground="{StaticResource InkBrush}" BorderBrush="{StaticResource HairlineBrush}"
+                                                                 FontFamily="{StaticResource UiFont}" FontSize="10" Padding="3,1" />
+                                                        <Button Content="КОПИРОВАТЬ" Style="{StaticResource SecondaryButton}" FontSize="9" Padding="7,2"
+                                                                HorizontalAlignment="Left" Margin="0,3,0,0" Click="CopyJoinLink_Click" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Grid>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>

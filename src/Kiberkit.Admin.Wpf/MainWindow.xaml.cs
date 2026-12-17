@@ -167,7 +167,7 @@ public partial class MainWindow : Window
         if (key is "requests" or "reports") key = "clients";
         var panels = new (string Key, UIElement Panel, string Title, string Subtitle)[]
         {
-            ("server", ServerPanel, "КИБЕРКИТ СЕРВЕР", "ssh / amneziawg"),
+            ("server", ServerPanel, "СЕРВЕР", "ssh / amneziawg"),
             ("clients", ClientsPanel, "КЛИЕНТЫ", "clients / requests / reports"),
             ("check", CheckPanel, "ДИАГНОСТИКА", "routes / sites"),
         };
