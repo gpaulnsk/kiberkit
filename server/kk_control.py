@@ -515,14 +515,28 @@ def probe_reachable(probe):
     return 200 <= code < 400
 
 
-def decide_route(probes, server_probe):
+def decide_route(probes, server_probe, url=""):
     if probe_reachable(probes.get("direct")):
         return "DIRECT"
+    host = resource_domain(url) if url else ""
+    proxy_ok = probe_reachable(probes.get("proxy"))
+    if host.endswith(".com"):
+        # Unknown *.com resources use the profile default WARP (MATCH,WARP):
+        # if the current proxy probe (through WARP/default) works, keep it.
+        # If WARP fails, fall back to VPS. The mihomo delay probe can report a
+        # latency for HTTP 403, so trust the actual probe/current route first.
+        if proxy_ok:
+            return "CURRENT"
+        if probe_reachable(server_probe):
+            return "VPS"
+        if probe_reachable(probes.get("warp")):
+            return "WARP"
+        return "UNREACHABLE"
     if probe_reachable(server_probe):
         return "VPS"
     if probe_reachable(probes.get("warp")):
         return "WARP"
-    if probe_reachable(probes.get("proxy")):
+    if proxy_ok:
         return "CURRENT"
     return "UNREACHABLE"
 
@@ -635,7 +649,7 @@ def evaluate_link(url, probes):
     clean = {}
     for key in ("direct", "proxy", "warp"):
         clean[key] = clean_probe((probes or {}).get(key))
-    route = decide_route(clean, server_probe)
+    route = decide_route(clean, server_probe, url)
     rule = None
     rule_status = "not-needed"
     if route in ROUTE_TARGETS:
