@@ -906,12 +906,37 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             self.send_json(500, {"error": str(e)})
 
+    def _download_target(self, kind):
+        base = str(CONFIG.get("download_base_url") or os.environ.get("KK_DOWNLOAD_BASE") or "https://kiberkit.duckdns.org/downloads").rstrip("/")
+        if kind == "android":
+            return base + "/kiberkit-android.apk"
+        if kind == "windows":
+            return base + "/kiberkit-setup.exe"
+        return base + "/kiberkit-server.zip"
+
+    def send_redirect(self, location):
+        self.send_response(302)
+        self.send_header("Location", location)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def send_join_page(self):
         cur = tls_current_info()
         url = str(cur.get("url") or "").rstrip("/")
         pin = str(cur.get("cert_pin") or "")
         name = str(CONFIG.get("server_name") or "Киберкит Сервер")
-        link = "kiberkit://enroll?server=" + quote(url, safe="") + "&pin=" + quote(pin, safe="") + "&name=" + quote(name, safe="")
+        enroll_parts = ["kiberkit://enroll?server=" + quote(url, safe="")]
+        if pin:
+            enroll_parts.append("pin=" + quote(pin, safe=""))
+        enroll_parts.append("name=" + quote(name, safe=""))
+        link = "&".join(enroll_parts)
+        cert_note = (
+            "Сертификат самоподписанный — браузер может показать предупреждение. "
+            "Приложение Киберкит проверяет отпечаток сертификата автоматически."
+            if pin
+            else "Сервер использует обычный HTTPS-сертификат."
+        )
         page = """<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%s — подключение</title>
@@ -919,15 +944,27 @@ class Handler(BaseHTTPRequestHandler):
 .box{max-width:520px;margin:0 auto;background:#262222;border:1px solid #3D3838;border-radius:8px;padding:20px}
 a.btn{display:block;text-align:center;background:#007AFF;color:#fff;text-decoration:none;padding:12px;border-radius:6px;margin:12px 0;font-weight:600}
 a.sec{background:#302C2C;border:1px solid #3D3838}code{word-break:break-all;color:#9A9898;font-size:12px}
-.small{color:#9A9898;font-size:13px}</style></head><body><div class="box">
+.small{color:#9A9898;font-size:13px}b{color:#FDFCFC}</style></head><body><div class="box">
 <h2>%s</h2><p>Сервер: <code>%s</code></p>
-<p class="small">Сертификат самоподписанный — браузер может показать предупреждение. Приложение Киберкит проверяет отпечаток сертификата автоматически.</p>
-<a class="btn" href="%s">Открыть в Киберкит</a>
-<a class="btn sec" href="https://github.com/gpaulnsk/kiberkit/releases/latest">Скачать клиент (GitHub Releases)</a>
-<p class="small">Для Android: установите APK и откройте эту страницу/QR ещё раз. Для Windows: установите клиент и откройте ссылку.</p>
+<p class="small">%s</p>
+<p class="small">Ссылка сама начнёт скачивание клиента для вашего устройства. Если браузер его заблокировал — нажмите кнопку ниже.</p>
+<a class="btn" href="/join/windows">Скачать для Windows (.exe)</a>
+<a class="btn" href="/join/android">Скачать для Android (.apk)</a>
+<p class="small">1. Установите скачанный клиент. 2. Вернитесь на эту страницу или отсканируйте QR ещё раз. 3. Нажмите «Открыть в Киберкит» — сервер и отпечаток подставятся автоматически.</p>
+<a class="btn sec" href="%s">Открыть в Киберкит (после установки)</a>
 <p class="small">Отпечаток сертификата: <code>%s</code></p>
-</div></body></html>""" % (
-            html_escape(name), html_escape(name), html_escape(url), html_escape(link, quote=True), html_escape(pin)
+</div>
+<script>
+(function(){
+  var ua = navigator.userAgent || "";
+  var src = /Android/i.test(ua) ? "/join/android" : (/Windows/i.test(ua) ? "/join/windows" : "");
+  if (!src) return;
+  try { var f = document.createElement("iframe"); f.style.display = "none"; f.src = src; document.body.appendChild(f); } catch (e) {}
+})();
+</script>
+</body></html>""" % (
+            html_escape(name), html_escape(name), html_escape(url), html_escape(cert_note),
+            html_escape(link, quote=True), html_escape(pin)
         )
         body = page.encode("utf-8")
         self.send_response(200)
@@ -936,6 +973,21 @@ a.sec{background:#302C2C;border:1px solid #3D3838}code{word-break:break-all;colo
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
+
+    def send_download(self, path):
+        ua = (self.headers.get("User-Agent", "") or "").lower()
+        if path in ("/join/windows", "/join/windows/"):
+            target = self._download_target("windows")
+        elif path in ("/join/android", "/join/android/"):
+            target = self._download_target("android")
+        elif "android" in ua:
+            target = self._download_target("android")
+        elif "windows" in ua:
+            target = self._download_target("windows")
+        else:
+            self.send_redirect("/join")
+            return
+        self.send_redirect(target)
 
     def client_checkin(self):
         self.read_json()
@@ -1256,6 +1308,9 @@ a.sec{background:#302C2C;border:1px solid #3D3838}code{word-break:break-all;colo
             return
         if path in ("/join", "/join/"):
             self.send_join_page()
+            return
+        if path in ("/join/download", "/join/download/", "/join/windows", "/join/android"):
+            self.send_download(path)
             return
         if path.startswith("/api/v2/request/") and not rate_allow(self, "poll", CONFIG.get("rate_limit_per_minute", 120)):
             self.send_json(429, {"error": "too many requests"})

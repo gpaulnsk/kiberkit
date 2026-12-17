@@ -69,10 +69,4 @@ public partial class MainPage : ContentPage
         _vm.StatusLine = "QR-ссылка скопирована";
     }
 
-    private async void CopyJoinLink_Click(object? sender, EventArgs e)
-    {
-        if (_vm is null || string.IsNullOrWhiteSpace(_vm.JoinWindowsLink)) return;
-        await Clipboard.Default.SetTextAsync(_vm.JoinWindowsLink);
-        _vm.StatusLine = "ссылка kiberkit://enroll скопирована";
-    }
 }

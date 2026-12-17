@@ -114,13 +114,6 @@ public partial class MainWindow : Window
         catch (Exception ex) { _vm.StatusLine = "буфер обмена: " + ex.Message; }
     }
 
-    private void CopyJoinLink_Click(object sender, RoutedEventArgs e)
-    {
-        if (string.IsNullOrWhiteSpace(_vm.JoinWindowsLink)) return;
-        try { Clipboard.SetText(_vm.JoinWindowsLink); _vm.StatusLine = "ссылка kiberkit://enroll скопирована"; }
-        catch (Exception ex) { _vm.StatusLine = "буфер обмена: " + ex.Message; }
-    }
-
     private AdminSettings SettingsFor(ServerProfile profile) => AdminSettings.Normalize(new AdminSettings
     {
         VpsHost = profile.Host,

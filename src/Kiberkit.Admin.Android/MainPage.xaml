@@ -93,14 +93,12 @@
                         <Grid ColumnDefinitions="130,*" ColumnSpacing="8">
                             <Image x:Name="QrImage" WidthRequest="130" HeightRequest="130" Aspect="AspectFit" HorizontalOptions="Start" VerticalOptions="Start" />
                             <VerticalStackLayout Grid.Column="1" Spacing="4">
-                                <Label Text="QR (Android) — /join" Style="{StaticResource KkCaption}" />
+                                <Label Text="Ссылка для мессенджера — /join" Style="{StaticResource KkCaption}" />
                                 <Label Text="{Binding JoinUrl}" Style="{StaticResource KkCaption}" LineBreakMode="CharacterWrap" />
-                                <Button Text="КОПИРОВАТЬ QR-ССЫЛКУ" Style="{StaticResource KkSecondary}" FontSize="11" Padding="8,4" Clicked="CopyJoinUrl_Click" />
+                                <Button Text="КОПИРОВАТЬ ССЫЛКУ" Style="{StaticResource KkSecondary}" FontSize="11" Padding="8,4" Clicked="CopyJoinUrl_Click" />
                             </VerticalStackLayout>
                         </Grid>
-                        <Label Text="Ссылка (Windows) — kiberkit://enroll" Style="{StaticResource KkCaption}" />
-                        <Label Text="{Binding JoinWindowsLink}" Style="{StaticResource KkCaption}" LineBreakMode="CharacterWrap" />
-                        <Button Text="КОПИРОВАТЬ ССЫЛКУ" Style="{StaticResource KkSecondary}" FontSize="11" Padding="8,4" Clicked="CopyJoinLink_Click" />
+                        <Label Text="Нажмите в мессенджере — страница /join сама скачает клиент и предложит открыть его." Style="{StaticResource KkCaption}" LineBreakMode="WordWrap" />
                     </VerticalStackLayout>
                 </Border>
 
