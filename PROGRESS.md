@@ -19,7 +19,12 @@
   (через туннель) HTTP 200; правила `matterport.com` и `my.matterport.com` →
   `ChatGPT-Швеция` в шаблоне и локальном runtime, `curl -x 7890` по show-ссылке
   → 200, напрямую → 403.
-- **Релиз 0.7.5:** VersionCode 705; артефакты/манифесты/сайт/GitHub обновляются.
+- **Релиз 0.7.5 (18.12.2026):** VersionCode 705; CI windows success; Android
+  AAB/APK + admin APK собраны на VM (0.7.5/705); GitHub
+  `https://github.com/gpaulnsk/kiberkit/releases/tag/v0.7.5`; манифесты и
+  артефакты на сайте обновлены (бэкап 0.7.4 — `/root/kk-backup-074`), VERSION
+  на обоих VPS = 0.7.5; хост-клиент/админка обновлены до 0.7.5.0 (бэкапы
+  `backup-074-{client,admin}.zip`), прокси 7890 → 204.
 
 ## 0.7.4 — установщик по ссылке сразу настроен на сервер (без второго шага)
 
