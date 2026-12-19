@@ -7,8 +7,19 @@ namespace Kiberkit.Android.Maui;
 /// </summary>
 public static class ServiceCatalog
 {
+    /// <summary>Google Play packages required for downloading/updating apps.</summary>
+    public static readonly string[] GooglePlayDefaults =
+    [
+        "com.android.vending",
+        "com.google.android.gms",
+        "com.google.android.gsf",
+    ];
+
     public static readonly (string Service, string Package)[] Apps =
     [
+        ("Google Play", "com.android.vending"),
+        ("Google Play Services", "com.google.android.gms"),
+        ("Google Services", "com.google.android.gsf"),
         ("ChatGPT", "com.openai.chatgpt"),
         ("Gemini", "com.google.android.apps.bard"),
         ("Claude", "com.anthropic.claude"),

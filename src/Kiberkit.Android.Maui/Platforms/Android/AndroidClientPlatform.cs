@@ -12,12 +12,15 @@ namespace Kiberkit.Android.Maui;
 
 public sealed class AndroidClientPlatform : IClientPlatform
 {
-    private static readonly string[] AlwaysListed =
+    internal static readonly string[] AlwaysListed =
     [
         "com.yandex.browser",
         "com.yandex.browser.lite",
         "com.yandex.browser.beta",
         "com.yandex.browser.alpha",
+        "com.android.vending",
+        "com.google.android.gms",
+        "com.google.android.gsf",
     ];
 
     public string RootPath => Platform.AppContext.FilesDir!.AbsolutePath;

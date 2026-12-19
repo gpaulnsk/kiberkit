@@ -13,15 +13,44 @@ public static class VpnAllowlist
     private static string FilePath =>
         Path.Combine(Platform.AppContext.FilesDir!.AbsolutePath, "vpn", "included.txt");
 
+    private static string MigrationMarkerPath =>
+        Path.Combine(Platform.AppContext.FilesDir!.AbsolutePath, "vpn", "google-play-defaults.v1");
+
+    private static void MarkGooglePlayDefaultsMigrated()
+    {
+        try
+        {
+            var directory = Path.GetDirectoryName(MigrationMarkerPath);
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+            File.WriteAllText(MigrationMarkerPath, "1", new UTF8Encoding(false));
+        }
+        catch (Exception)
+        {
+        }
+    }
+
     public static HashSet<string> Load()
     {
         try
         {
-            if (!File.Exists(FilePath)) return new HashSet<string>(Defaults, StringComparer.Ordinal);
-            return File.ReadAllLines(FilePath, Encoding.UTF8)
+            if (!File.Exists(FilePath))
+            {
+                MarkGooglePlayDefaultsMigrated();
+                return new HashSet<string>(Defaults, StringComparer.Ordinal);
+            }
+            var set = File.ReadAllLines(FilePath, Encoding.UTF8)
                 .Select(line => line.Trim())
                 .Where(line => line.Length > 0)
                 .ToHashSet(StringComparer.Ordinal);
+            if (!File.Exists(MigrationMarkerPath))
+            {
+                // Existing installs created before Google Play defaults were added:
+                // enable Play Store/Services once so apps can update via the VPN.
+                foreach (var package in ServiceCatalog.GooglePlayDefaults) set.Add(package);
+                Save(set);
+                MarkGooglePlayDefaultsMigrated();
+            }
+            return set;
         }
         catch (Exception)
         {
@@ -49,7 +78,13 @@ public static class VpnAllowlist
         {
             try
             {
-                if (manager.GetLaunchIntentForPackage(package) is not null) result.Add(package);
+                var launchable = manager.GetLaunchIntentForPackage(package) is not null;
+                var alwaysListed = Array.IndexOf(AndroidClientPlatform.AlwaysListed, package) >= 0;
+                if (!launchable && !alwaysListed) continue;
+                // Google Play Services/Framework have no launcher, but still must
+                // exist as installed packages before AddAllowedApplication.
+                manager.GetApplicationInfo(package, global::Android.Content.PM.PackageInfoFlags.MetaData);
+                result.Add(package);
             }
             catch (Exception)
             {
