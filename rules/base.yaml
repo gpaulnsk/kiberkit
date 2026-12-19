@@ -5,6 +5,13 @@ rules:
   - DOMAIN-SUFFIX,opencode.ai,ChatGPT-Швеция
   - DOMAIN-SUFFIX,models.dev,ChatGPT-Швеция
   - DOMAIN-SUFFIX,play.google.com,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,play.googleapis.com,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,android.clients.google.com,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,dl.google.com,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,dl-ssl.google.com,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,gvt1.com,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,gvt2.com,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,play-lh.googleusercontent.com,ChatGPT-Швеция
   - DOMAIN-SUFFIX,hdd.by,DIRECT
   - DOMAIN-SUFFIX,youtube.com,WARP
   - DOMAIN-SUFFIX,youtubei.googleapis.com,WARP

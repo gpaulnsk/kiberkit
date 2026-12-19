@@ -7,6 +7,23 @@
 
 ## 0.7.5 — маршрутизация проверки ссылок и `*.com`: WARP → VPS
 
+- **Google Play (20.12, после релиза):** диагностика с хоста: напрямую
+  `play.google.com` не отвечает (timeout 12 с), `play.googleapis.com` 204
+  ~0.33 с, `android.clients.google.com` 404 ~0.65 с, `dl.google.com` 302
+  ~0.33 с; через WARP `play.google.com` также 000 (~3.8 с), остальные медленнее;
+  через VPS (`ChatGPT-Швеция`) все эндпоинты 302/204/404/302 за 0.14–0.33 с.
+  В профилях `googleapis.com`/`google.com` уходили в DIRECT, а Play-правил в
+  развёрнутых шаблонах не было. Добавлены 8 правил `DOMAIN-SUFFIX` для
+  `play.google.com`, `play.googleapis.com`, `android.clients.google.com`,
+  `dl.google.com`, `dl-ssl.google.com`, `gvt1.com`, `gvt2.com`,
+  `play-lh.googleusercontent.com` → `ChatGPT-Швеция` в `rules/base.yaml`,
+  `server/profile.full.template.yaml` (локально и на обоих VPS), активный
+  профиль `paul-pc` и `runtime.yaml`, mihomo перезагружен. Через прокси 7890:
+  play.google.com 302 ~0.55 с, play.googleapis.com 204 ~0.31 с,
+  android.clients.google.com 404 ~0.43 с, dl.google.com 302 ~0.33 с.
+  Существующий профиль на Android-телефоне нужно перевыпустить/переустановить,
+  чтобы он получил новые правила (шаблоны серверов уже обновлены).
+
 - **Сервер (`kk_control.py`):** релизная фиксация накопленных живых правок:
   `probe_reachable` считает рабочим только HTTP 2xx/3xx (не 403);
   `probe_url` использует браузерный User-Agent; для неизвестных/недоступных
