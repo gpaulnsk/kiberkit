@@ -3,7 +3,24 @@
 > Для новой сессии сначала прочитать `HANDOFF.md` (статус + план P0/P1/P2),
 > затем этот файл и `git log --oneline -6`.
 
-Обновлено: 18.12.2026. Текущая версия: **0.7.5** (Windows/Android/Admin/Server, VersionCode 705) — self-signed TLS, компактная админка, доменная ссылка-приглашение, установщик сразу настроен на сервер, исправленный выбор маршрута для `*.com`.
+Обновлено: 20.12.2026. Текущая версия: **0.7.6** (Windows/Android/Admin/Server, VersionCode 706) — Google Play в VPN-allowlist Android и маршрутизация Google Play через VPS.
+
+## 0.7.6 — Google Play в VPN-allowlist Android и маршрутизация Play
+
+- **Android-клиент:** `com.android.vending`, `com.google.android.gms`, `com.google.android.gsf`
+  добавлены в `ServiceCatalog` (дефолтный allowlist), `AndroidClientPlatform.AlwaysListed`
+  и `VpnAllowlist` — пакеты без launcher-активности отображаются в списке и
+  входят в `Effective`; одноразовая миграция `google-play-defaults.v1` добавляет их
+  к существующим `vpn/included.txt`.
+- **Правила Google Play:** 8 доменов Play (play.google.com, play.googleapis.com,
+  android.clients.google.com, dl.google.com, dl-ssl.google.com, gvt1.com,
+  gvt2.com, play-lh.googleusercontent.com) → `ChatGPT-Швеция` в `rules/base.yaml`,
+  `server/profile.full.template.yaml` (локально и на обоих VPS), активном
+  профиле `paul-pc` и `runtime.yaml`; через прокси 7890 все эндпоинты отвечают
+  302/204/404/302 за 0.3–0.55 с (напрямую `play.google.com` — timeout, WARP — 000).
+- **Релиз 0.7.6:** VersionCode 706; полная сборка всех систем и обновление всех
+  устройств (Windows-клиент/админка, Android-клиент/админка, сервер, сайт,
+  GitHub, хост и эмулятор).
 
 ## 0.7.5 — маршрутизация проверки ссылок и `*.com`: WARP → VPS
 
