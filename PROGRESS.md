@@ -7,6 +7,14 @@
 
 ## 0.7.5 — маршрутизация проверки ссылок и `*.com`: WARP → VPS
 
+- **Google Play в VPN-allowlist Android (20.12):** по умолчанию добавлены
+  `com.android.vending` (Google Play), `com.google.android.gms` (Play Services),
+  `com.google.android.gsf` (Services Framework) в `ServiceCatalog`, `AlwaysListed`
+  и `VpnAllowlist` (пакеты без launcher-активности теперь учитываются в
+  `Effective`, отображаются в списке и добавляются миграцией
+  `google-play-defaults.v1` к существующим `vpn/included.txt`). Сборка
+  `Kiberkit.Android.Maui` на VM 100 после восстановления VM: exit=0, 0 ошибок;
+  коммит `fae3ebd`. APK/релиз 0.7.6 ещё не выпускались.
 - **Google Play (20.12, после релиза):** диагностика с хоста: напрямую
   `play.google.com` не отвечает (timeout 12 с), `play.googleapis.com` 204
   ~0.33 с, `android.clients.google.com` 404 ~0.65 с, `dl.google.com` 302
