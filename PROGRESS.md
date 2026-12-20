@@ -24,6 +24,13 @@
   VPS), активном профиле `paul-pc` и `runtime.yaml`; mihomo перезагружен.
   Явные правила выше (VPS/WARP/DIRECT) и `RULE-SET,category-ru` сохраняют
   приоритет; неизвестные `.ru`-домены больше не уходят в WARP.
+- **spacex.com (21.12):** `https://www.spacex.com/launches/starship-flight-16/`
+  напрямую и через WARP отдавал 403, через VPS — 200. Добавлено
+  `DOMAIN-SUFFIX,spacex.com,ChatGPT-Швеция` в `rules/base.yaml`,
+  `server/profile.full.template.yaml` (локально и на обоих VPS), активный
+  профиль `paul-pc` и `runtime.yaml`; mihomo перезагружен. Через прокси 7890:
+  `200`, 3134 байта настоящей страницы SpaceX (JS-оболочка, ассеты с
+  `www.spacex.com` идут тем же правилом).
 - **sibkrepezh.ru (20.12):** страница каталога и картинки не догружались через
   Кит, т.к. домен не был в `category-ru`/`whitelist` и попадал под `MATCH,WARP`
   (прокси-запрос вис на 32 КБ/15 с); напрямую сайт отдавал 200 за 0.69 с.
