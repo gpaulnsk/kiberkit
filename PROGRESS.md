@@ -18,6 +18,12 @@
   `server/profile.full.template.yaml` (локально и на обоих VPS), активном
   профиле `paul-pc` и `runtime.yaml`; через прокси 7890 все эндпоинты отвечают
   302/204/404/302 за 0.3–0.55 с (напрямую `play.google.com` — timeout, WARP — 000).
+- **Неизвестные `*.ru` → DIRECT (20.12):** добавлено правило
+  `DOMAIN-SUFFIX,ru,DIRECT` непосредственно перед `MATCH,WARP` в
+  `rules/base.yaml`, `server/profile.full.template.yaml` (локально и на обоих
+  VPS), активном профиле `paul-pc` и `runtime.yaml`; mihomo перезагружен.
+  Явные правила выше (VPS/WARP/DIRECT) и `RULE-SET,category-ru` сохраняют
+  приоритет; неизвестные `.ru`-домены больше не уходят в WARP.
 - **sibkrepezh.ru (20.12):** страница каталога и картинки не догружались через
   Кит, т.к. домен не был в `category-ru`/`whitelist` и попадал под `MATCH,WARP`
   (прокси-запрос вис на 32 КБ/15 с); напрямую сайт отдавал 200 за 0.69 с.

@@ -722,4 +722,5 @@ rules:
   - DOMAIN-SUFFIX,aliexpress-media.com,DIRECT
   - DOMAIN-SUFFIX,fourier.taobao.com,DIRECT
   - DOMAIN-SUFFIX,aftershock.news,DIRECT
+  - DOMAIN-SUFFIX,ru,DIRECT
   - MATCH,WARP

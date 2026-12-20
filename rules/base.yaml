@@ -403,4 +403,5 @@ rules:
   - DOMAIN-SUFFIX,google.com,DIRECT
   - DOMAIN-KEYWORD,chrome,DIRECT
   - AND,((NETWORK,udp),(RULE-SET,discord-ip)),WARP
+  - DOMAIN-SUFFIX,ru,DIRECT
   - MATCH,WARP
