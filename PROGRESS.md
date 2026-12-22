@@ -24,6 +24,13 @@
   VPS), активном профиле `paul-pc` и `runtime.yaml`; mihomo перезагружен.
   Явные правила выше (VPS/WARP/DIRECT) и `RULE-SET,category-ru` сохраняют
   приоритет; неизвестные `.ru`-домены больше не уходят в WARP.
+- **windguru.cz (22.12):** через `category-geoblock-ru → DIRECT` сайт
+  показывал страницу «Windguru - Service in Russia suspended»
+  (`/ru_banned.php`); через VPS открывается полностью (`https://www.windguru.cz/`
+  — 200, 47 134 байта). Добавлено `DOMAIN-SUFFIX,windguru.cz,ChatGPT-Швеция`
+  выше списка (в `rules/base.yaml`, шаблонах локально и на обоих VPS,
+  активном профиле `paul-pc` и `runtime.yaml`), mihomo перезагружен.
+  Проверка через прокси 7890: 200, 47 134 байта, 0.64 с.
 - **spacex.com (21.12):** `https://www.spacex.com/launches/starship-flight-16/`
   напрямую и через WARP отдавал 403, через VPS — 200. Добавлено
   `DOMAIN-SUFFIX,spacex.com,ChatGPT-Швеция` в `rules/base.yaml`,
