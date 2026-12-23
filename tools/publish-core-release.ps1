@@ -16,7 +16,7 @@ uploads both assets with --clobber.
 param(
     [Parameter(Mandatory = $true)]
     [string]$AarPath,
-    [string]$Tag = 'android-core-v1',
+    [string]$Tag = 'android-core-v2',
     [string]$Repo = ''
 )
 

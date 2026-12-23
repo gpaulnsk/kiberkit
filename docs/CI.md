@@ -30,7 +30,7 @@
 Триггеры: теги `v*`, вручную. `windows-latest`:
 
 1. .NET 11, JDK 21, `dotnet workload install maui-android`.
-2. Скачивает ядро из Release `android-core-v1` (`mihomo.aar`,
+2. Скачивает ядро из Release `android-core-v2` (`mihomo.aar`,
    `mihomo.aar.sha256`), проверяет SHA256.
 3. Собирает signed APK и AAB. Если секретов подписи нет — Release
    собирается с debug-ключом (для smoke), релизные артефакты требуют
@@ -54,16 +54,16 @@ AAR собирается на VM 100 (`android/mihomo-mobile/build-aar.ps1`) в
 
 ```powershell
 powershell -File tools\publish-core-release.ps1 `
-  -AarPath .\mihomo.aar -Tag android-core-v1
+  -AarPath .\mihomo.aar -Tag android-core-v2
 ```
 
 Скрипт пишет `mihomo.aar.sha256`, создаёт Release при необходимости и
 загружает оба ассета (`--clobber`). Имена ассетов должны совпадать:
 `mihomo.aar`, `mihomo.aar.sha256`; тег — как в `CORE_RELEASE`
-(`android-core-v1`).
+(`android-core-v2`: AAR с keepalive-патчем WireGuard-rebind из 0.7.7).
 
-При смене версии mihomo: новый тег (`android-core-v2`) и правка
-`CORE_RELEASE` в `android.yml`.
+При смене версии mihomo или патчей обёртки: новый тег (`android-core-v3`)
+и правка `CORE_RELEASE` в `android.yml`.
 
 ## Публикация ядра Windows (один раз на версию mihomo)
 

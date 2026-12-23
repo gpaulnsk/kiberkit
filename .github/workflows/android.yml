@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  CORE_RELEASE: android-core-v1
+  CORE_RELEASE: android-core-v2
 
 jobs:
   build:

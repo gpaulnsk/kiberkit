@@ -436,7 +436,8 @@ public sealed class ClientMainViewModel : ObservableObject
                 SetPowerVisual("#30D158", "нажмите, чтобы отключить");
             });
         }
-        else if (state.StartsWith("starting", StringComparison.OrdinalIgnoreCase))
+        else if (state.StartsWith("starting", StringComparison.OrdinalIgnoreCase) ||
+                 state.StartsWith("reconnecting", StringComparison.OrdinalIgnoreCase))
         {
             MainThread.BeginInvokeOnMainThread(() =>
             {

@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http;
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
@@ -23,15 +25,29 @@ public class KkVpnService : VpnService
 
     private const string ChannelId = "kiberkit-vpn";
     private const int NotificationId = 1;
+    private const long NetworkDebounceMs = 1500;
+    private const long MinAutoRestartIntervalMs = 20_000;
+    private const long WakeCheckThrottleMs = 5_000;
 
     // Start/stop commands are serialized by a generation counter: a cancelled
     // tunnel task can only clean up its own resources and never stops/publishes
     // state for a newer start that has already been requested.
     private readonly object _sync = new();
     private readonly SemaphoreSlim _tunnelGate = new(1, 1);
+    private readonly SemaphoreSlim _recoverGate = new(1, 1);
     private CancellationTokenSource? _cts;
     private int _generation;
     private ParcelFileDescriptor? _descriptor;
+    private (string Profile, string Key, string Address, int Mtu)? _params;
+    private bool _stopping = true;
+    private long _lastAutoRestartMs;
+    private long _lastWakeCheckMs;
+    private int _recoverySeq;
+    private readonly HashSet<long> _physicalNetworks = new();
+    private bool _networkChangedWhileActive;
+    private ConnectivityManager? _connectivity;
+    private KkNetworkCallback? _networkCallback;
+    private KkScreenReceiver? _screenReceiver;
 
     public override void OnCreate()
     {
@@ -41,12 +57,15 @@ public class KkVpnService : VpnService
             var manager = (NotificationManager?)GetSystemService(NotificationService);
             manager?.CreateNotificationChannel(new NotificationChannel(ChannelId, "Kiberkit VPN", NotificationImportance.Low));
         }
+
+        RegisterMonitoring();
     }
 
     public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)
     {
         if (intent?.Action == ActionStop)
         {
+            lock (_sync) { _stopping = true; _recoverySeq++; }
             var stopGeneration = BeginStop();
             StopTunnel(stopGeneration);
             StopSelf();
@@ -83,14 +102,18 @@ public class KkVpnService : VpnService
         CancellationToken token;
         lock (_sync)
         {
+            _stopping = false;
+            _lastAutoRestartMs = 0;
             _cts?.Cancel();
             _cts = new CancellationTokenSource();
             token = _cts.Token;
             generation = ++_generation;
+            _recoverySeq++;
+            _params = (profile!, key!, address!, mtu);
         }
 
         PublishState("starting", generation);
-        _ = Task.Run(() => StartTunnel(profile!, key!, address!, mtu, generation, token));
+        _ = Task.Run(() => RunTunnel(profile!, key!, address!, mtu, generation, token, autoRecovery: false, attempt: 0));
         return StartCommandResult.Sticky;
     }
 
@@ -103,7 +126,7 @@ public class KkVpnService : VpnService
         }
     }
 
-    private void StartTunnel(string profile, string key, string address, int mtu, int generation, CancellationToken token)
+    private void RunTunnel(string profile, string key, string address, int mtu, int generation, CancellationToken token, bool autoRecovery, int attempt)
     {
         _tunnelGate.Wait();
         try
@@ -113,6 +136,9 @@ public class KkVpnService : VpnService
                 return;
             }
 
+            // Replacing the TUN descriptor requires stopping the previous core
+            // and closing its fd (owned by mihomo after StartTun).
+            StopCoreOnly();
             SaveParams(profile, key, address, mtu);
 
             var (ip, prefix) = SplitAddress(address);
@@ -175,26 +201,39 @@ public class KkVpnService : VpnService
             {
                 // A newer start is waiting on the tunnel gate; stop this core
                 // silently and let the newer command publish its own state.
-                StopTunnelCore();
+                StopCoreOnly();
                 return;
             }
 
-            var manager = (NotificationManager?)GetSystemService(NotificationService);
-            manager?.Notify(NotificationId, BuildNotification("Подключено"));
-            global::Android.Util.Log.Info("KiberkitVpn", "mihomo started, fd=" + fd);
+            UpdateNotification("Подключение защищено");
+            global::Android.Util.Log.Info("KiberkitVpn", "mihomo started, fd=" + fd +
+                (autoRecovery ? " (recovered after " + attempt + " attempt(s))" : ""));
             PublishState("connected mihomo " + MihomoVersion(), generation);
+            if (autoRecovery) ScheduleVerify(generation);
         }
         catch (Exception ex)
         {
             global::Android.Util.Log.Error("KiberkitVpn", "start failed: " + ex);
             if (IsCurrent(generation, token))
             {
-                StopTunnel(generation);
-                StopSelf();
+                if (autoRecovery)
+                {
+                    // Keep the foreground service alive and retry: right after
+                    // sleep the network may still be coming up.
+                    StopCoreOnly();
+                    PublishState("reconnecting", generation);
+                    UpdateNotification("Переподключение...");
+                    ScheduleRetry(generation, attempt + 1);
+                }
+                else
+                {
+                    StopTunnel(generation);
+                    StopSelf();
+                }
             }
             else
             {
-                StopTunnelCore();
+                StopCoreOnly();
             }
         }
         finally
@@ -203,8 +242,338 @@ public class KkVpnService : VpnService
         }
     }
 
+    private void ScheduleRetry(int generation, int attempt)
+    {
+        var delayMs = System.Math.Min(2000L * System.Math.Max(1, attempt), 15000L);
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay((int)delayMs).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+            }
+
+            (string Profile, string Key, string Address, int Mtu) p;
+            CancellationToken token;
+            lock (_sync)
+            {
+                if (_stopping || generation != _generation || _params is not { } saved) return;
+                p = saved;
+                token = _cts?.Token ?? CancellationToken.None;
+            }
+            if (token.IsCancellationRequested) return;
+            global::Android.Util.Log.Info("KiberkitVpn", "retry tunnel start, attempt=" + attempt);
+            RunTunnel(p.Profile, p.Key, p.Address, p.Mtu, generation, token, autoRecovery: true, attempt);
+        });
+    }
+
+    private void ScheduleVerify(int generation)
+    {
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(1500).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+            }
+            lock (_sync)
+            {
+                if (_stopping || generation != _generation) return;
+            }
+            TriggerRecovery("verify");
+        });
+    }
+
+    private void TriggerRecovery(string reason)
+    {
+        int generation;
+        int seq;
+        lock (_sync)
+        {
+            if (_stopping || _params is null) return;
+            generation = _generation;
+            seq = ++_recoverySeq;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay((int)(reason == "network" ? NetworkDebounceMs : 500)).ConfigureAwait(false);
+                lock (_sync)
+                {
+                    if (_stopping || seq != _recoverySeq || generation != _generation) return;
+                }
+                await RunRecoveryAsync(reason, generation).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                global::Android.Util.Log.Warn("KiberkitVpn", "recovery error: " + ex.Message);
+            }
+        });
+    }
+
+    private async Task RunRecoveryAsync(string reason, int generation)
+    {
+        if (!_recoverGate.Wait(0)) return;
+        try
+        {
+            lock (_sync)
+            {
+                if (_stopping || generation != _generation || _params is null) return;
+            }
+            if (!CurrentState.StartsWith("connected", StringComparison.OrdinalIgnoreCase)) return;
+
+            if (reason == "verify")
+            {
+                // After an automatic restart: check first, rebind only if the
+                // fresh core did not come up healthy on its own.
+                if (await IsTunnelHealthyAsync().ConfigureAwait(false))
+                {
+                    global::Android.Util.Log.Info("KiberkitVpn", "tunnel check ok (verify)");
+                    return;
+                }
+                TryRebind();
+                await Task.Delay(500).ConfigureAwait(false);
+            }
+            else
+            {
+                TryRebind();
+                await Task.Delay(reason == "network" ? 500 : 250).ConfigureAwait(false);
+            }
+
+            if (await IsTunnelHealthyAsync().ConfigureAwait(false))
+            {
+                global::Android.Util.Log.Info("KiberkitVpn", "tunnel check ok (" + reason + ")");
+                return;
+            }
+
+            (string Profile, string Key, string Address, int Mtu) p;
+            int newGeneration;
+            CancellationToken token;
+            lock (_sync)
+            {
+                if (_stopping || generation != _generation || _params is not { } saved) return;
+                var now = SystemClock.ElapsedRealtime();
+                if (_lastAutoRestartMs != 0 && now - _lastAutoRestartMs < MinAutoRestartIntervalMs) return;
+                _lastAutoRestartMs = now;
+                p = saved;
+                _cts?.Cancel();
+                _cts = new CancellationTokenSource();
+                token = _cts.Token;
+                newGeneration = ++_generation;
+                _recoverySeq++;
+            }
+
+            global::Android.Util.Log.Warn("KiberkitVpn", "tunnel unhealthy after " + reason + ", restarting");
+            PublishState("reconnecting", newGeneration);
+            UpdateNotification("Переподключение...");
+            await Task.Run(() => RunTunnel(p.Profile, p.Key, p.Address, p.Mtu, newGeneration, token, autoRecovery: true, attempt: 1)).ConfigureAwait(false);
+        }
+        finally
+        {
+            _recoverGate.Release();
+        }
+    }
+
+    private void HandleNetworkAvailable(Network network)
+    {
+        long handle;
+        try { handle = network.NetworkHandle; }
+        catch (Exception) { return; }
+
+        var trigger = false;
+        lock (_sync)
+        {
+            // RegisterNetworkCallback reports every physical network, including
+            // the initial one(s) at startup. The first event is only a baseline;
+            // a new network while another was known (or after a loss) means the
+            // tunnel may be pinned to the old interface/NAT mapping.
+            var firstSeen = _physicalNetworks.Add(handle);
+            var hadOthers = _physicalNetworks.Count > 1;
+            var active = _currentState.StartsWith("connected", StringComparison.OrdinalIgnoreCase);
+            if (firstSeen && active && (hadOthers || _networkChangedWhileActive))
+            {
+                _networkChangedWhileActive = false;
+                trigger = true;
+            }
+        }
+
+        if (trigger)
+        {
+            global::Android.Util.Log.Info("KiberkitVpn", "physical network available, handle=" + handle);
+            TriggerRecovery("network");
+        }
+    }
+
+    private void HandleNetworkLost(Network network)
+    {
+        long handle;
+        try { handle = network.NetworkHandle; }
+        catch (Exception) { return; }
+
+        var trigger = false;
+        lock (_sync)
+        {
+            var removed = _physicalNetworks.Remove(handle);
+            if (!removed) return;
+            var active = _currentState.StartsWith("connected", StringComparison.OrdinalIgnoreCase);
+            if (_physicalNetworks.Count == 0)
+            {
+                // Offline (airplane mode, signal loss): wait for the next network.
+                _networkChangedWhileActive = active;
+            }
+            else if (active)
+            {
+                // One of several physical networks went away (e.g. Wi-Fi lost,
+                // cellular remains) - the default route probably changed.
+                _networkChangedWhileActive = false;
+                trigger = true;
+            }
+        }
+
+        if (trigger)
+        {
+            global::Android.Util.Log.Info("KiberkitVpn", "physical network lost, handle=" + handle);
+            TriggerRecovery("network");
+        }
+    }
+
+    private void HandleScreenOn()
+    {
+        long now = SystemClock.ElapsedRealtime();
+        lock (_sync)
+        {
+            if (_stopping) return;
+            if (_lastWakeCheckMs != 0 && now - _lastWakeCheckMs < WakeCheckThrottleMs) return;
+            _lastWakeCheckMs = now;
+        }
+        TriggerRecovery("wake");
+    }
+
+    private static async Task<bool> IsTunnelHealthyAsync()
+    {
+        try
+        {
+            var handler = new SocketsHttpHandler
+            {
+                Proxy = new WebProxy("http://127.0.0.1:7890"),
+                UseProxy = true,
+                AllowAutoRedirect = false,
+                ConnectTimeout = TimeSpan.FromSeconds(5),
+            };
+            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(6) };
+            using var request = new HttpRequestMessage(HttpMethod.Get, "https://speedtest.net/");
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+            return (int)response.StatusCode is >= 200 and < 500;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private static void TryRebind()
+    {
+        try
+        {
+            var method = LoadMobileClass().GetMethod("rebind");
+            if (method is null) return;
+            method.Invoke(null);
+            global::Android.Util.Log.Info("KiberkitVpn", "wireguard rebind requested");
+        }
+        catch (Exception ex)
+        {
+            global::Android.Util.Log.Warn("KiberkitVpn", "rebind failed: " + ex.Message);
+        }
+    }
+
+    private void RegisterMonitoring()
+    {
+        try
+        {
+            _connectivity = (ConnectivityManager?)GetSystemService(ConnectivityService);
+            if (_connectivity is not null)
+            {
+                var request = new NetworkRequest.Builder()
+                    .AddCapability(NetCapability.Internet)
+                    .AddCapability(NetCapability.NotVpn)
+                    .Build();
+                _networkCallback = new KkNetworkCallback(this);
+                _connectivity.RegisterNetworkCallback(request, _networkCallback);
+            }
+        }
+        catch (Exception ex)
+        {
+            global::Android.Util.Log.Warn("KiberkitVpn", "network callback failed: " + ex.Message);
+        }
+
+        try
+        {
+            var filter = new IntentFilter();
+            filter.AddAction(Intent.ActionScreenOn);
+            filter.AddAction(Intent.ActionUserPresent);
+            _screenReceiver = new KkScreenReceiver(this);
+            if (Build.VERSION.SdkInt >= BuildVersionCodes.Tiramisu)
+                RegisterReceiver(_screenReceiver, filter, ReceiverFlags.NotExported);
+            else
+                RegisterReceiver(_screenReceiver, filter);
+        }
+        catch (Exception ex)
+        {
+            global::Android.Util.Log.Warn("KiberkitVpn", "screen receiver failed: " + ex.Message);
+        }
+    }
+
+    private void UnregisterMonitoring()
+    {
+        try
+        {
+            if (_connectivity is not null && _networkCallback is not null)
+                _connectivity.UnregisterNetworkCallback(_networkCallback);
+        }
+        catch (Exception)
+        {
+        }
+        _networkCallback = null;
+
+        try
+        {
+            if (_screenReceiver is not null) UnregisterReceiver(_screenReceiver);
+        }
+        catch (Exception)
+        {
+        }
+        _screenReceiver = null;
+    }
+
+    private sealed class KkNetworkCallback : ConnectivityManager.NetworkCallback
+    {
+        private readonly KkVpnService _service;
+        public KkNetworkCallback(KkVpnService service) => _service = service;
+        public override void OnAvailable(Network network) => _service.HandleNetworkAvailable(network);
+        public override void OnLost(Network network) => _service.HandleNetworkLost(network);
+    }
+
+    private sealed class KkScreenReceiver : BroadcastReceiver
+    {
+        private readonly KkVpnService _service;
+        public KkScreenReceiver(KkVpnService service) => _service = service;
+        public override void OnReceive(Context? context, Intent? intent)
+        {
+            var action = intent?.Action;
+            if (action == Intent.ActionScreenOn || action == Intent.ActionUserPresent)
+                _service.HandleScreenOn();
+        }
+    }
+
     public override void OnRevoke()
     {
+        lock (_sync) { _stopping = true; _recoverySeq++; }
         var generation = BeginStop();
         StopTunnel(generation);
         StopSelf();
@@ -213,8 +582,10 @@ public class KkVpnService : VpnService
 
     public override void OnDestroy()
     {
+        lock (_sync) { _stopping = true; _recoverySeq++; }
         var generation = BeginStop();
         StopTunnel(generation);
+        UnregisterMonitoring();
         base.OnDestroy();
     }
 
@@ -248,11 +619,18 @@ public class KkVpnService : VpnService
 
     private void StopTunnel(int generation)
     {
-        StopTunnelCore();
+        StopCoreOnly();
         PublishState("stopped", generation);
+        try
+        {
+            StopForeground(StopForegroundFlags.Remove);
+        }
+        catch (Exception)
+        {
+        }
     }
 
-    private void StopTunnelCore()
+    private void StopCoreOnly()
     {
         try
         {
@@ -278,10 +656,14 @@ public class KkVpnService : VpnService
         catch (Exception)
         {
         }
+    }
 
+    private void UpdateNotification(string text)
+    {
         try
         {
-            StopForeground(StopForegroundFlags.Remove);
+            var manager = (NotificationManager?)GetSystemService(NotificationService);
+            manager?.Notify(NotificationId, BuildNotification(text));
         }
         catch (Exception)
         {

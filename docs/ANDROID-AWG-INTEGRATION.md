@@ -98,3 +98,48 @@ handshake на VPS, в логах mihomo строки `using ...`.
   правила DIRECT/VPS.
 - Старая обёртка `android/awg-mobile` (amneziawg-go) не используется:
   handshake с сервером не завершался.
+
+## Восстановление после сна и смены сети (0.7.7)
+
+Симптом: после долгого простоя (экран выключен, Doze, смена Wi-Fi/LTE)
+трафик через VPS и Telegram переставал идти до ручного переподключения.
+
+Причины и исправления:
+
+- **Keep-alive.** В профилях WireGuard не было `persistent-keepalive`, и
+  NAT-мэппинг оператора замолкал без пакетов. `MihomoAndroidConfig`
+  добавляет `persistent-keepalive: 25` каждому `type: wireguard`
+  (явно заданное значение не переопределяется); шаблоны сервера тоже
+  дополнены этой строкой.
+- **Rebind WireGuard (mihomo#3522).** `sing-wireguard` держит connected
+  UDP-сокет и не пересоздаёт его при смене интерфейса. В AAR
+  (`android-core-v2`) добавлен патч `WireGuard.Rebind()`
+  (`BindUpdate` + keepalive) и `mobile.Rebind()`; при смене сети сервис
+  вызывает `rebind` через JNI до перезапуска ядра.
+- **Свои outbound'ы освобождаются.** `Stop()`/`StartTun()` закрывают
+  прежние WireGuard/MASQUE-адаптеры (mihomo#3468), чтобы старый
+  WireGuard с тем же ключом не перехватывал handshake.
+- **Слежение за физической сетью.** `KkVpnService` регистрирует
+  `NetworkRequest` с `INTERNET` + `NOT_VPN` (default callback у
+  VPN-приложения отдаёт сам VPN): новый физический интерфейс или потеря
+  одного из нескольких запускает debounce-recovery.
+- **Проверка после пробуждения/смены сети.** Экран (`ACTION_SCREEN_ON`,
+  `ACTION_USER_PRESENT`) или сеть → `Rebind`, затем health-check через
+  локальный mixed-port `127.0.0.1:7890` на `https://speedtest.net/`
+  (правило `ChatGPT-Швеция`); при неудаче — полный перезапуск ядра
+  (`Establish` нового TUN fd + `startTun`), с повторами при ошибке и
+  ограничением частоты (20 с). После авто-перезапуска выполняется
+  отложенная проверка `verify` с повторным rebind при необходимости.
+- Состояние `reconnecting` показывается в UI как «Подключение...».
+
+Проверено на эмуляторе (VM 101, Android 15, `mihomo-mobile/3`):
+- старт: `connected mihomo mihomo-mobile/3`, `play.google.com` 302 за
+  0.37 с;
+- блокировка экрана/пробуждение: `tunnel check ok (wake)`, без
+  переподключения;
+- Wi-Fi off/on: `physical network available` → `wireguard rebind
+  requested` → `tunnel check ok (network)`, `play.google.com` 302 за
+  0.33 с без перезапуска ядра;
+- мёртвый туннель (health-check блокирован) + пробуждение: `tunnel
+  unhealthy after wake, restarting` → `mihomo started (recovered after 1
+  attempt(s))`.

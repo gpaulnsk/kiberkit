@@ -36,6 +36,7 @@ proxies:
   public-key: __KK_SERVER_PUBLIC_KEY__
   private-key: __KK_LOCAL_KEY__
   udp: true
+  persistent-keepalive: 25
   remote-dns-resolve: true
   amnezia-wg-option:
     jc: 6
