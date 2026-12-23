@@ -3,7 +3,54 @@
 > Для новой сессии сначала прочитать `HANDOFF.md` (статус + план P0/P1/P2),
 > затем этот файл и `git log --oneline -6`.
 
-Обновлено: 20.12.2026. Текущая версия: **0.7.6** (Windows/Android/Admin/Server, VersionCode 706) — Google Play в VPN-allowlist Android и маршрутизация Google Play через VPS.
+Обновлено: 23.12.2026. Текущая версия: **0.7.7** (Windows/Android/Admin/Server, VersionCode 707) — Android VPN не «засыпает» после простоя и смены сети.
+
+## 0.7.7 — Android VPN: восстановление после сна и смены сети
+
+- **Причина «засыпания»:** в профилях WireGuard не было `persistent-keepalive`
+  (NAT-мэппинг оператора замолкал), mihomo v1.19.34 не пересоздаёт
+  connected UDP-сокет WireGuard при смене интерфейса (mihomo#3522), а после
+  долгого сна Go-таймеры/ключи WireGuard устаревают; в итоге до ручного
+  переподключения трафик через VPS (включая Telegram) не шёл.
+- **Android-клиент:** `MihomoAndroidConfig` добавляет
+  `persistent-keepalive: 25` каждому `type: wireguard` (явное значение не
+  переопределяется); `KkVpnService` отслеживает физические сети
+  (`NetworkRequest` с `INTERNET` + `NOT_VPN`, т.к. default-callback у
+  VPN-приложения отдаёт сам VPN), при смене сети/пробуждении
+  (`ACTION_SCREEN_ON`/`ACTION_USER_PRESENT`) вызывает `rebind` и health-check
+  через `127.0.0.1:7890` (`https://speedtest.net/` → `ChatGPT-Швеция`), при
+  неудаче перезапускает ядро (`Establish` нового TUN fd + `startTun`) с
+  повторами, ограничением частоты 20 с и отложенной проверкой `verify`; UI
+  показывает `reconnecting` как «Подключение...». Тесты:
+  `MihomoAndroidConfigTests` (+2, всего 107/107 на VM 100).
+- **Ядро Android (AAR `android-core-v2`):** патч `WireGuard.Rebind()`
+  (`BindUpdate` + keepalive), `mobile.Rebind()`; `Stop()`/`StartTun()`
+  закрывают прежние WireGuard/MASQUE-адаптеры (mihomo#3468). AAR 92 596 086 Б,
+  sha256 `721d451d89db84230077df25c80fc3e08f66bcff259518eb55fd4c0d0aa6f71c`,
+  Release `android-core-v2`; `android.yml` `CORE_RELEASE=android-core-v2`.
+- **Проверка на эмуляторе (VM 101, Android 15, APK 0.7.7/707):** старт
+  `connected mihomo mihomo-mobile/3`, `play.google.com` 302 за 0.6 с;
+  пробуждение — `wireguard rebind requested` → `tunnel check ok (wake)`;
+  Wi-Fi off/on — `physical network available` → `wireguard rebind requested`
+  → `tunnel check ok (network)` → `play.google.com` 302 за 0.33 с без
+  перезапуска; мёртвый туннель + пробуждение — `tunnel unhealthy after wake,
+  restarting` → `mihomo started ... (recovered after 1 attempt(s))` →
+  `tunnel check ok (verify)` → `play.google.com` 302 за 0.40 с. Админка
+  Android 0.7.7 (707) установлена и запускается без FATAL; тестовый клиент
+  Delta `client_498c5983f8b865e0` (слот 21) отозван.
+- **Релиз 0.7.7 (23.12.2026):** VM 100: `vm-build.ps1` — все сборки и
+  `dotnet test` exit 0 (107/107); signed AAB (122 589 670 Б), APK (125 489 819 Б,
+  sha256 `29a3cb6b…56984`), admin APK (34 815 981 Б); GitHub Actions:
+  windows run `51258902857`/`51258902062` success, android run `51258920916`
+  success (скачал `android-core-v2`, sha256 совпал); GitHub release `v0.7.7`
+  (8 ассетов, SHA256SUMS); сайт обновлён (бэкап `/root/kk-backup-076`,
+  `/latest.json` 0.7.7, все `/updates/*/latest.json` и `/downloads/*` 200,
+  sha256 загруженных файлов совпадают с манифестами); VERSION на обоих VPS =
+  0.7.7, в шаблоны `profile.template.yaml`/`profile.full.template.yaml`
+  добавлен `persistent-keepalive: 25` (бэкапы `.bak-keepalive-*`,
+  `py_compile` OK, `/api/v2/info` = 0.7.7 на 46 и на Дельте 8452); хост-клиент
+  и админка 0.7.7.0 (бэкапы `backup-076-{client,admin}.zip`), прокси 7890 →
+  204.
 
 ## 0.7.6 — Google Play в VPN-allowlist Android и маршрутизация Play
 
