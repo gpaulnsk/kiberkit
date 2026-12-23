@@ -15,6 +15,14 @@
   переписаны на `https://rebel666.fun/...`, `favicon` → `/logo-64.png`;
   на главной добавлена карточка «1С» → `/1c/` в `tools/make_kiberkit_site.py`;
   бэкап прежнего `index.html` — `/root/kk-backup-1c-20261224/`.
+  **Еженедельное обновление:** `tools/update_1c_page.mjs` (SSH SOCKS-туннель
+  до VPS → headless Chrome проходит Turnstile → Range-чанки по 4000 Б → сверка
+  sha256 с `/var/www/kit/1c/index.html`, загрузка только при изменении с
+  бэкапом в `/root/kk-backups-1c/<время>/`); задача Task Scheduler
+  `Kiberkit-1C-Update` — понедельник 06:00, скрытый запуск через
+  `tools/run_1c_update_hidden.vbs` (`tools/register_1c_update_task.ps1`).
+  Тест 24.12.2026: `lastResult=0`, при сбое чанка в раунде 1 сработал ретрай
+  (раунд 2), страница не изменилась (`unchanged`, `site check OK`).
 
 - **Причина «засыпания»:** в профилях WireGuard не было `persistent-keepalive`
   (NAT-мэппинг оператора замолкал), mihomo v1.19.34 не пересоздаёт
