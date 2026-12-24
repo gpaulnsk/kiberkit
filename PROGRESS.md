@@ -3,7 +3,12 @@
 > Для новой сессии сначала прочитать `HANDOFF.md` (статус + план P0/P1/P2),
 > затем этот файл и `git log --oneline -6`.
 
-Обновлено: 24.12.2026. Текущая версия: **0.7.9** (Windows/Android/Admin/Server, VersionCode 709) — Windows-клиент/админка на .NET 10 (запуск на Phenom II и других CPU без SSE4.2); временный default-сервер Дельта.
+Обновлено: 25.12.2026. Текущая версия: **0.7.9** (Windows/Android/Admin/Server, VersionCode 709) — Windows-клиент/админка на .NET 10 (запуск на Phenom II и других CPU без SSE4.2); временный default-сервер Дельта (автопринятие до 25.12.2026 23:59:59 +07:00).
+
+## 25.12.2026 — сайт Kiberkit и автопринятие Дельта
+
+- **Лендинг:** `tools/make_kiberkit_site.py` — официальное имя Kiberkit во всех текстах/заголовке/подвале (0 вхождений «Киберкит»); карточка «Скачать Kiberkit»: синяя кнопка Windows-установщика, зелёная Android APK, серые портативный Windows ZIP и «1С»; логотипы ОС слева, вертикальная колонка. Админка/сервер и их ссылки отсутствуют. Сгенерирован `artifacts/site/index.html` (8655 Б), задеплоен на 46 (`/var/www/kit/index.html`, бэкап `/root/kk-backup-079-site-20261224-235234/`); `docs/KIBERKIT-GUIDE-RU.md` (2961 Б) обновлён на Kiberkit и клиентскую версию, задеплоен как `/guide.md`. Проверка HTTPS: index 200/8655, 0 «Киберкит», 10 Kiberkit, кнопки setup/android/zip/1c; `/1c/` 200; admin/server `/downloads/*` и `/updates/{admin,server}/latest.json` = 404; `/updates/{windows,android}/latest.json` = 200. Desktop-снимок 1100px и mobile 390px (CDP: `innerWidth=390`, `scrollWidth=390`, overflow=false, кнопки 324px, SVG слева) проверены.
+- **Автопринятие Дельта на 25.12.2026:** `auto_approve_until` в `/opt/kiberkit-control/config.json` = `2026-12-25T23:59:59+07:00`, бэкап `config.json.bak-auto-approve-20261224-235036`; `kit-control.service` active, `kkctl.py status`: `auto_approve=True`, version 0.7.9. E2E через `https://kiberkit.duckdns.org/api/v2/request`: `req_a5446ee8cfc7ab3d` → `auto_approved=True`, GET `approved`, `control_url=https://77.221.137.215:8452`, pin `68f0170b…b1ac`, профиль с `77.221.137.215` (не 46); тестовый клиент `client_253c87c4aa8b5f07` отозван (`revoked`), активных клиентов на Дельта 13. Caddy на 46 по-прежнему проксирует только `/api/v2/request*` на Дельту, caddy active.
 
 ## 0.7.9 — Windows-клиент/админка на .NET 10 (старые CPU, Phenom II)
 
