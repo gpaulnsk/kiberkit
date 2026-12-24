@@ -24,6 +24,21 @@
   Windows/Android и раздел `/1c/`. `write-update-manifests.ps1` и
   `make_kiberkit_site.py` обновлены, чтобы будущие релизы не выкладывали
   админку/сервер на сайт; на GitHub release `v0.7.8` все ассеты сохранены.
+- **Временный сервер по умолчанию — Дельта (24.12.2026):** на `46.226.165.226`
+  в `/etc/caddy/Caddyfile` блок `handle /api/v2/request*` переключён с
+  `127.0.0.1:8098` на `https://77.221.137.215:8452` (TLS upstream
+  `tls_insecure_skip_verify`, `Host: 77.221.137.215:8452`); остальные
+  API (`/api/v2/info`, `/client/*`, `/state`, `/report`, `/admin/*`)
+  остались на 46, существующие клиенты 46 не затронуты. Новый клиент с
+  дефолтным URL `kiberkit.duckdns.org` при регистрации (`POST /api/v2/request`
+  → `GET /api/v2/request/<id>`) попадает на Дельту, получает `auto_approved`,
+  `control_url=https://77.221.137.215:8452`, pin `68f0170b…b1ac` и профиль
+  с endpoint `77.221.137.215`; далее работает напрямую с Дельтой. Проверка
+  end-to-end: `req_99b84ebfa7057f27` → `approved`, `auto_approved=True`,
+  профиль Delta (тестовый клиент `client_f68c85f2d0bfac72` отозван).
+  `caddy validate` OK, reload OK, caddy active. Бэкап Caddyfile —
+  `/etc/caddy/Caddyfile.bak-default-delta-20261224-*`. Автопринятие на
+  Дельте действует до `2026-12-24T23:59:59+07:00`.
 - **Релиз 0.7.8 (24.12.2026):** VM 100 `vm-build.ps1` — все сборки и
   `dotnet test` 107/107; signed AAB (122 589 605 Б), APK (125 489 819 Б),
   admin APK (34 815 981 Б, sha256 `fe4ef489…46f5`); GitHub Actions windows
