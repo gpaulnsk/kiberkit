@@ -73,6 +73,16 @@ python tools\verify_binaries.py
 Ядро **v1** (`GOAMD64=v1`) принято как постоянное: работает на любом
 x86-64, включая Celeron G540 без AVX2. Вендорское v3 не используем.
 
+## Windows-клиент и админ на .NET 10 (с 0.7.9)
+
+Начиная с 0.7.9 Windows-приложения (`Kiberkit.Windows.Wpf`,
+`Kiberkit.Admin.Wpf`, `Kiberkit.Core.Windows`) собираются под
+`net10.0-windows`; `Kiberkit.Core` мультитаргет `net10.0;net11.0`.
+Причина: .NET 11 поднял базовую ISA x64 до x86-64-v2 (обязательны
+SSE4.1/SSE4.2/POPCNT/CX16), и на AMD Phenom II (K10, без SSE4.2)
+клиент 0.7.8 не запускался. .NET 10 LTS остаётся на x86-64-v1 (SSE2).
+`windows.yml` ставит SDK 10.0.x и 11.0.x; тесты и Android остаются на net11.
+
 ## Ограничения
 
 - Патченные бинарники существуют только в опубликованных архивах; при
