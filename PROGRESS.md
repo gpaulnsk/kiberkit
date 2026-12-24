@@ -3,7 +3,35 @@
 > Для новой сессии сначала прочитать `HANDOFF.md` (статус + план P0/P1/P2),
 > затем этот файл и `git log --oneline -6`.
 
-Обновлено: 24.12.2026. Текущая версия: **0.7.7** (Windows/Android/Admin/Server, VersionCode 707) — Android VPN не «засыпает» после простоя и смены сети.
+Обновлено: 24.12.2026. Текущая версия: **0.7.8** (Windows/Android/Admin/Server, VersionCode 708) — иконка Android-админки с буквой A; сайт без выкладки админки/сервера; временное автопринятие клиентов до конца суток.
+
+## 0.7.8 — иконка Android-админки «A», автопринятие клиентов, чистка сайта
+
+- **Иконка «Киберкит Админ» для Android:** `Resources\AppIcon\appiconfg.png`
+  перерисован из `assets\kit-admin.png` (кит + красная A) в безопасную зону
+  адаптивной иконки — как у Windows-админки; Windows-иконка уже была с A.
+- **Автопринятие новых клиентов (24.12.2026):** на обоих VPS
+  `auto_approve_until = 2026-12-24T23:59:59+07:00` в `/opt/kiberkit-control/config.json`
+  (бэкапы `config.json.bak-auto-approve-20261224-065803` на 46 и
+  `...-065805` на 77), `kit-control.service` перезапущен и active;
+  `kkctl.py status` — `auto_approve=True` на 46 и 77 (покрывает и Windows-, и
+  Android-заявки). После окончания срока автопринятие прекращается само.
+- **Чистка сайта:** с `https://kiberkit.duckdns.org/` убраны карточки,
+  мета-блоки и ссылки «Киберкит Админ»/«Киберкит Сервер», из `/downloads/`
+  и `/updates/` удалены `kiberkit-admin-win.zip`, `kiberkit-admin-android.apk`,
+  `kiberkit-server.zip`, `admin*`/`server` манифесты (перенесены в
+  `/root/kk-backup-078-admin-server/`); на сайте остались клиент
+  Windows/Android и раздел `/1c/`. `write-update-manifests.ps1` и
+  `make_kiberkit_site.py` обновлены, чтобы будущие релизы не выкладывали
+  админку/сервер на сайт; на GitHub release `v0.7.8` все ассеты сохранены.
+- **Релиз 0.7.8 (24.12.2026):** VM 100 `vm-build.ps1` — все сборки и
+  `dotnet test` 107/107; signed AAB (122 589 605 Б), APK (125 489 819 Б),
+  admin APK (34 815 981 Б, sha256 `fe4ef489…46f5`); GitHub Actions windows
+  runs `51533547774`/`51533547606` success, android run `51533554027` success;
+  GitHub release `v0.7.8` (8 ассетов, SHA256SUMS); сайт/манифесты 0.7.8
+  (бэкап `/root/kk-backup-077`); VERSION на обоих VPS = 0.7.8; хост-клиент
+  и админка 0.7.8.0 (бэкапы `backup-077-{client,admin}.zip`), прокси 7890 →
+  204; на эмуляторе Android 15 клиент и админка 0.7.8 (708), запуск без FATAL.
 
 ## 0.7.7 — Android VPN: восстановление после сна и смены сети
 

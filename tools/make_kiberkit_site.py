@@ -81,23 +81,6 @@ ol, ul {{ padding-left:22px; line-height:1.85; color:#d6dbe6; }}
   </div>
 
   <div class="card">
-    <h2>Киберкит Админ</h2>
-    <p class="sub">Управление сервером и клиентами: заявки, одобрение, отзыв, отчёты и диагностика ссылок. Windows x64 и Android.</p>
-    <div class="actions">
-      <a class="btn" href="{admin_url}">Киберкит Админ для Windows ({admin_mb} МБ)</a>
-      {admin_android_btn}
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>Киберкит Сервер</h2>
-    <p class="sub">Серверная часть: control plane v2 (выдача профилей, заявки, отчёты, правила маршрутизации), AmneziaWG и Caddy.</p>
-    <div class="actions">
-      <a class="btn alt" href="{server_url}">Киберкит Сервер ({server_mb} МБ)</a>
-    </div>
-  </div>
-
-  <div class="card">
     <h2>1С</h2>
     <p class="sub">Конфигурации и обновления 1С:Предприятие — страница со ссылками на скачивание.</p>
     <div class="actions">
@@ -106,7 +89,7 @@ ol, ul {{ padding-left:22px; line-height:1.85; color:#d6dbe6; }}
   </div>
 
   <div class="note">
-    <b>Установка Windows:</b> запустите установщик (права адКиберкитстратора не нужны),
+    <b>Установка Windows:</b> запустите установщик (права администратора не нужны),
     зарегистрируйтесь на сервере, дождитесь одобрения и нажмите «Подключиться».
     SmartScreen может предупредить — установщик пока без подписи.
     Android: установите APK, отметьте приложения через VPN и включите подключение.
@@ -117,8 +100,6 @@ ol, ul {{ padding-left:22px; line-height:1.85; color:#d6dbe6; }}
     <div class="mcard"><div class="k">Опубликовано</div><div class="v">{published}</div></div>
     <div class="mcard"><div class="k">Клиент Windows</div><div class="v">{version}</div></div>
     <div class="mcard"><div class="k">Клиент Android</div><div class="v">{version}</div></div>
-    <div class="mcard"><div class="k">Киберкит Админ</div><div class="v">{version}</div></div>
-    <div class="mcard"><div class="k">Киберкит Сервер</div><div class="v">{version}</div></div>
   </div>
 
   <h2>Обновления и материалы</h2>
@@ -127,8 +108,6 @@ ol, ul {{ padding-left:22px; line-height:1.85; color:#d6dbe6; }}
     <li><a href="/latest.json">latest.json</a> — единый манифест релиза</li>
     <li><a href="/updates/windows/latest.json">updates/windows/latest.json</a></li>
     <li><a href="/updates/android/latest.json">updates/android/latest.json</a></li>
-    <li><a href="/updates/admin/latest.json">updates/admin/latest.json</a></li>
-    <li><a href="/updates/admin-android/latest.json">updates/admin-android/latest.json</a></li>
   </ul>
 
   <div class="foot">
@@ -154,16 +133,9 @@ def main() -> int:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     downloads = manifest.get("downloads", {})
     win = downloads.get("windows", {})
-    admin = downloads.get("admin", {})
-    server = downloads.get("server", {})
     android = downloads.get("android", {})
     version = str(manifest.get("version", "?"))
     published = str(manifest.get("published_at", ""))[:10]
-    admin_android = admin.get("android") or {}
-    admin_android_btn = (
-        f'<a class="btn alt" href="{admin_android.get("url", "#")}">Киберкит Админ для Android — APK ({mb(admin_android.get("size"))} МБ)</a>'
-        if admin_android.get("url") else ""
-    )
     html = HTML.format(
         version=version,
         published=published,
@@ -173,11 +145,6 @@ def main() -> int:
         win_mb=mb(win.get("zip_size")),
         apk_url=android.get("url", "#"),
         apk_mb=mb(android.get("size")),
-        admin_url=admin.get("url", "#"),
-        admin_mb=mb(admin.get("size")),
-        admin_android_btn=admin_android_btn,
-        server_url=server.get("url", "#"),
-        server_mb=mb(server.get("size")),
     )
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(html, encoding="utf-8", newline="\n")
