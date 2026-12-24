@@ -3,7 +3,29 @@
 > Для новой сессии сначала прочитать `HANDOFF.md` (статус + план P0/P1/P2),
 > затем этот файл и `git log --oneline -6`.
 
-Обновлено: 24.12.2026. Текущая версия: **0.7.8** (Windows/Android/Admin/Server, VersionCode 708) — иконка Android-админки с буквой A; сайт без выкладки админки/сервера; временное автопринятие клиентов до конца суток.
+Обновлено: 24.12.2026. Текущая версия: **0.7.9** (Windows/Android/Admin/Server, VersionCode 709) — Windows-клиент/админка на .NET 10 (запуск на Phenom II и других CPU без SSE4.2); временный default-сервер Дельта.
+
+## 0.7.9 — Windows-клиент/админка на .NET 10 (старые CPU, Phenom II)
+
+- **Причина «установился, но не запускается» на Win10 + AMD Phenom II:**
+  сборки 0.7.7/0.7.8 собраны под .NET 11, который требует базовую ISA
+  **x86-64-v2** (SSE4.1, SSE4.2, POPCNT, CX16); Phenom II (K10) её не имеет
+  (есть SSE4a, но нет SSE4.2). Проверено: в `kiberkit-win.zip` 0.7.8 лежал
+  `coreclr.dll` версии 11.0.126; в 0.7.9 — 10.0.1626.
+- **Фикс:** `Kiberkit.Windows.Wpf`, `Kiberkit.Admin.Wpf`, `Kiberkit.Core.Windows`
+  → `net10.0-windows`; `Kiberkit.Core` → `net10.0;net11.0`; `windows.yml`
+  ставит SDK `10.0.x` + `11.0.x`. .NET 10 LTS остаётся на x86-64-v1 (SSE2).
+  Android и ядро mihomo (GOAMD64=v1) не менялись. Документация:
+  `docs/BUILDS.md`, `docs/CLIENT-GUIDE-RU.md`.
+- **Сборка/релиз 0.7.9 (24.12.2026):** VM 100 `vm-build.ps1` — все exit 0,
+  `dotnet test` 107/107; WPF publish net10 — `coreclr.dll 10.0.1626`;
+  Android APK/AAB 0.7.9 (708→709); GitHub Actions windows runs `51620714965`/
+  `51620714852` success (в zip `kiberkit-win.zip` проверен `coreclr.dll
+  10.0.1626`), android run `51620721563` success; GitHub release `v0.7.9`;
+  сайт/манифесты 0.7.9 (только клиент Windows/Android + 1С; админка/сервер
+  остаются только на GitHub), VERSION на 46/77 = 0.7.9; хост-клиент/админка
+  0.7.9.0 (coreclr 10.0.1626), прокси 7890 → 204; на эмуляторе Android 15
+  клиент и админка 0.7.9 (709) без FATAL.
 
 ## 0.7.8 — иконка Android-админки «A», автопринятие клиентов, чистка сайта
 
