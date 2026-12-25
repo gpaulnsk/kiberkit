@@ -6,6 +6,8 @@ Public client endpoints:
   GET  /api/v2/request/<id>
   POST /api/v2/state
   POST /api/v2/report
+  POST /api/v2/client/checkin
+  POST /api/v2/client/profile
 
 Admin endpoints (HTTPS with X-Admin-Token, SSH/kkctl):
   GET  /api/v2/admin/status
@@ -1089,6 +1091,63 @@ a.sec{background:#302C2C;border:1px solid #3D3838}code{word-break:break-all;colo
             return
         self.send_redirect("/join")
 
+    def client_profile(self):
+        """Return the current template profile for an active device when it changed."""
+        if not rate_allow(self, "profile", CONFIG.get("rate_limit_per_minute", 120)):
+            self.send_json(429, {"error": "too many requests"})
+            return
+        body = self.read_json()
+        if not isinstance(body, dict):
+            body = {}
+        auth = self.headers.get("Authorization", "")
+        if not auth.startswith("Bearer "):
+            self.send_json(401, {"error": "missing token"})
+            return
+        supplied = auth[7:].strip()
+        if not supplied:
+            self.send_json(401, {"error": "missing token"})
+            return
+        current = str(body.get("profile_sha256") or "").strip().lower()
+        if current and not re.fullmatch(r"[0-9a-f]{64}", current):
+            self.send_json(400, {"error": "invalid profile_sha256"})
+            return
+        supplied_hash = sha256(supplied)
+        with LOCK:
+            conn = db()
+            hit = None
+            for c in conn.execute(
+                "SELECT c.*, r.device_hash AS dh, r.ip AS request_ip "
+                "FROM clients c JOIN requests r ON r.id=c.request_id WHERE c.status='active'"
+            ).fetchall():
+                if c["dh"] and hmac.compare_digest(supplied_hash, c["dh"]):
+                    hit = c
+                    break
+            if hit is None:
+                conn.close()
+                self.send_json(401, {"error": "unknown token"})
+                return
+            ip = str(hit["request_ip"] or hit["ip"] or "").strip()
+            conn.close()
+        if not ip:
+            self.send_json(409, {"error": "client has no ip"})
+            return
+        try:
+            with TEMPLATE_LOCK:
+                profile = profile_for(ip)
+        except Exception as e:
+            self.send_json(500, {"error": str(e)})
+            return
+        digest = hashlib.sha256(profile.encode("utf-8")).hexdigest()
+        if current == digest:
+            self.send_json(200, {"ok": True, "profile_sha256": digest, "changed": False})
+            return
+        self.send_json(200, {
+            "ok": True,
+            "profile_sha256": digest,
+            "changed": True,
+            "profile": profile,
+        })
+
     def client_checkin(self):
         self.read_json()
         auth = self.headers.get("Authorization", "")
@@ -1267,6 +1326,9 @@ a.sec{background:#302C2C;border:1px solid #3D3838}code{word-break:break-all;colo
             return
         if path == "/api/v2/client/checkin":
             self.client_checkin()
+            return
+        if path == "/api/v2/client/profile":
+            self.client_profile()
             return
         if path == "/api/v2/admin/tls/rotate":
             self.admin_tls_rotate()

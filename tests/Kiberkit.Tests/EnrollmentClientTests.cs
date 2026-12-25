@@ -138,6 +138,29 @@ public sealed class EnrollmentClientTests
     }
 
     [Fact]
+    public async Task GetProfileUpdateAsync_posts_hash_and_parses_changed_profile()
+    {
+        const string sha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        var handler = new StubHandler(_ => Json(HttpStatusCode.OK,
+            "{\"ok\":true,\"profile_sha256\":\"" + sha + "\",\"changed\":true,\"profile\":\"proxies: []\\nrules: []\\n\"}"));
+        using var http = new HttpClient(handler);
+        var client = new EnrollmentClient(http, new Uri("https://example.test"));
+
+        var response = await client.GetProfileUpdateAsync("dtok", sha);
+
+        Assert.True(response.Ok);
+        Assert.True(response.Changed);
+        Assert.Equal(sha, response.ProfileSha256);
+        Assert.Contains("rules: []", response.Profile);
+        var request = Assert.IsType<HttpRequestMessage>(handler.Request);
+        Assert.Equal(HttpMethod.Post, request.Method);
+        Assert.Equal("/api/v2/client/profile", request.RequestUri!.AbsolutePath);
+        Assert.Equal("Bearer", request.Headers.Authorization!.Scheme);
+        Assert.Equal("dtok", request.Headers.Authorization.Parameter);
+        Assert.Contains("\"profile_sha256\":\"" + sha + "\"", handler.Body);
+    }
+
+    [Fact]
     public async Task SendStateAsync_rejects_empty_token()
     {
         using var http = new HttpClient(new StubHandler(_ => Json(HttpStatusCode.OK, "{}")));

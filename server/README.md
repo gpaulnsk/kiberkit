@@ -114,8 +114,10 @@ python3 /opt/kiberkit-control/kkctl.py tls-rotate
 
 Публичные точки: `GET /api/v2/info`, `GET /join` (HTML-подключение с QR-ссылкой
 `kiberkit://enroll?...`), `POST /api/v2/client/checkin` (Bearer токен устройства;
-Caddy добавляет `X-KK-Tls-Gen`). В `/api/v2/admin/status` есть блок `tls` с
-поколениями и числом клиентов.
+Caddy добавляет `X-KK-Tls-Gen`), `POST /api/v2/client/profile` (Bearer токен
+устройства; тело `{"profile_sha256":"..."}` — возвращает SHA-256 текущего
+шаблонного профиля и сам YAML только при изменении). В `/api/v2/admin/status`
+есть блок `tls` с поколениями и числом клиентов.
 
 Киберкит Админ вызывает его по SSH; токен не покидает VPS.
 

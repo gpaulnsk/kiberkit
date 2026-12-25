@@ -31,6 +31,8 @@ public sealed class ClientMainViewModel : ObservableObject
     private bool _busy;
     private bool _updating;
     private bool _tlsChecking;
+    private bool _profileChecking;
+    private bool _profileLoopStarted;
     private bool _loaded;
     private CancellationTokenSource? _statePoll;
     private UpdateService? _updateService;
@@ -234,6 +236,7 @@ public sealed class ClientMainViewModel : ObservableObject
     {
         if (_loaded) return;
         _loaded = true;
+        EnsureProfileUpdateLoop();
 
         if (!string.IsNullOrWhiteSpace(_platform.AutoEnroll))
         {
@@ -324,6 +327,61 @@ public sealed class ClientMainViewModel : ObservableObject
         finally
         {
             _tlsChecking = false;
+        }
+    }
+
+    private void EnsureProfileUpdateLoop()
+    {
+        if (_profileLoopStarted) return;
+        _profileLoopStarted = true;
+        _ = RunProfileUpdateLoopAsync();
+    }
+
+    private async Task RunProfileUpdateLoopAsync()
+    {
+        await CheckProfileUpdateAsync();
+        while (true)
+        {
+            await Task.Delay(TimeSpan.FromHours(1));
+            await CheckProfileUpdateAsync();
+        }
+    }
+
+    private async Task CheckProfileUpdateAsync()
+    {
+        if (_profileChecking) return;
+        _profileChecking = true;
+        try
+        {
+            var profilePath = FindProfilePath();
+            var profileDir = profilePath is null ? null : Path.GetDirectoryName(profilePath);
+            var clientDir = profileDir is null ? null : Path.GetDirectoryName(profileDir);
+            if (profilePath is null || clientDir is null) return;
+            var tokenPath = Path.Combine(clientDir, "device-token.txt");
+            if (!File.Exists(tokenPath)) return;
+            var token = (await File.ReadAllTextAsync(tokenPath)).Trim();
+            if (token.Length == 0) return;
+            var profile = Path.GetFileName(clientDir);
+            var result = await ProfileSync.CheckAndApplyAsync(_root, profile, profilePath, token);
+            if (!result.Updated) return;
+            _enrollment = CreateEnrollmentClient();
+            EnrollStatus = "профиль обновлён";
+            StatusText = "Профиль обновлён";
+            var state = _platform.CurrentVpnState;
+            if (state.StartsWith("connected", StringComparison.OrdinalIgnoreCase) ||
+                state.StartsWith("starting", StringComparison.OrdinalIgnoreCase))
+            {
+                Disconnect();
+                await ConnectAsync();
+            }
+        }
+        catch (Exception)
+        {
+            // Keep the current profile and retry on the next hourly check.
+        }
+        finally
+        {
+            _profileChecking = false;
         }
     }
 

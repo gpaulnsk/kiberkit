@@ -42,6 +42,8 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
     private bool _busy;
     private bool _polling;
     private bool _tlsChecking;
+    private bool _profileChecking;
+    private DateTimeOffset _lastProfileCheck = DateTimeOffset.MinValue;
     private int _ticks;
     private bool _disposed;
     private bool _initialized;
@@ -413,6 +415,7 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         RefreshEnrollmentStatus();
         await ProcessPendingJoinAsync();
         await CheckTlsAsync();
+        await CheckProfileUpdateAsync();
 
         if (string.Equals(Environment.GetEnvironmentVariable("KK_CLIENT_NO_REFRESH"), "1", StringComparison.Ordinal))
             return;
@@ -438,6 +441,8 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         RefreshLogs();
         if (++_ticks % 4 == 0) await PollEnrollmentAsync();
         if (_ticks % 20 == 1) await CheckTlsAsync();
+        if (DateTimeOffset.UtcNow - _lastProfileCheck >= TimeSpan.FromHours(1))
+            await CheckProfileUpdateAsync();
     }
 
     /// <summary>Applies a pending kiberkit://enroll link (first launch or second-instance signal).</summary>
@@ -516,6 +521,43 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         finally
         {
             _tlsChecking = false;
+        }
+    }
+
+    /// <summary>Checks the server for a newer profile at most once per hour and applies it.</summary>
+    private async Task CheckProfileUpdateAsync()
+    {
+        if (_profileChecking) return;
+        _profileChecking = true;
+        _lastProfileCheck = DateTimeOffset.UtcNow;
+        try
+        {
+            if (_profilePath is null) return;
+            var profileDir = Path.GetDirectoryName(_profilePath);
+            var clientDir = profileDir is null ? null : Path.GetDirectoryName(profileDir);
+            if (string.IsNullOrEmpty(clientDir)) return;
+            var tokenPath = Path.Combine(clientDir, "device-token.txt");
+            if (!File.Exists(tokenPath)) return;
+            var token = (await File.ReadAllTextAsync(tokenPath, Encoding.UTF8)).Trim();
+            if (token.Length == 0) return;
+            var profileName = Path.GetFileName(clientDir);
+            var result = await ProfileSync.CheckAndApplyAsync(
+                _root, profileName, _profilePath, token, Environment.GetEnvironmentVariable("KK_ENROLL_SERVER"));
+            if (!result.Updated) return;
+            StatusLine = "профиль обновлён";
+            if (_core.GetStatus(_settings.ProxyPort).Running)
+            {
+                Disconnect();
+                await ConnectAsync();
+            }
+        }
+        catch (Exception)
+        {
+            // Keep the current profile and retry on the next hourly check.
+        }
+        finally
+        {
+            _profileChecking = false;
         }
     }
 

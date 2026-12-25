@@ -73,6 +73,21 @@ public sealed class CheckinResponse
     [JsonPropertyName("tls")] public CheckinTls? Tls { get; set; }
 }
 
+/// <summary>Body of POST /api/v2/client/profile.</summary>
+public sealed class ClientProfileRequest
+{
+    [JsonPropertyName("profile_sha256")] public string ProfileSha256 { get; set; } = string.Empty;
+}
+
+/// <summary>200 response of POST /api/v2/client/profile.</summary>
+public sealed class ClientProfileResponse
+{
+    [JsonPropertyName("ok")] public bool Ok { get; set; }
+    [JsonPropertyName("profile_sha256")] public string ProfileSha256 { get; set; } = string.Empty;
+    [JsonPropertyName("changed")] public bool Changed { get; set; }
+    [JsonPropertyName("profile")] public string? Profile { get; set; }
+}
+
 /// <summary>Local enrollment state (data/enrollment.json).</summary>
 public sealed class EnrollmentState
 {

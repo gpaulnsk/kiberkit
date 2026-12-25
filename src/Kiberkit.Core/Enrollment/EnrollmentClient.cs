@@ -104,6 +104,26 @@ public sealed class EnrollmentClient
         return JsonSerializer.Deserialize<CheckinResponse>(body, KkJson.Options) ?? new CheckinResponse { Ok = true };
     }
 
+    /// <summary>Checks whether the server has a newer profile for this active device.</summary>
+    public async Task<ClientProfileResponse> GetProfileUpdateAsync(
+        string deviceToken,
+        string? currentSha256 = null,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(deviceToken)) throw new ArgumentException("device token is required", nameof(deviceToken));
+        using var message = new HttpRequestMessage(HttpMethod.Post, new Uri(_baseUri, "api/v2/client/profile"))
+        {
+            Content = JsonBody(new ClientProfileRequest { ProfileSha256 = (currentSha256 ?? string.Empty).Trim() }),
+        };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", deviceToken);
+        using var response = await _http.SendAsync(message, ct).ConfigureAwait(false);
+        var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode) throw Error(response, body, "profile update check failed");
+        if (string.IsNullOrWhiteSpace(body)) throw new EnrollmentException("empty profile update response", response.StatusCode);
+        return JsonSerializer.Deserialize<ClientProfileResponse>(body, KkJson.Options)
+            ?? throw new EnrollmentException("empty profile update response", response.StatusCode);
+    }
+
     /// <summary>Sends a diagnostics payload with the device token (POST /api/v2/report).</summary>
     public async Task<ReportResponse> SendReportAsync(string deviceToken, DiagnosticReport report, CancellationToken ct = default)
     {
