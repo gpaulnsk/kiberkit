@@ -365,6 +365,16 @@ rules:
   - DOMAIN-SUFFIX,deepl.com,ChatGPT-Швеция
   - DOMAIN-SUFFIX,perplexity.ai,ChatGPT-Швеция
   - DOMAIN-SUFFIX,gemini.google.com,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,gemini.google,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,gemini.gstatic.com,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,clients6.google.com,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,geller-pa.googleapis.com,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,aistudio.google.com,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,makersuite.google.com,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,deepmind.google,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,deepmind.com,ChatGPT-Швеция
   - RULE-SET,private-ips,DIRECT,no-resolve
   - RULE-SET,private-domains,DIRECT
   - RULE-SET,category-ru,DIRECT
