@@ -5,6 +5,13 @@
 
 Обновлено: 25.12.2026. Текущая версия: **0.7.9** (Windows/Android/Admin/Server, VersionCode 709) — Windows-клиент/админка на .NET 10 (запуск на Phenom II и других CPU без SSE4.2); временный default-сервер Дельта (автопринятие до 25.12.2026 23:59:59 +07:00).
 
+## 25.12.2026 — все ресурсы с нероссийской геолокацией → VPS (Финляндия)
+
+- **Причина:** `category-geoblock-ru` (773 domain + 105 keyword + 5 regexp из roscomvpn-geosite, заголовок списка — «сайты, ограничивающие функционал для российских IP») ошибочно стоял в `DIRECT` (в аудите 14.12 неверно трактован как «требует РФ-IP»). Из-за этого Adobe, Autodesk, Notion, Netflix, DeepL, Dell, Fitbit, Oculus, NotebookLM, AI Studio и сотни других ресурсов получали российский IP.
+- **Фикс:** `RULE-SET,category-geoblock-ru,ChatGPT-Швеция` перенесён сразу после `private-ips`/`private-domains` и перед `category-ru`/`whitelist`/`direct-ips`; `RULE-SET,ai,ChatGPT-Швеция` перенесён туда же (раньше стоял после WARP/HODCA); `oculus.com`, `notebooklm.google`, `notebooklm.google.com` переведены с `DIRECT` на `ChatGPT-Швеция`; `windsurf.com` больше не перехватывается `whitelist`.
+- **Применение:** `tools/apply_geoblock_vps.py` — `rules/base.yaml`, `server/profile.full.template.yaml`, живой `paul-pc.yaml` и `runtime.yaml` (бэкапы `*.bak-geoblock-vps-20261225-071742`), mihomo reload `PUT /configs?force=true` (204), активных правил 448; в `/rules` оба сета (`category-geoblock-ru`, `ai`) → `ChatGPT-Швеция`. Шаблоны на 46/77 пропатчены (бэкапы `.bak-geoblock-vps-20261225-001800` / `...-001803`; rules 442/439, хэши 46 `7091248…`, 77 `a509493…` = локальный шаблон).
+- **Проверка:** лог mihomo: `habr.com`, `windsurf.com`, `www.notion.so`, `www.netflix.com`, `www.reddit.com`, `www.adobe.com` → `match RuleSet(category-geoblock-ru) using ChatGPT-Швеция[...]`; `chat.deepseek.com`, `cursor.com` → `RuleSet(ai)`; `mail.ru`/`vk.com` остались `whitelist` → `DIRECT`. Через 7890 после фикса: habr/windsurf/notion/netflix/adobe/deepl/spotify/xbox/deezer/jetbrains/elevenlabs/fitbit/gemini/aistudio/oculus = 200 (до фикса deepl 451, dell/notion 000, netflix 403); reddit/canva/claude 403 — антибот curl. NotebookLM: 200 после повтора (единичный таймаут WG).
+
 ## 25.12.2026 — Gemini (1060): RPC и статика на VPS
 
 - **Причина «Gemini пока недоступен в вашем регионе (1060)»:** `gemini.google.com` шёл через `ChatGPT-Швеция` (VPS, Финляндия), но RPC-домены `geminiweb-pa.clients6.google.com`, `waa-pa`/`ogads-pa`/`signaler-pa.clients6.google.com` и статика `gemini.gstatic.com` попадали в `RULE-SET,category-geoblock-ru,DIRECT` / `DOMAIN-SUFFIX,gstatic.com,DIRECT` и уходили напрямую с РФ-IP. Лог mihomo 06:59–07:02: `geminiweb-pa.clients6.google.com` → `RuleSet(category-geoblock-ru) using DIRECT`.

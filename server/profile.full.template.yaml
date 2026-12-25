@@ -328,7 +328,7 @@ rules:
   - DOMAIN-SUFFIX,youtube.com.ua,ChatGPT-Швеция
   - DOMAIN-SUFFIX,xn----7sb7akeedqd.xn--p1ai,ChatGPT-Швеция
   - DOMAIN-SUFFIX,copilot-telemetry.githubusercontent.com,DIRECT
-  - DOMAIN-SUFFIX,oculus.com,DIRECT
+  - DOMAIN-SUFFIX,oculus.com,ChatGPT-Швеция
   - DOMAIN-SUFFIX,sbermegamarket.ru,DIRECT
   - DOMAIN-SUFFIX,youtube.com.au,DIRECT
   - DOMAIN-SUFFIX,youtube.com.br,DIRECT
@@ -485,8 +485,8 @@ rules:
   - DOMAIN-SUFFIX,netmonet.co,DIRECT
   - DOMAIN-SUFFIX,nnmclub.to,ChatGPT-Швеция
   - DOMAIN-SUFFIX,nordvpn.com,ChatGPT-Швеция
-  - DOMAIN-SUFFIX,notebooklm.google,DIRECT
-  - DOMAIN-SUFFIX,notebooklm.google.com,DIRECT
+  - DOMAIN-SUFFIX,notebooklm.google,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,notebooklm.google.com,ChatGPT-Швеция
   - DOMAIN-SUFFIX,notionup.com,ChatGPT-Швеция
   - DOMAIN-SUFFIX,pandasecurity.com,ChatGPT-Швеция
   - DOMAIN-SUFFIX,pexels.com,ChatGPT-Швеция
@@ -653,12 +653,13 @@ rules:
   - DOMAIN-SUFFIX,deepmind.com,ChatGPT-Швеция
   - RULE-SET,private-ips,DIRECT,no-resolve
   - RULE-SET,private-domains,DIRECT
+  - RULE-SET,category-geoblock-ru,ChatGPT-Швеция
+  - RULE-SET,ai,ChatGPT-Швеция
   - RULE-SET,category-ru,DIRECT
   - DOMAIN-SUFFIX,img.avito.st,DIRECT
   - DOMAIN-SUFFIX,avito.st,ChatGPT-Швеция
   - RULE-SET,whitelist,DIRECT
   - RULE-SET,direct-ips,DIRECT,no-resolve
-  - RULE-SET,category-geoblock-ru,DIRECT
   - DOMAIN-SUFFIX,1tv.ru,DIRECT
   - DOMAIN-SUFFIX,ivi.ru,DIRECT
   - DOMAIN-SUFFIX,mysku-st.net,DIRECT
@@ -703,7 +704,6 @@ rules:
   - DOMAIN-SUFFIX,googlevideo.com,ChatGPT-Швеция
   - RULE-SET,youtube,WARP
   - RULE-SET,discord,WARP
-  - RULE-SET,ai,ChatGPT-Швеция
   - DOMAIN-SUFFIX,tavily.com,ChatGPT-Швеция
   - DOMAIN-SUFFIX,turbobit.net,ChatGPT-Швеция
   - DOMAIN-SUFFIX,whatsapp.com,ChatGPT-Швеция
