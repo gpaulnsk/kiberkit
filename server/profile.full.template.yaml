@@ -651,6 +651,21 @@ rules:
   - DOMAIN-SUFFIX,makersuite.google.com,ChatGPT-Швеция
   - DOMAIN-SUFFIX,deepmind.google,ChatGPT-Швеция
   - DOMAIN-SUFFIX,deepmind.com,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,wikipedia.org,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,wikipedia.com,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,wikimedia.org,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,wikimediafoundation.org,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,wikidata.org,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,wiktionary.org,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,wikisource.org,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,wikiquote.org,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,wikibooks.org,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,wikinews.org,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,wikiversity.org,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,wikivoyage.org,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,wikifunctions.org,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,mediawiki.org,ChatGPT-Швеция
+  - DOMAIN-SUFFIX,w.wiki,ChatGPT-Швеция
   - RULE-SET,private-ips,DIRECT,no-resolve
   - RULE-SET,private-domains,DIRECT
   - RULE-SET,category-geoblock-ru,ChatGPT-Швеция
