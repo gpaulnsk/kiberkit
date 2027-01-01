@@ -144,6 +144,8 @@ public static class ServerJoinLink
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
         if (!Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri)) return null;
+        if (uri.Scheme is "http" or "https")
+            return ParseShareLink(uri);
         if (!string.Equals(uri.Scheme, Scheme, StringComparison.OrdinalIgnoreCase)) return null;
         if (!string.Equals(uri.Host, EnrollHost, StringComparison.OrdinalIgnoreCase)) return null;
         var query = ParseQuery(uri.Query);
@@ -161,6 +163,42 @@ public static class ServerJoinLink
         var name = (nameValue ?? string.Empty).Trim();
         if (name.Length > 40) name = name[..40];
         return new ServerJoinLinkData(server, pin, name);
+    }
+
+    private static ServerJoinLinkData? ParseShareLink(Uri uri)
+    {
+        var match = Regex.Match(uri.AbsolutePath, "^/join/([A-Za-z0-9_-]{1,1024})/?$");
+        if (!match.Success) return null;
+        var token = match.Groups[1].Value;
+        if (string.Equals(token, "windows", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(token, "android", StringComparison.OrdinalIgnoreCase))
+            return null;
+        try
+        {
+            var b64 = token.Replace('-', '+').Replace('_', '/');
+            b64 = b64.PadRight(b64.Length + (4 - b64.Length % 4) % 4, '=');
+            var raw = Encoding.UTF8.GetString(Convert.FromBase64String(b64));
+            var parts = raw.Split('|', 3);
+            var server = ClientControlUrl.Parse(parts[0].Trim());
+            if (server is null) return null;
+            var pin = string.Empty;
+            if (parts.Length > 1 && !string.IsNullOrWhiteSpace(parts[1]))
+            {
+                pin = CertPin.Normalize(parts[1]) ?? string.Empty;
+                if (pin.Length == 0) return null;
+            }
+            var name = parts.Length > 2 ? parts[2].Trim() : string.Empty;
+            if (name.Length > 40) name = name[..40];
+            return new ServerJoinLinkData(server, pin, name);
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+        catch (DecoderFallbackException)
+        {
+            return null;
+        }
     }
 
     private static Dictionary<string, string> ParseQuery(string query)

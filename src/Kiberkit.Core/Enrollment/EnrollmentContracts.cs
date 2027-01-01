@@ -140,6 +140,7 @@ public sealed class ReportResponse
     [JsonPropertyName("target")] public string? Target { get; set; }
     [JsonPropertyName("rule")] public string? Rule { get; set; }
     [JsonPropertyName("rule_status")] public string? RuleStatus { get; set; }
+    [JsonPropertyName("rule_message")] public string? RuleMessage { get; set; }
     [JsonPropertyName("server_check")] public ProbeResult? ServerCheck { get; set; }
 }
 

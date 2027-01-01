@@ -58,6 +58,15 @@ public sealed class TlsJoinTests : IDisposable
         var b64 = token.Replace('-', '+').Replace('_', '/');
         b64 = b64.PadRight(b64.Length + (4 - b64.Length % 4) % 4, '=');
         Assert.Equal("https://77.221.137.215:8452|" + PinA + "|Delta", Encoding.UTF8.GetString(Convert.FromBase64String(b64)));
+
+        var parsedShare = ServerJoinLink.Parse(share);
+        Assert.NotNull(parsedShare);
+        Assert.Equal("https://77.221.137.215:8452/", parsedShare!.Server.AbsoluteUri);
+        Assert.Equal(PinA, parsedShare.Pin);
+        Assert.Equal("Delta", parsedShare.Name);
+        Assert.Null(ServerJoinLink.Parse("https://kiberkit.duckdns.org/join/windows"));
+        Assert.Null(ServerJoinLink.Parse("https://kiberkit.duckdns.org/join/not_a_token"));
+        Assert.Null(ServerJoinLink.Parse("https://kiberkit.duckdns.org/join/"));
     }
 
     [Fact]

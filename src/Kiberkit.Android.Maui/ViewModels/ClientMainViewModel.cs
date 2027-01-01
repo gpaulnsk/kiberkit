@@ -38,9 +38,10 @@ public sealed class ClientMainViewModel : ObservableObject
     private UpdateService? _updateService;
     private UpdateManifest? _pendingUpdate;
 
+    private const string PowerIdleColor = "#9A9AA0";
     private string _statusText = "Отключено";
     private Color _statusDotColor = Color.FromArgb("#FF3B30");
-    private Brush _powerBrush = new SolidColorBrush(Color.FromArgb("#007AFF"));
+    private Brush _powerBrush = new SolidColorBrush(Color.FromArgb(PowerIdleColor));
     private string _powerHintText = "нажмите, чтобы подключить";
     private bool _autostart;
     private string _enrollName = string.Empty;
@@ -79,6 +80,7 @@ public sealed class ClientMainViewModel : ObservableObject
         ReportCommand = new AsyncRelayCommand(ReportAsync);
         EnrollCommand = new AsyncRelayCommand(() => StartEnrollmentAsync(EnrollName.Trim(), autoConnect: false));
         PollCommand = new AsyncRelayCommand(() => PollOnceAsync(autoConnect: false));
+        QrConnectCommand = new AsyncRelayCommand(QrConnectAsync);
         CheckUpdateCommand = new AsyncRelayCommand(CheckUpdateAsync);
         ApplyUpdateCommand = new AsyncRelayCommand(ApplyUpdateAsync, () => _pendingUpdate is not null && !_updating);
         ImportTransferCommand = new AsyncRelayCommand(ImportTransferAsync, () => !_busy);
@@ -96,6 +98,7 @@ public sealed class ClientMainViewModel : ObservableObject
     public AsyncRelayCommand ReportCommand { get; }
     public AsyncRelayCommand EnrollCommand { get; }
     public AsyncRelayCommand PollCommand { get; }
+    public AsyncRelayCommand QrConnectCommand { get; }
     public AsyncRelayCommand CheckUpdateCommand { get; }
     public AsyncRelayCommand ApplyUpdateCommand { get; }
     public AsyncRelayCommand ImportTransferCommand { get; }
@@ -514,14 +517,61 @@ public sealed class ClientMainViewModel : ObservableObject
                 else if (StatusText is "Подключено" or "Подключение..." or "Отключено" or "нет приложений")
                     StatusText = "Отключено";
                 StatusDotColor = Color.FromArgb("#FF3B30");
-                SetPowerVisual("#007AFF", empty
+                SetPowerVisual(PowerIdleColor, empty
                     ? "отметьте приложения — трафик напрямую"
                     : "нажмите, чтобы подключить");
             });
         }
     }
 
-    private async Task StartEnrollmentAsync(string? name, bool autoConnect)
+    private async Task QrConnectAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        string? raw;
+        try
+        {
+            EnrollStatus = "QR: сканирование...";
+            raw = await _platform.ScanQrAsync();
+        }
+        catch (Exception ex)
+        {
+            EnrollStatus = "QR: ошибка сканирования: " + ex.Message;
+            return;
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            EnrollStatus = "QR: сканирование отменено";
+            return;
+        }
+        var data = ServerJoinLink.Parse(raw);
+        if (data is null)
+        {
+            EnrollStatus = "QR: это не ссылка Киберкит";
+            return;
+        }
+        try
+        {
+            new ClientServerSettingsStore(_root).Save(data.Server.AbsoluteUri, data.Pin, data.Name);
+        }
+        catch (Exception ex)
+        {
+            EnrollStatus = "QR: ошибка сохранения сервера: " + ex.Message;
+            return;
+        }
+        _enrollment = CreateEnrollmentClient();
+        IsEnrollExpanded = true;
+        if (string.IsNullOrWhiteSpace(EnrollName)) EnrollName = _platform.DefaultClientName();
+        StatusText = "Регистрация на сервере";
+        await StartEnrollmentAsync(EnrollName.Trim(), autoConnect: true, allowReregister: true);
+    }
+
+    private async Task StartEnrollmentAsync(string? name, bool autoConnect, bool allowReregister = false)
     {
         if (_busy) return;
         if (string.IsNullOrWhiteSpace(name) || !Regex.IsMatch(name, "^[A-Za-z0-9_-]{1,40}$"))
@@ -534,7 +584,7 @@ public sealed class ClientMainViewModel : ObservableObject
         try
         {
             var state = _enrollmentState.Load();
-            if (state is { Status: "approved" } && FindProfilePath() is not null)
+            if (!allowReregister && state is { Status: "approved" } && FindProfilePath() is not null)
             {
                 EnrollStatus = "профиль уже установлен";
                 return;
@@ -693,7 +743,7 @@ public sealed class ClientMainViewModel : ObservableObject
             {
                 StatusText = "нет приложений";
                 StatusDotColor = Color.FromArgb("#FF3B30");
-                SetPowerVisual("#007AFF", "отметьте приложения — трафик напрямую");
+                SetPowerVisual(PowerIdleColor, "отметьте приложения — трафик напрямую");
                 return;
             }
 
@@ -772,7 +822,7 @@ public sealed class ClientMainViewModel : ObservableObject
         _platform.StopVpnService();
         StatusText = "Отключено";
         StatusDotColor = Color.FromArgb("#FF3B30");
-        SetPowerVisual("#007AFF", "нажмите, чтобы подключить");
+        SetPowerVisual(PowerIdleColor, "нажмите, чтобы подключить");
     }
 
     private async Task WaitForMihomoAsync()
@@ -903,7 +953,7 @@ public sealed class ClientMainViewModel : ObservableObject
             {
                 Disconnect();
                 StatusText = "нет приложений";
-                SetPowerVisual("#007AFF", "VPN отключён: нет приложений");
+                SetPowerVisual(PowerIdleColor, "VPN отключён: нет приложений");
             }
         }
     }

@@ -91,6 +91,9 @@ public sealed class AdminApiClient : IAdminServerClient
     public Task<AdminServerStatus> RotateTlsAsync(CancellationToken ct = default) =>
         SendAsync<AdminServerStatus>(HttpMethod.Post, "api/v2/admin/tls/rotate", new { }, ct);
 
+    public Task<AdminServerStatus> SetAutoApproveAsync(bool enabled, CancellationToken ct = default) =>
+        SendAsync<AdminServerStatus>(HttpMethod.Post, "api/v2/admin/auto-approve", new { enabled }, ct);
+
     private async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(method, new Uri(_baseUri, path));

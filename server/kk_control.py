@@ -65,6 +65,7 @@ DEFAULT_CONFIG = {
     "request_ttl_seconds": 604800,
     "rate_limit_per_minute": 120,
     "rate_limit_register_per_minute": 12,
+    "auto_approve_enabled": False,
     "auto_approve_until": "",
     "public_url": "",
 }
@@ -165,11 +166,20 @@ CONFIG = load_config()
 DB_PATH = CONFIG["db"]
 
 
+def save_config():
+    tmp = CONFIG_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(CONFIG, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, CONFIG_PATH)
+
+
 def now_iso():
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 def auto_approve_active():
+    if CONFIG.get("auto_approve_enabled") is True:
+        return True
     value = str(CONFIG.get("auto_approve_until") or "").strip()
     if not value:
         return False
@@ -327,7 +337,7 @@ def server_status():
         "awg": awg[:160],
         "go": go[:160],
         "auto_approve": auto_approve_active(),
-        "auto_approve_until": str(CONFIG.get("auto_approve_until") or ""),
+        "auto_approve_until": "" if CONFIG.get("auto_approve_enabled") is True else str(CONFIG.get("auto_approve_until") or ""),
         "version": version,
         "profile_rules": rules,
         "public_url": str(CONFIG.get("public_url") or ""),
@@ -671,15 +681,34 @@ def evaluate_link(url, probes):
     else:
         result = ROUTE_LABELS.get(route, route) + " \u00b7 " + format_probe(chosen)
     if rule_status == "added":
-        result += " \u00b7 \u043f\u0440\u0430\u0432\u0438\u043b\u043e \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e"
+        rule_message = "\u043f\u0440\u0430\u0432\u0438\u043b\u043e \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e: " + rule
     elif rule_status == "updated":
-        result += " \u00b7 \u043f\u0440\u0430\u0432\u0438\u043b\u043e \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u043e"
+        rule_message = "\u043f\u0440\u0430\u0432\u0438\u043b\u043e \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u043e: " + rule
+    elif rule_status == "exists":
+        rule_message = "\u043f\u0440\u0430\u0432\u0438\u043b\u043e \u0443\u0436\u0435 \u0435\u0441\u0442\u044c: " + rule
+    elif rule_status == "not-needed":
+        if route == "CURRENT":
+            rule_message = "\u0442\u0435\u043a\u0443\u0449\u0438\u0439 \u043c\u0430\u0440\u0448\u0440\u0443\u0442 \u0440\u0430\u0431\u043e\u0442\u0430\u0435\u0442 \u2014 \u043d\u043e\u0432\u043e\u0435 \u043f\u0440\u0430\u0432\u0438\u043b\u043e \u043d\u0435 \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044f"
+        elif route == "UNREACHABLE":
+            rule_message = "\u0440\u0430\u0431\u043e\u0447\u0438\u0439 \u043c\u0430\u0440\u0448\u0440\u0443\u0442 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d \u2014 \u043f\u0440\u0430\u0432\u0438\u043b\u043e \u043d\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e"
+        else:
+            rule_message = "\u043f\u0440\u0430\u0432\u0438\u043b\u043e \u043d\u0435 \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044f"
+    elif rule_status == "no-rules":
+        rule_message = "\u043e\u0442\u043a\u0430\u0437: \u0432 \u0448\u0430\u0431\u043b\u043e\u043d\u0435 \u043f\u0440\u043e\u0444\u0438\u043b\u044f \u043d\u0435\u0442 \u0441\u0435\u043a\u0446\u0438\u0438 rules \u2014 \u043f\u0440\u0430\u0432\u0438\u043b\u043e \u043d\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e"
+    elif rule_status == "template-missing":
+        rule_message = "\u043e\u0442\u043a\u0430\u0437: \u0448\u0430\u0431\u043b\u043e\u043d \u043f\u0440\u043e\u0444\u0438\u043b\u044f \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d \u2014 \u043f\u0440\u0430\u0432\u0438\u043b\u043e \u043d\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e"
+    elif rule_status.startswith("error"):
+        rule_message = "\u043e\u0442\u043a\u0430\u0437: \u043e\u0448\u0438\u0431\u043a\u0430 \u0437\u0430\u043f\u0438\u0441\u0438 \u043f\u0440\u0430\u0432\u0438\u043b\u0430 (" + rule_status[6:].strip() + ")"
+    else:
+        rule_message = "\u043f\u0440\u0430\u0432\u0438\u043b\u043e \u043d\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e: " + str(rule_status)
+    result += " \u00b7 " + rule_message
     return {
         "url": url,
         "route": route,
         "target": ROUTE_TARGETS.get(route, ""),
         "rule": rule or "",
         "rule_status": rule_status,
+        "rule_message": rule_message,
         "server_check": server_probe,
         "probes": clean,
         "result": result,
@@ -1266,6 +1295,21 @@ a.sec{background:#302C2C;border:1px solid #3D3838}code{word-break:break-all;colo
                 body["auto_approved"] = True
             self.send_json(201, body)
             return
+        if path == "/api/v2/admin/auto-approve":
+            if not admin_ok(self):
+                self.send_json(401, {"error": "admin token required"})
+                return
+            body = self.read_json() or {}
+            if not isinstance(body, dict) or not isinstance(body.get("enabled"), bool):
+                self.send_json(400, {"error": "enabled must be boolean"})
+                return
+            enabled = body["enabled"]
+            with LOCK:
+                CONFIG["auto_approve_enabled"] = enabled
+                CONFIG["auto_approve_until"] = ""
+                save_config()
+            self.send_json(200, server_status())
+            return
         m = re.match(r"^/api/v2/admin/requests/([A-Za-z0-9_]+)/(approve|reject|reprofile)$", path)
         if m:
             self.admin_action(m.group(1), m.group(2))
@@ -1303,6 +1347,7 @@ a.sec{background:#302C2C;border:1px solid #3D3838}code{word-break:break-all;colo
                 "target": verdict["target"],
                 "rule": verdict["rule"],
                 "rule_status": verdict["rule_status"],
+                "rule_message": verdict["rule_message"],
                 "summary": {"result": verdict["result"]},
             }
             with LOCK:
@@ -1321,6 +1366,7 @@ a.sec{background:#302C2C;border:1px solid #3D3838}code{word-break:break-all;colo
                 "target": verdict["target"],
                 "rule": verdict["rule"],
                 "rule_status": verdict["rule_status"],
+                "rule_message": verdict["rule_message"],
                 "server_check": verdict["server_check"],
             })
             return
@@ -1430,9 +1476,10 @@ a.sec{background:#302C2C;border:1px solid #3D3838}code{word-break:break-all;colo
                 body["target"] = verdict["target"]
                 body["rule"] = verdict["rule"]
                 body["rule_status"] = verdict["rule_status"]
+                body["rule_message"] = verdict["rule_message"]
                 body["summary"] = {"result": verdict["result"]}
                 body.setdefault("kind", "client-link")
-                for key in ("http", "time", "error", "result", "route", "target", "rule", "rule_status", "server_check"):
+                for key in ("http", "time", "error", "result", "route", "target", "rule", "rule_status", "rule_message", "server_check"):
                     response[key] = verdict[key]
             with LOCK:
                 conn = db()

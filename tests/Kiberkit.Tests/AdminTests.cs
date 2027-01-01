@@ -313,6 +313,96 @@ public sealed class AdminTests : IDisposable
     }
 
     [Fact]
+    public async Task AdminApiClient_sets_auto_approve()
+    {
+        var handler = new StubHttpHandler(request => new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+        {
+            Content = new StringContent("""{"ok":true,"auto_approve":true,"auto_approve_until":""}""", Encoding.UTF8, "application/json"),
+        });
+        using var http = new HttpClient(handler);
+        var client = new AdminApiClient(http, "https://example.test", "secret-token");
+
+        var status = await client.SetAutoApproveAsync(true);
+
+        Assert.True(status.AutoApprove);
+        Assert.Equal(HttpMethod.Post, handler.Request!.Method);
+        Assert.Equal("/api/v2/admin/auto-approve", handler.Request.RequestUri!.AbsolutePath);
+        Assert.Equal("""{"enabled":true}""", handler.LastBody);
+    }
+
+    [Fact]
+    public async Task KkctlClient_sets_auto_approve()
+    {
+        var runner = new FakeRunner
+        {
+            Result = new CommandResult(0, """{"ok":true,"auto_approve":true}""", ""),
+        };
+        var client = new KkctlClient(runner, new AdminSettings());
+
+        var status = await client.SetAutoApproveAsync(true);
+
+        Assert.True(status.AutoApprove);
+        Assert.Equal("python3 /opt/kiberkit-control/kkctl.py auto-approve on", runner.Arguments[^1]);
+    }
+
+    [Fact]
+    public async Task AdminMainViewModel_auto_approve_disables_other_servers()
+    {
+        var registryPath = Path.Combine(_dir, "admin-auto", "servers.json");
+        var store = new ServerRegistryStore(registryPath);
+        var s1 = ServerProfile.Normalize(new ServerProfile { Id = "s1", Name = "Первый", Host = "192.0.2.5", ControlUrl = "https://s1.test" });
+        var s2 = ServerProfile.Normalize(new ServerProfile { Id = "s2", Name = "Второй", Host = "192.0.2.6", ControlUrl = "https://s2.test" });
+        store.Save(new ServersDocument { ActiveServerId = "s2", Servers = [s1, s2] });
+        var f1 = new FakeServerClient { Status = new AdminServerStatus { Ok = true, AutoApprove = true } };
+        var f2 = new FakeServerClient { Status = new AdminServerStatus { Ok = true, AutoApprove = false } };
+        var vm = new AdminMainViewModel(new AdminViewModelOptions
+        {
+            RegistryStore = store,
+            AdminVersion = "1.0.0",
+            ClientFactory = profile => Task.FromResult<IAdminServerClient>(profile.Id == "s1" ? f1 : f2),
+            ConfirmAsync = _ => Task.FromResult(true),
+        });
+        await vm.RefreshAsync();
+        Assert.False(vm.AutoApproveActive);
+        vm.IsWriteEnabled = true;
+
+        vm.AutoApproveCommand.Execute(null);
+
+        for (var i = 0; i < 100 && (f2.AutoApproveCalls.Count == 0 || vm.IsBusy); i++) await Task.Delay(20);
+        await Task.Delay(50);
+
+        Assert.Equal(new[] { false }, f1.AutoApproveCalls);
+        Assert.Equal(new[] { true }, f2.AutoApproveCalls);
+        Assert.False(f1.Status.AutoApprove);
+        Assert.True(f2.Status.AutoApprove);
+        Assert.True(vm.AutoApproveActive);
+    }
+
+    [Fact]
+    public void AdminModels_classify_status_colors_and_server_colors()
+    {
+        var pending = new AdminRequestItem { Id = "r1", Status = "pending" };
+        var approved = new AdminRequestItem { Id = "r2", Status = "approved" };
+        var expired = new AdminRequestItem { Id = "r3", Status = "expired" };
+        var revoked = new AdminClientItem { Id = "c1", Status = "revoked" };
+        var active = new AdminClientItem { Id = "c2", Status = "active" };
+
+        Assert.Equal("pending", pending.StatusKind);
+        Assert.Equal("approved", approved.StatusKind);
+        Assert.Equal("closed", expired.StatusKind);
+        Assert.Equal("closed", revoked.StatusKind);
+        Assert.Equal("active", active.StatusKind);
+
+        var colorA = ServerColorPalette.For("s1", "Первый");
+        var colorB = ServerColorPalette.For("s2", "Второй");
+        Assert.StartsWith("#", colorA);
+        Assert.StartsWith("#", colorB);
+        Assert.Equal(colorA, ServerColorPalette.For("s1", "Другое имя"));
+        var item = new AdminRequestItem { Status = "pending", ServerId = "s1", ServerName = "Первый" };
+        Assert.Equal(colorA, item.ServerColor);
+    }
+
+    [Fact]
     public void ServerRegistryStore_migrates_legacy_settings_and_persists()
     {
         var path = Path.Combine(_dir, "servers.json");
@@ -410,13 +500,13 @@ public sealed class AdminTests : IDisposable
         var f1 = new FakeServerClient
         {
             Clients = [new AdminClientItem { Id = "c1", Name = "client-1", Status = "active", Slot = 10 }],
-            Requests = [new AdminRequestItem { Id = "r1", Name = "req-1", Status = "pending" }],
+            Requests = [new AdminRequestItem { Id = "r1", Name = "req-1", Status = "pending", Created = "2026-01-01T00:00:00Z" }],
             Reports = [new AdminReportItem { Id = 1, Created = "2026-01-01T00:00:00Z", ClientId = "c1" }],
         };
         var f2 = new FakeServerClient
         {
             Clients = [new AdminClientItem { Id = "c2", Name = "client-2", Status = "active", Slot = 11 }],
-            Requests = [new AdminRequestItem { Id = "r2", Name = "req-2", Status = "active" }],
+            Requests = [new AdminRequestItem { Id = "r2", Name = "req-2", Status = "pending", Created = "2026-01-02T00:00:00Z" }],
             Reports = [new AdminReportItem { Id = 2, Created = "2026-01-02T00:00:00Z", ClientId = "c2" }],
         };
         var vm = new AdminMainViewModel(new AdminViewModelOptions
@@ -440,6 +530,7 @@ public sealed class AdminTests : IDisposable
         Assert.Equal(2, vm.Requests.Count);
         Assert.Equal("Первый", vm.Requests.First(r => r.Id == "r1").ServerName);
         Assert.Equal("Второй", vm.Requests.First(r => r.Id == "r2").ServerName);
+        Assert.Equal("r2", vm.Requests[0].Id);
         Assert.Equal(2, vm.Reports.Count);
         Assert.Equal("Первый", vm.Reports.First(r => r.Client == "c1").ServerName);
         Assert.Equal("Второй", vm.Reports.First(r => r.Client == "c2").ServerName);
@@ -581,6 +672,27 @@ public sealed class AdminTests : IDisposable
         public Task<ClientExport> ExportClientAsync(string id, CancellationToken ct = default) => Task.FromResult(Export);
         public Task<ClientImportResult> ImportClientAsync(ClientImportRequest request, CancellationToken ct = default) { Imported = request; return Task.FromResult(ImportResult); }
         public Task<AdminServerStatus> RotateTlsAsync(CancellationToken ct = default) => Task.FromResult(new AdminServerStatus { Ok = true });
+        public List<bool> AutoApproveCalls { get; } = [];
+        public Task<AdminServerStatus> SetAutoApproveAsync(bool enabled, CancellationToken ct = default)
+        {
+            AutoApproveCalls.Add(enabled);
+            Status = new AdminServerStatus
+            {
+                Ok = Status.Ok,
+                Hostname = Status.Hostname,
+                Container = Status.Container,
+                Peers = Status.Peers,
+                Awg = Status.Awg,
+                Go = Status.Go,
+                Version = Status.Version,
+                ProfileRules = Status.ProfileRules,
+                PublicUrl = Status.PublicUrl,
+                Tls = Status.Tls,
+                AutoApprove = enabled,
+                AutoApproveUntil = "",
+            };
+            return Task.FromResult(Status);
+        }
     }
 
     private sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler

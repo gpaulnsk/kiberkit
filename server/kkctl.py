@@ -32,7 +32,7 @@ def request(method, path, body=None):
 def main():
     args = sys.argv[1:]
     if not args:
-        print("usage: kkctl status|requests|clients|reports|report <base64-url> [<base64-probes>]|approve <id> [slot]|reject <id>|reprofile <id>|revoke <id>|export <client_id>|import <base64-json>|tls-rotate|tls-status", file=sys.stderr)
+        print("usage: kkctl status|requests|clients|reports|report <base64-url> [<base64-probes>]|approve <id> [slot]|reject <id>|reprofile <id>|revoke <id>|export <client_id>|import <base64-json>|auto-approve on|off|tls-rotate|tls-status", file=sys.stderr)
         return 2
     cmd = args[0]
     if cmd == "status":
@@ -83,6 +83,11 @@ def main():
         if len(args) < 2:
             raise SystemExit("export requires client id")
         return print(json.dumps(request("GET", "/api/v2/admin/clients/" + args[1] + "/export"), ensure_ascii=False))
+    if cmd == "auto-approve":
+        if len(args) < 2 or args[1].lower() not in ("on", "off", "enable", "disable"):
+            raise SystemExit("auto-approve requires on|off")
+        enabled = args[1].lower() in ("on", "enable")
+        return print(json.dumps(request("POST", "/api/v2/admin/auto-approve", {"enabled": enabled}), ensure_ascii=False))
     if cmd == "tls-rotate":
         return print(json.dumps(request("POST", "/api/v2/admin/tls/rotate", {}), ensure_ascii=False))
     if cmd == "tls-status":

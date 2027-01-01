@@ -8,6 +8,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Themes/Kiberkit.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <local:HexBrushConverter x:Key="HexBrush" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

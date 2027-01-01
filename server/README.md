@@ -110,6 +110,7 @@ python3 /opt/kiberkit-control/kkctl.py export <client_id>
 python3 /opt/kiberkit-control/kkctl.py import <base64-json>
 python3 /opt/kiberkit-control/kkctl.py tls-status
 python3 /opt/kiberkit-control/kkctl.py tls-rotate
+python3 /opt/kiberkit-control/kkctl.py auto-approve on|off
 ```
 
 Публичные точки: `GET /api/v2/info`, `GET /join` (HTML-подключение с QR-ссылкой
@@ -130,8 +131,8 @@ Caddy добавляет `X-KK-Tls-Gen`), `POST /api/v2/client/profile` (Bearer 
 `CURRENT` (текущий работает) → `UNREACHABLE`. Для `DIRECT`/`VPS`/`WARP`
 правило `DOMAIN-SUFFIX,<host>,<DIRECT|ChatGPT-Швеция|WARP>` вносится в
 `profile.full.template.yaml` (бэкап `.bak-rule-*`), а отчёт сохраняет
-`working_route`, `rule`, `rule_status`, `server_check` и пробы. Ответ
-содержит `route`, `result`, `rule`, `rule_status`.
+`working_route`, `rule`, `rule_status`, `rule_message`, `server_check` и пробы. Ответ
+содержит `route`, `result`, `rule`, `rule_status`, `rule_message`.
 
 ## Тест
 

@@ -54,6 +54,7 @@ public sealed class AdminReportResult
     [JsonPropertyName("target")] public string? Target { get; set; }
     [JsonPropertyName("rule")] public string? Rule { get; set; }
     [JsonPropertyName("rule_status")] public string? RuleStatus { get; set; }
+    [JsonPropertyName("rule_message")] public string? RuleMessage { get; set; }
     [JsonPropertyName("server_check")] public ProbeResult? ServerCheck { get; set; }
 }
 
@@ -74,6 +75,15 @@ public sealed class AdminRequestItem
     [JsonIgnore] public string ServerName { get; set; } = string.Empty;
 
     [JsonIgnore] public bool IsPending => string.Equals(Status, "pending", StringComparison.OrdinalIgnoreCase);
+    [JsonIgnore] public bool IsApproved => string.Equals(Status, "approved", StringComparison.OrdinalIgnoreCase);
+    [JsonIgnore] public bool IsClosed =>
+        string.Equals(Status, "rejected", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(Status, "expired", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(Status, "cancelled", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(Status, "canceled", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(Status, "revoked", StringComparison.OrdinalIgnoreCase);
+    [JsonIgnore] public string StatusKind => IsPending ? "pending" : IsApproved ? "approved" : IsClosed ? "closed" : "neutral";
+    [JsonIgnore] public string ServerColor => ServerColorPalette.For(ServerId, ServerName);
     [JsonIgnore] public string Details =>
         $"{Id} · слот {(Slot?.ToString() ?? "-")}" +
         (string.IsNullOrWhiteSpace(Ip) ? string.Empty : " · " + Ip) +
@@ -95,6 +105,14 @@ public sealed class AdminClientItem
     [JsonIgnore] public string ServerName { get; set; } = string.Empty;
 
     [JsonIgnore] public bool IsActive => string.Equals(Status, "active", StringComparison.OrdinalIgnoreCase);
+    [JsonIgnore] public bool IsClosed =>
+        string.Equals(Status, "revoked", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(Status, "rejected", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(Status, "expired", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(Status, "cancelled", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(Status, "canceled", StringComparison.OrdinalIgnoreCase);
+    [JsonIgnore] public string StatusKind => IsActive ? "active" : IsClosed ? "closed" : "neutral";
+    [JsonIgnore] public string ServerColor => ServerColorPalette.For(ServerId, ServerName);
     [JsonIgnore] public string Details =>
         (string.IsNullOrWhiteSpace(Ip) ? string.Empty : Ip) +
         (string.IsNullOrWhiteSpace(LastSeen) ? string.Empty : " · был " + LastSeen);

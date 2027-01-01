@@ -105,11 +105,25 @@
                                                             </Style.Triggers>
                                                         </Style>
                                                     </Button.Style>
-                                                    <StackPanel>
-                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"
-                                                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                                        <TextBlock Text="{Binding Host}" FontSize="10" TextWrapping="Wrap" Opacity="0.8"
-                                                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Border Width="4" CornerRadius="2" Margin="0,0,7,0"
+                                                                Background="{Binding ServerColor, Converter={StaticResource HexBrush}}" />
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="{Binding ServerColor, Converter={StaticResource HexBrush}}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                                <Setter Property="Foreground" Value="White" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                            <TextBlock Text="{Binding Host}" FontSize="10" TextWrapping="Wrap" Opacity="0.8"
+                                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                                        </StackPanel>
                                                     </StackPanel>
                                                 </Button>
                                             </DataTemplate>
@@ -181,6 +195,8 @@
                                                     Margin="8,0,0,0" Command="{Binding DeployServerCommand}" />
                                             <Button x:Name="RotateTlsButton" Content="ПЕРЕВЫПУСТИТЬ СЕРТИФИКАТ" Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4"
                                                     Margin="8,0,0,0" Command="{Binding RotateTlsCommand}" />
+                                            <Button x:Name="AutoApproveButton" Content="{Binding AutoApproveButtonText}" Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4"
+                                                    Margin="8,0,0,0" Command="{Binding AutoApproveCommand}" />
                                         </StackPanel>
                                         <TextBlock Text="{Binding SshStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0" />
                                         <TextBlock Text="{Binding DeployStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
@@ -315,8 +331,29 @@
                                         </StackPanel>
                                     </Border>
                                     <DataGrid x:Name="ClientsGrid" ItemsSource="{Binding Clients}" SelectedItem="{Binding SelectedClient, Mode=TwoWay}">
+                                        <DataGrid.RowStyle>
+                                            <Style TargetType="DataGridRow">
+                                                <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding StatusKind}" Value="active">
+                                                        <Setter Property="Background" Value="#1E5A33" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding StatusKind}" Value="closed">
+                                                        <Setter Property="Background" Value="#631F1F" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DataGrid.RowStyle>
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn Header="СЕРВЕР" Binding="{Binding ServerName}" />
+                                            <DataGridTemplateColumn Header="СЕРВЕР">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding ServerName}" FontWeight="SemiBold"
+                                                                   Foreground="{Binding ServerColor, Converter={StaticResource HexBrush}}"
+                                                                   VerticalAlignment="Center" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
                                             <DataGridTextColumn Header="СЛОТ" Binding="{Binding Slot}" />
                                             <DataGridTextColumn Header="ИМЯ" Binding="{Binding Name}" />
                                             <DataGridTextColumn Header="СТАТУС" Binding="{Binding Status}" />
@@ -361,8 +398,32 @@
                                         </StackPanel>
                                     </Border>
                                     <DataGrid x:Name="RequestsGrid" ItemsSource="{Binding Requests}" SelectedItem="{Binding SelectedRequest, Mode=TwoWay}">
+                                        <DataGrid.RowStyle>
+                                            <Style TargetType="DataGridRow">
+                                                <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding StatusKind}" Value="pending">
+                                                        <Setter Property="Background" Value="#6B4E0A" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding StatusKind}" Value="approved">
+                                                        <Setter Property="Background" Value="#1E5A33" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding StatusKind}" Value="closed">
+                                                        <Setter Property="Background" Value="#631F1F" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DataGrid.RowStyle>
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn Header="СЕРВЕР" Binding="{Binding ServerName}" />
+                                            <DataGridTemplateColumn Header="СЕРВЕР">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding ServerName}" FontWeight="SemiBold"
+                                                                   Foreground="{Binding ServerColor, Converter={StaticResource HexBrush}}"
+                                                                   VerticalAlignment="Center" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
                                             <DataGridTextColumn Header="ID" Binding="{Binding Id}" />
                                             <DataGridTextColumn Header="ИМЯ" Binding="{Binding Name}" />
                                             <DataGridTextColumn Header="СТАТУС" Binding="{Binding Status}" />
@@ -396,7 +457,15 @@
                                                TextWrapping="Wrap" Height="70" Margin="0,10,0,0" Text="{Binding SelectedReportDetail}" />
                                     <DataGrid x:Name="ReportsGrid" ItemsSource="{Binding Reports}" SelectedItem="{Binding SelectedReport, Mode=TwoWay}">
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn Header="СЕРВЕР" Binding="{Binding ServerName}" />
+                                            <DataGridTemplateColumn Header="СЕРВЕР">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding ServerName}" FontWeight="SemiBold"
+                                                                   Foreground="{Binding ServerColor, Converter={StaticResource HexBrush}}"
+                                                                   VerticalAlignment="Center" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
                                             <DataGridTextColumn Header="ВРЕМЯ" Binding="{Binding Time}" />
                                             <DataGridTextColumn Header="КЛИЕНТ" Binding="{Binding Client}" />
                                             <DataGridTextColumn Header="ТИП" Binding="{Binding Kind}" />

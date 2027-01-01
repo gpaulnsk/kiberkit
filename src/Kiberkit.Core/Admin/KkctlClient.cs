@@ -94,6 +94,9 @@ public sealed partial class KkctlClient : IAdminServerClient
     public Task<AdminServerStatus> RotateTlsAsync(CancellationToken ct = default) =>
         CallAsync<AdminServerStatus>("tls-rotate", ct);
 
+    public Task<AdminServerStatus> SetAutoApproveAsync(bool enabled, CancellationToken ct = default) =>
+        CallAsync<AdminServerStatus>(enabled ? "auto-approve on" : "auto-approve off", ct);
+
     public async Task<ServerStatus> GetServerStatusAsync(CancellationToken ct = default)
     {
         const string remote =

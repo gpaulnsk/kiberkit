@@ -9,8 +9,9 @@ using Kiberkit.Core.Update;
 
 namespace Kiberkit.Core.Admin;
 
-public sealed record AdminReportRow(string Time, string Client, string Kind, string Version, string Url, string Result, string ServerName = "")
+public sealed record AdminReportRow(string Time, string Client, string Kind, string Version, string Url, string Result, string ServerName = "", string ServerId = "")
 {
+    public string ServerColor => ServerColorPalette.For(ServerId, ServerName);
     public string Summary => (string.IsNullOrWhiteSpace(ServerName) ? string.Empty : ServerName + " · ") + $"{Kind} · {Time}\n{Url}" + (string.IsNullOrWhiteSpace(Result) ? string.Empty : "\n" + Result);
 }
 
@@ -27,6 +28,7 @@ public sealed class AdminServerTab : ObservableObject
     public string Id => Profile.Id;
     public string Name => Profile.Name;
     public string Host => Profile.Host;
+    public string ServerColor => ServerColorPalette.For(Profile.Id, Profile.Name);
     public bool IsDraft => Profile.IsDraft;
 
     public bool IsSelected
@@ -48,6 +50,7 @@ public sealed class AdminServerTab : ObservableObject
     {
         OnPropertyChanged(nameof(Name));
         OnPropertyChanged(nameof(Host));
+        OnPropertyChanged(nameof(ServerColor));
         OnPropertyChanged(nameof(IsDraft));
         OnPropertyChanged(nameof(Caption));
     }
@@ -165,6 +168,7 @@ public sealed class AdminMainViewModel : ObservableObject
         RevokeCommand = new AsyncRelayCommand(RevokeAsync, () => CanWrite && SelectedClient?.Status == "active");
         MoveClientCommand = new AsyncRelayCommand(MoveClientAsync, () => CanMoveClient);
         RotateTlsCommand = new AsyncRelayCommand(RotateTlsAsync, () => CanWrite && SelectedServer is { IsDraft: false } && !_busy);
+        AutoApproveCommand = new AsyncRelayCommand(ToggleAutoApproveAsync, () => CanWrite && SelectedServer is { IsDraft: false } && !_busy);
         CheckLinkCommand = new AsyncRelayCommand(CheckLinkAsync);
         CopyTransferInfoCommand = new RelayCommand(() => { if (!string.IsNullOrEmpty(LastMoveSummary)) StatusLine = LastMoveSummary; });
         ApproveItemCommand = new AsyncRelayCommand<AdminRequestItem>(async item => { SelectedRequest = item; await ApproveAsync(); }, item => _isWriteEnabled && item.Status == "pending");
@@ -204,6 +208,7 @@ public sealed class AdminMainViewModel : ObservableObject
     public AsyncRelayCommand RevokeCommand { get; }
     public AsyncRelayCommand MoveClientCommand { get; }
     public AsyncRelayCommand RotateTlsCommand { get; }
+    public AsyncRelayCommand AutoApproveCommand { get; }
     public AsyncRelayCommand CheckLinkCommand { get; }
     public RelayCommand CopyTransferInfoCommand { get; }
     public AsyncRelayCommand<AdminRequestItem> ApproveItemCommand { get; }
@@ -303,7 +308,16 @@ public sealed class AdminMainViewModel : ObservableObject
     public bool ServerReachable { get => _serverReachable; set => SetProperty(ref _serverReachable, value); }
     public string ServerDetails { get => _serverDetails; set => SetProperty(ref _serverDetails, value); }
     public string AutoApproveText { get => _autoApproveText; set => SetProperty(ref _autoApproveText, value); }
-    public bool AutoApproveActive { get => _autoApproveActive; set => SetProperty(ref _autoApproveActive, value); }
+    public bool AutoApproveActive
+    {
+        get => _autoApproveActive;
+        set
+        {
+            if (!SetProperty(ref _autoApproveActive, value)) return;
+            OnPropertyChanged(nameof(AutoApproveButtonText));
+        }
+    }
+    public string AutoApproveButtonText => _autoApproveActive ? "АВТООДОБРЕНИЕ: ВКЛ" : "АВТООДОБРЕНИЕ: ВЫКЛ";
     public string ServersStatus { get => _serversStatus; set => SetProperty(ref _serversStatus, value); }
     public string DeployStatus { get => _deployStatus; set => SetProperty(ref _deployStatus, value); }
     public string SshStatus { get => _sshStatus; set => SetProperty(ref _sshStatus, value); }
@@ -750,7 +764,7 @@ public sealed class AdminMainViewModel : ObservableObject
                 {
                     item.ServerId = server.Id;
                     item.ServerName = server.Name;
-                    reports.Add(MapReport(item, server.Name));
+                    reports.Add(MapReport(item, server.Name, server.Id));
                 }
             }
             return new ServerFetchResult(server, statusTask.Result, null, requests, clients, reports);
@@ -827,7 +841,10 @@ public sealed class AdminMainViewModel : ObservableObject
             try { await Task.WhenAll(tasks); } catch (Exception) { }
 
             var fetched = results.Where(r => r is not null).Select(r => r!).ToList();
-            var requests = fetched.SelectMany(r => r.Requests).ToList();
+            var requests = fetched.SelectMany(r => r.Requests)
+                .OrderByDescending(r => ParseTimestamp(r.Created))
+                .ThenByDescending(r => r.IsPending)
+                .ToList();
             var clients = fetched.SelectMany(r => r.Clients).ToList();
             var reports = fetched.SelectMany(r => r.Reports).ToList();
 
@@ -880,6 +897,15 @@ public sealed class AdminMainViewModel : ObservableObject
         }
     }
 
+    private static DateTimeOffset ParseTimestamp(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return DateTimeOffset.MinValue;
+        return DateTimeOffset.TryParse(value, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AssumeUniversal, out var parsed)
+            ? parsed
+            : DateTimeOffset.MinValue;
+    }
+
     private static async Task<T?> TryAsync<T>(Func<Task<T>> action, string name, List<string> errors)
     {
         try { return await action(); }
@@ -905,7 +931,7 @@ public sealed class AdminMainViewModel : ObservableObject
         ServerStatusText = status.Ok ? "ДОСТУПЕН" : "НЕДОСТУПЕН";
         ServerReachable = status.Ok;
         AutoApproveText = status.AutoApprove
-            ? "Автоодобрение: ВКЛ до " + status.AutoApproveUntil
+            ? "Автоодобрение: ВКЛ" + (string.IsNullOrWhiteSpace(status.AutoApproveUntil) ? string.Empty : " до " + status.AutoApproveUntil)
             : "Автоодобрение: выкл";
         AutoApproveActive = status.AutoApprove;
         ServerDetails =
@@ -1025,7 +1051,7 @@ public sealed class AdminMainViewModel : ObservableObject
         }
     }
 
-    private static AdminReportRow MapReport(AdminReportItem item, string serverName = "")
+    private static AdminReportRow MapReport(AdminReportItem item, string serverName = "", string serverId = "")
     {
         var kind = "v2";
         var version = string.Empty;
@@ -1040,7 +1066,7 @@ public sealed class AdminMainViewModel : ObservableObject
                 result = ReadString(summary, "result") ?? string.Empty;
             if (result.Length == 0) result = ReadString(payload, "working_route") ?? ReadString(payload, "degraded") ?? string.Empty;
         }
-        return new AdminReportRow(item.Created ?? string.Empty, item.ClientId ?? item.RequestId ?? string.Empty, kind, version, url, result, serverName);
+        return new AdminReportRow(item.Created ?? string.Empty, item.ClientId ?? item.RequestId ?? string.Empty, kind, version, url, result, serverName, serverId);
     }
 
     private static string? ReadString(JsonElement element, string name) =>
@@ -1048,7 +1074,7 @@ public sealed class AdminMainViewModel : ObservableObject
 
     private static string ReportText(AdminReportItem item)
     {
-        var row = MapReport(item, item.ServerName);
+        var row = MapReport(item, item.ServerName, item.ServerId);
         return $"{(string.IsNullOrWhiteSpace(row.ServerName) ? string.Empty : row.ServerName + "  ")}{row.Time}  {row.Client}  [{row.Kind}]  {row.Version}  {row.Url}  {row.Result}";
     }
 
@@ -1172,6 +1198,7 @@ public sealed class AdminMainViewModel : ObservableObject
         RevokeCommand.RaiseCanExecuteChanged();
         MoveClientCommand.RaiseCanExecuteChanged();
         RotateTlsCommand.RaiseCanExecuteChanged();
+        AutoApproveCommand.RaiseCanExecuteChanged();
         CheckLinkCommand.RaiseCanExecuteChanged();
         ApproveItemCommand.RaiseCanExecuteChanged();
         RejectItemCommand.RaiseCanExecuteChanged();
@@ -1187,6 +1214,7 @@ public sealed class AdminMainViewModel : ObservableObject
         RevokeCommand.RaiseCanExecuteChanged();
         MoveClientCommand.RaiseCanExecuteChanged();
         RotateTlsCommand.RaiseCanExecuteChanged();
+        AutoApproveCommand.RaiseCanExecuteChanged();
         TestSshCommand.RaiseCanExecuteChanged();
         DeployServerCommand.RaiseCanExecuteChanged();
         DeleteServerCommand.RaiseCanExecuteChanged();
@@ -1289,6 +1317,59 @@ public sealed class AdminMainViewModel : ObservableObject
         }
     }
 
+    private async Task ToggleAutoApproveAsync()
+    {
+        if (!EnsureWrite()) return;
+        var server = SelectedServer;
+        if (server is null || server.IsDraft) { StatusLine = "выберите сохранённый сервер"; return; }
+        if (_busy) return;
+        _busy = true;
+        RaiseBusyCommands();
+        var enable = !AutoApproveActive;
+        var refresh = false;
+        try
+        {
+            if (enable)
+            {
+                var failures = new List<string>();
+                foreach (var other in Servers.Where(s => !s.IsDraft && !IsSameServer(s.Id, server.Id)).ToList())
+                {
+                    try
+                    {
+                        var otherClient = await GetClientAsync(other, default);
+                        await otherClient.SetAutoApproveAsync(false, default);
+                    }
+                    catch (Exception ex)
+                    {
+                        failures.Add($"{other.Name}: {ex.Message}");
+                    }
+                }
+                if (failures.Count > 0)
+                {
+                    StatusLine = "автоодобрение не включено: не удалось выключить на " + string.Join("; ", failures);
+                    return;
+                }
+            }
+
+            var client = await GetClientAsync(server, default);
+            var status = await client.SetAutoApproveAsync(enable, default);
+            ApplyServer(status);
+            StatusLine = (enable ? "автоодобрение включено: " : "автоодобрение выключено: ") + server.Name;
+            refresh = true;
+        }
+        catch (Exception ex)
+        {
+            StatusLine = "ошибка автоодобрения: " + ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+            RaiseBusyCommands();
+            UpdateActionStates();
+        }
+        if (refresh) await RefreshAsync();
+    }
+
     private async Task CheckLinkAsync()
     {
         // local probes (Windows) may take up to ~8s; VM remains single-flight
@@ -1331,6 +1412,10 @@ public sealed class AdminMainViewModel : ObservableObject
                     try { ruleNote = await _options.LocalRuleApplier(text, route); }
                     catch (Exception ex) { ruleNote = "локальное правило: error: " + ex.Message; }
                 }
+            }
+            else if (!string.IsNullOrWhiteSpace(result.RuleMessage))
+            {
+                ruleNote = result.RuleMessage!;
             }
             else
             {

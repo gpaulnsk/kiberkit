@@ -6,7 +6,9 @@ using Android.OS;
 using Kiberkit.Android.Maui.ViewModels;
 using Kiberkit.Core.WireGuard;
 using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.Controls;
 using Microsoft.Maui.Storage;
+using ZXing.Net.Maui;
 
 namespace Kiberkit.Android.Maui;
 
@@ -112,6 +114,42 @@ public sealed class AndroidClientPlatform : IClientPlatform
         catch (Exception)
         {
             return null;
+        }
+    }
+
+    public async Task<string?> ScanQrAsync()
+    {
+        var status = await MainThread.InvokeOnMainThreadAsync(() => Permissions.RequestAsync<Permissions.Camera>());
+        if (status != PermissionStatus.Granted) return null;
+        if (!BarcodeScanning.IsSupported) return null;
+        var root = Application.Current?.Windows.FirstOrDefault()?.Page;
+        if (root is null) return null;
+        var page = new QrScanPage();
+        await MainThread.InvokeOnMainThreadAsync(async () =>
+        {
+            try { await root.Navigation.PushModalAsync(page, false); }
+            catch (Exception) when (Shell.Current is not null)
+            {
+                await Shell.Current.Navigation.PushModalAsync(page, false);
+            }
+        });
+        try
+        {
+            return await page.Result;
+        }
+        finally
+        {
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+            {
+                try
+                {
+                    if (root.Navigation.ModalStack.Contains(page))
+                        await root.Navigation.PopModalAsync(false);
+                }
+                catch (Exception)
+                {
+                }
+            });
         }
     }
 

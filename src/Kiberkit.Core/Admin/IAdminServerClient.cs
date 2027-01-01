@@ -19,6 +19,7 @@ public interface IAdminServerClient
     Task<ClientExport> ExportClientAsync(string id, CancellationToken ct = default);
     Task<ClientImportResult> ImportClientAsync(ClientImportRequest request, CancellationToken ct = default);
     Task<AdminServerStatus> RotateTlsAsync(CancellationToken ct = default);
+    Task<AdminServerStatus> SetAutoApproveAsync(bool enabled, CancellationToken ct = default);
 }
 
 public sealed class ServerProfile

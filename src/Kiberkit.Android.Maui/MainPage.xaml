@@ -92,6 +92,7 @@
                             <Button Text="ЗАЯВКА" Style="{StaticResource KkPrimary}" Command="{Binding EnrollCommand}" />
                             <Button Text="ПРОВЕРИТЬ" Style="{StaticResource KkSecondary}" Command="{Binding PollCommand}" />
                         </HorizontalStackLayout>
+                        <Button Text="ПОДКЛЮЧИТЬСЯ QR" Style="{StaticResource KkSecondary}" Command="{Binding QrConnectCommand}" />
                         <Label Text="{Binding EnrollStatus}" Style="{StaticResource KkCaption}" />
                     </VerticalStackLayout>
                 </VerticalStackLayout>
