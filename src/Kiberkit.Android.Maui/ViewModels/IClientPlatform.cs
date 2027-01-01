@@ -26,7 +26,6 @@ public interface IClientPlatform
 
     void OpenVpnSettings();
     void OpenAutostartSettings();
-    Task<string?> PickTransferJsonAsync();
     Task<string?> ScanQrAsync();
 
     HashSet<string> LoadAllowlist();

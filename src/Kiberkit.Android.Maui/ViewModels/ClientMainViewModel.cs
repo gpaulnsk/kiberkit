@@ -48,7 +48,6 @@ public sealed class ClientMainViewModel : ObservableObject
     private string _enrollStatus = "—";
     private string _reportUrl = string.Empty;
     private string _reportStatus = string.Empty;
-    private string _transferStatus = string.Empty;
     private string _updateStatus = "не проверялось";
     private bool _isUpdateProgressVisible;
     private double _updateProgressValue;
@@ -83,7 +82,6 @@ public sealed class ClientMainViewModel : ObservableObject
         QrConnectCommand = new AsyncRelayCommand(QrConnectAsync);
         CheckUpdateCommand = new AsyncRelayCommand(CheckUpdateAsync);
         ApplyUpdateCommand = new AsyncRelayCommand(ApplyUpdateAsync, () => _pendingUpdate is not null && !_updating);
-        ImportTransferCommand = new AsyncRelayCommand(ImportTransferAsync, () => !_busy);
     }
 
     public ObservableCollection<AppItemViewModel> Apps { get; } = [];
@@ -101,7 +99,6 @@ public sealed class ClientMainViewModel : ObservableObject
     public AsyncRelayCommand QrConnectCommand { get; }
     public AsyncRelayCommand CheckUpdateCommand { get; }
     public AsyncRelayCommand ApplyUpdateCommand { get; }
-    public AsyncRelayCommand ImportTransferCommand { get; }
 
     public string VersionText { get; }
 
@@ -161,12 +158,6 @@ public sealed class ClientMainViewModel : ObservableObject
     {
         get => _reportStatus;
         set => SetProperty(ref _reportStatus, value);
-    }
-
-    public string TransferStatus
-    {
-        get => _transferStatus;
-        set => SetProperty(ref _transferStatus, value ?? string.Empty);
     }
 
     public string UpdateStatus
@@ -680,40 +671,6 @@ public sealed class ClientMainViewModel : ObservableObject
             : Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(profilePath)) ?? string.Empty);
         var connection = ClientControlUrl.Resolve(null, _root, profileName);
         return EnrollmentClient.CreatePinned(connection.BaseUri, connection.Pin);
-    }
-
-    private async Task ImportTransferAsync()
-    {
-        if (_busy) return;
-        _busy = true;
-        try
-        {
-            var json = await _platform.PickTransferJsonAsync();
-            if (string.IsNullOrWhiteSpace(json)) return;
-            var vpnState = _platform.CurrentVpnState;
-            if (vpnState.StartsWith("connected", StringComparison.OrdinalIgnoreCase) ||
-                vpnState.StartsWith("starting", StringComparison.OrdinalIgnoreCase))
-            {
-                Disconnect();
-            }
-            var result = ClientTransferImporter.ImportJson(_root, json);
-            _installedProfile = result.YamlPath;
-            _enrollment = CreateEnrollmentClient();
-            RefreshEnrollmentStatus();
-            var target = string.IsNullOrWhiteSpace(result.TargetServer) ? string.Empty : " → " + result.TargetServer;
-            var slot = result.Slot is null ? string.Empty : $", слот {result.Slot}";
-            var ip = string.IsNullOrWhiteSpace(result.Ip) ? string.Empty : $", {result.Ip}";
-            TransferStatus = "перенос применён: " + result.Name + target + slot + ip;
-            StatusText = "пакет переноса применён";
-        }
-        catch (Exception ex)
-        {
-            TransferStatus = "ошибка импорта: " + ex.Message;
-        }
-        finally
-        {
-            _busy = false;
-        }
     }
 
     private void RefreshEnrollmentStatus()

@@ -52,6 +52,8 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
     private UpdateService? _updateService;
 
     private bool _isCoreRunning;
+    private bool _lastCoreRunning;
+    private bool _connecting;
     private string _statusLine = string.Empty;
     private string _connectionStatus = "Отключено";
     private string _coreState = "остановлено";
@@ -132,7 +134,6 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         ReportCommand = new AsyncRelayCommand(ReportAsync);
         CheckUpdateCommand = new AsyncRelayCommand(CheckUpdateAsync, () => !_busy);
         ApplyUpdateCommand = new AsyncRelayCommand(ApplyUpdateAsync, () => !_busy && _pendingUpdate is not null);
-        ImportTransferCommand = new AsyncRelayCommand(ImportTransferAsync, () => !_busy && !_isCoreRunning);
         SaveSettingsCommand = new AsyncRelayCommand(SaveSettingsAsync);
         CheckProxyCommand = new AsyncRelayCommand(() => RunCheckAsync(proxyMode: true));
         CheckDirectCommand = new AsyncRelayCommand(() => RunCheckAsync(proxyMode: false));
@@ -151,7 +152,7 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         foreach (var command in new[]
                  {
                      ConnectCommand, DisconnectCommand, ReloadProfileCommand, EnrollCommand, ReportCommand,
-                     CheckUpdateCommand, ApplyUpdateCommand, ImportTransferCommand, SaveSettingsCommand, CheckProxyCommand,
+                     CheckUpdateCommand, ApplyUpdateCommand, SaveSettingsCommand, CheckProxyCommand,
                      CheckDirectCommand, RunDiagnosticsCommand,
                  })
         {
@@ -188,8 +189,6 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
     public AsyncRelayCommand CheckUpdateCommand { get; }
 
     public AsyncRelayCommand ApplyUpdateCommand { get; }
-
-    public AsyncRelayCommand ImportTransferCommand { get; }
 
     public AsyncRelayCommand SaveSettingsCommand { get; }
 
@@ -427,7 +426,7 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         await Task.Delay(1500);
         if (_settings.SystemProxy && !_core.GetStatus(_settings.ProxyPort).Running)
         {
-            UpdateStateText = "проверка после подключения";
+            UpdateStateText = "не проверялось (VPN отключён)";
             return;
         }
 
@@ -573,6 +572,7 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         {
             _core.Stop(Path.Combine(_root, "core"));
             _proxy.Reset(_settings.ProxyPort);
+            _lastCoreRunning = false;
             StatusLine = string.Empty;
         }
         catch (Exception ex)
@@ -627,44 +627,6 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         var connection = ClientControlUrl.Resolve(
             Environment.GetEnvironmentVariable("KK_ENROLL_SERVER"), _root, _settings.Profile);
         return EnrollmentClient.CreatePinned(connection.BaseUri, connection.Pin);
-    }
-
-    private Task ImportTransferAsync()
-    {
-        try
-        {
-            var dialog = new Microsoft.Win32.OpenFileDialog
-            {
-                Title = "Импорт пакета переноса",
-                Filter = "Пакет переноса (*.json)|*.json|Все файлы (*.*)|*.*",
-                CheckFileExists = true,
-                Multiselect = false,
-            };
-            if (dialog.ShowDialog() != true) return Task.CompletedTask;
-            if (_isCoreRunning)
-            {
-                StatusLine = "сначала отключите VPN — импорт заменит профиль";
-                return Task.CompletedTask;
-            }
-
-            var result = ClientTransferImporter.ImportFile(_root, dialog.FileName);
-            var reloaded = _settingsStore.Load();
-            _settings.Profile = reloaded.Profile;
-            _settings.SystemProxy = reloaded.SystemProxy;
-            SystemProxy = reloaded.SystemProxy;
-            ResolveProfile();
-            UpdateStatus();
-            EnrollStatus = "перенос импортирован: " + result.Name;
-            var target = string.IsNullOrWhiteSpace(result.TargetServer) ? string.Empty : " → " + result.TargetServer;
-            var slot = result.Slot is null ? string.Empty : $", слот {result.Slot}";
-            var ip = string.IsNullOrWhiteSpace(result.Ip) ? string.Empty : $", {result.Ip}";
-            StatusLine = $"пакет переноса применён: {result.Name}{target}{slot}{ip}";
-        }
-        catch (Exception ex)
-        {
-            StatusLine = "ошибка импорта переноса: " + ex.Message;
-        }
-        return Task.CompletedTask;
     }
 
     private void ResolveProfile()
@@ -725,6 +687,7 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         if (_busy) return;
         if (!TryApplySettings()) return;
 
+        _connecting = true;
         try
         {
             SetBusy(true, "запуск ядра...");
@@ -769,6 +732,7 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         }
         finally
         {
+            _connecting = false;
             SetBusy(false);
             UpdateStatus();
             RefreshLogs();
@@ -834,10 +798,14 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
     private void UpdateStatus()
     {
         var status = _core.GetStatus(_settings.ProxyPort);
+        var wasRunning = _lastCoreRunning;
+        _lastCoreRunning = status.Running;
         IsCoreRunning = status.Running;
-        ConnectionStatus = status.Running ? "Подключено" : _busy ? "Выполняется..." : "Отключено";
+        ConnectionStatus = status.Running ? "Подключено" : _connecting ? "Подключение..." : "Отключено";
         CoreState = status.Running ? "работает" : "остановлено";
         TrayText = $"Kiberkit — {(status.Running ? "connected" : "stopped")}";
+        if (wasRunning && !status.Running && !_connecting)
+            StatusLine = "соединение потеряно: ядро остановлено";
         RaiseCommandStates();
     }
 
@@ -878,6 +846,7 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
             if (state is { Status: "approved" } && _profilePath is not null)
             {
                 EnrollStatus = "профиль уже установлен: " + Path.GetFileNameWithoutExtension(_profilePath);
+                StatusLine = "профиль уже установлен";
                 return;
             }
 
@@ -896,6 +865,7 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
                 await service.StartAsync(name, Environment.MachineName, publicKey, Environment.OSVersion.VersionString, CurrentVersion);
                 if (File.Exists(backupPath)) File.Delete(backupPath);
                 EnrollStatus = "заявка отправлена, ждём одобрения";
+                StatusLine = "заявка отправлена: " + name;
             }
             catch
             {
@@ -906,6 +876,7 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             EnrollStatus = "error: " + ex.Message;
+            StatusLine = "ошибка заявки: " + ex.Message;
         }
         finally
         {
@@ -991,20 +962,24 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
             {
                 _pendingUpdate = manifest;
                 UpdateStateText = "доступно " + manifest.Version;
+                StatusLine = "доступно обновление: " + manifest.Version;
             }
             else
             {
                 _pendingUpdate = null;
                 UpdateStateText = "обновлений нет";
+                StatusLine = "обновлений нет";
             }
         }
         catch (Exception ex)
         {
             _pendingUpdate = null;
-            UpdateStateText = "error: " + ex.Message;
+            UpdateStateText = "ошибка проверки обновлений: " + ex.Message;
+            StatusLine = "ошибка проверки обновлений: " + ex.Message;
         }
         finally
         {
+            ApplyUpdateCommand.RaiseCanExecuteChanged();
             SetBusy(false);
         }
     }
@@ -1028,13 +1003,15 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
             IsUpdateProgressVisible = false;
             Disconnect();
 
+            StatusLine = "обновление запущено...";
             _updateLauncher.Launch(zip);
             ExitRequested?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception ex)
         {
             IsUpdateProgressVisible = false;
-            UpdateStateText = "error: " + ex.Message;
+            UpdateStateText = "ошибка обновления: " + ex.Message;
+            StatusLine = "ошибка обновления: " + ex.Message;
         }
         finally
         {

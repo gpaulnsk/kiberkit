@@ -145,10 +145,15 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="НАСТРОЙКА" Style="{StaticResource CardTitle}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                            <Button x:Name="ServerRefreshButton" Grid.Column="1" Content="ПРОВЕРИТЬ / ОБНОВИТЬ" Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding RefreshCommand}" />
-                                            <Button Grid.Column="2" Content="СОХРАНИТЬ" Style="{StaticResource PrimaryButton}" FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding UpdateServerCommand}" />
-                                            <Button Grid.Column="3" Content="УДАЛИТЬ" Style="{StaticResource DangerButton}" FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding DeleteServerCommand}" />
+                                            <Button x:Name="ServerRefreshButton" Grid.Column="1" Content="ОБНОВИТЬ ДАННЫЕ" Style="{StaticResource SecondaryButton}" FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding RefreshCommand}"
+                                                    ToolTip="Запросить статусы, заявки, клиентов и отчёты со всех серверов. Настройки и VPS не изменяет." />
+                                            <Button Grid.Column="2" Content="СОХРАНИТЬ" Style="{StaticResource PrimaryButton}" FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding UpdateServerCommand}"
+                                                    ToolTip="Сохранить введённые параметры этого сервера в админке (VPS не изменяется)." />
+                                            <Button Grid.Column="3" Content="УДАЛИТЬ" Style="{StaticResource DangerButton}" FontSize="10" Padding="10,4" Margin="8,0,0,0" Command="{Binding DeleteServerCommand}"
+                                                    ToolTip="Убрать сервер из списка админки. VPS, клиенты и VPN на сервере не удаляются." />
                                         </Grid>
+                                        <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                                   Text="ОБНОВИТЬ ДАННЫЕ — обновить статусы и списки со всех серверов. СОХРАНИТЬ — сохранить настройки этого сервера в админке (VPS не меняется). УДАЛИТЬ — убрать сервер из списка админки (VPS и клиенты не удаляются)." />
                                         <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,8,0,8" />
                                         <Grid>
                                             <Grid.ColumnDefinitions>
@@ -322,7 +327,13 @@
                                                 <Button x:Name="MoveClientButton" Content="ПЕРЕНЕСТИ КЛИЕНТА" Style="{StaticResource SecondaryButton}"
                                                         Command="{Binding MoveClientCommand}" />
                                                 <ComboBox Grid.Column="1" ItemsSource="{Binding ServersForTransfer}" SelectedItem="{Binding MoveTargetServer, Mode=TwoWay}"
-                                                          DisplayMemberPath="Name" Margin="8,0,0,0" Height="26" VerticalContentAlignment="Center" />
+                                                          Margin="8,0,0,0" Height="26" VerticalContentAlignment="Center">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource InkBrush}" FontFamily="{StaticResource UiFont}" FontSize="11" />
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
                                                 <Button x:Name="RevokeButton" Grid.Column="3" Content="ОТОЗВАТЬ КЛИЕНТА" Style="{StaticResource DangerButton}"
                                                         Command="{Binding RevokeCommand}" />
                                             </Grid>

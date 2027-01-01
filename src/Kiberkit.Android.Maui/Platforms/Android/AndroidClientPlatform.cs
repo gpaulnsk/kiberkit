@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.RegularExpressions;
 using Android.Content;
 using Android.Content.PM;
@@ -99,22 +98,6 @@ public sealed class AndroidClientPlatform : IClientPlatform
         intent.SetAction(KkVpnService.ActionStop);
         context.StartService(intent);
         context.StopService(new Intent(context, typeof(KkVpnService)));
-    }
-
-    public async Task<string?> PickTransferJsonAsync()
-    {
-        try
-        {
-            var file = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = "Пакет переноса Киберкит" });
-            if (file is null) return null;
-            await using var stream = await file.OpenReadAsync();
-            using var reader = new StreamReader(stream, Encoding.UTF8);
-            return await reader.ReadToEndAsync();
-        }
-        catch (Exception)
-        {
-            return null;
-        }
     }
 
     public async Task<string?> ScanQrAsync()
