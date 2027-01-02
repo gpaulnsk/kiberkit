@@ -5,6 +5,12 @@
 
 Обновлено: 02.01.2027. Текущая версия: **0.7.13** (Windows/Android/Admin/Server, VersionCode 713) — Windows-клиент/админка на .NET 10 (запуск на Phenom II и других CPU без SSE4.2); автообновление профиля раз в час; QR-регистрация Android, автоодобрение в админках, цветные статусы заявок/клиентов; фикс статусов Windows-клиента, тёмный ComboBox и пояснения кнопок админки.
 
+## 02.01.2027 — регистрация через kiberkit.duckdns.org → control plane 46
+
+- **Причина инцидента:** на 46 в админке включили автоодобрение для «Киберкит сервер» (`auto_approve_enabled=true`), но Caddy на 46 проксировал `handle /api/v2/request*` на `https://77.221.137.215:8452` (Delta), где автоодобрение было выключено. Заявки `2502fra65g` (`req_e3c96b85693959e9`, `req_052d40d285313877`, 04:41/04:44 UTC) создались pending в БД Delta 77 и не были видны в списке «Киберкит».
+- **Фикс (по согласию пользователя):** Caddyfile на 46 — `handle /api/v2/request*` переведён на `reverse_proxy 127.0.0.1:8098`; бэкап `/root/Caddyfile.bak-request46-20270102-051726`, `caddy validate` OK, `systemctl reload caddy`, `caddy` active. Остальные маршруты (`/api/v2/admin/*`, `/api/v2/client/*`, `/join*`, `/api/v2/report`, `/api/v2/state`) уже были локальными на 46; Delta напрямую (`https://77.221.137.215:8452`) продолжает обслуживать свои существующие профили.
+- **Проверка E2E:** POST `https://kiberkit.duckdns.org/api/v2/request` (name `routecheck0714`) → `auto_approved=True`, `status=pending`; GET `.../request/req_b331d20c6829088a` → `approved`, профиль и device_token есть, `control_url=https://kiberkit.duckdns.org`; заявка найдена в 46, в 77 отсутствует; тестовый `client_d3ba59c50a04373e` отозван. Автоодобрение на 46 осталось включённым; на 77 — false. Старые pending-заявки `2502fra65g` остались в БД 77 (телефону нужно переотправить заявку/заново отсканировать QR — новая заявка уйдёт на 46 и одобрится автоматически).
+
 ## 0.7.13 — чистка клиентов, статусы Windows, ComboBox и подсказки админки
 
 - **Клиенты:** раздел «Перенос между серверами» / импорт пакета переноса удалён из Windows (`ImportTransferButton`, `ImportTransferCommand`, `ImportTransferAsync`, CLI `--import-transfer`) и Android (`TransferStatus`, `ImportTransferCommand`, `PickTransferJsonAsync`); перенос клиентов остаётся в админке (`AdminMainViewModel.MoveClientAsync`). Base `ClientTransferImporter` и его тесты сохранены для админского пакета/совместимости.
