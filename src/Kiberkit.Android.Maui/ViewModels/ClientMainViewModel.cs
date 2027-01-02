@@ -577,7 +577,7 @@ public sealed class ClientMainViewModel : ObservableObject
             var state = _enrollmentState.Load();
             if (!allowReregister && state is { Status: "approved" } && FindProfilePath() is not null)
             {
-                EnrollStatus = "профиль уже установлен";
+                EnrollStatus = "профиль уже зарегистрирован";
                 return;
             }
 
@@ -652,7 +652,7 @@ public sealed class ClientMainViewModel : ObservableObject
 
             _installedProfile = result.Install.YamlPath;
             _enrollment = CreateEnrollmentClient();
-            EnrollStatus = "профиль установлен: " + result.Install.Name;
+            EnrollStatus = "профиль зарегистрирован: " + result.Install.Name;
             if (autoConnect) await ConnectAsync();
             return true;
         }

@@ -845,8 +845,8 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
             var state = _enrollmentState.Load();
             if (state is { Status: "approved" } && _profilePath is not null)
             {
-                EnrollStatus = "профиль уже установлен: " + Path.GetFileNameWithoutExtension(_profilePath);
-                StatusLine = "профиль уже установлен";
+                EnrollStatus = "профиль уже зарегистрирован: " + Path.GetFileNameWithoutExtension(_profilePath);
+                StatusLine = "профиль уже зарегистрирован";
                 return;
             }
 
@@ -904,7 +904,7 @@ public sealed class ClientMainViewModel : ObservableObject, IDisposable
                 _settings.Profile = result.Install.Name;
                 _settings.SystemProxy = true;
                 SystemProxy = true;
-                EnrollStatus = "профиль установлен: " + result.Install.Name;
+                EnrollStatus = "профиль зарегистрирован: " + result.Install.Name;
                 ResolveProfile();
                 UpdateStatus();
                 StatusLine = "профиль: " + result.Install.Name;
